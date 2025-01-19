@@ -1,0 +1,41 @@
+﻿@page "/"
+@using BroadcastTools.RaceInfo.ViewModels
+@using BroadcastTools.Repository.Processors.Interfaces
+@using Microsoft.AspNetCore.SignalR.Client
+@inject NavigationManager Navigation
+@inject IDriverProcessor _driverProcessor;
+@implements IAsyncDisposable
+
+<PageTitle>Home</PageTitle>
+
+<MudDropContainer T="DriverDropItemViewModel" @ref="_dropContainer" Items="@_driverDropItems" ItemsSelector="@((item,column) => item.Column == column)" ItemDropped="TaskUpdated" Class="d-flex flex-row">
+    <ChildContent>
+        <MudPaper Elevation="0" Width="300px" MinHeight="400px" Class="px-2 pt-1 mx-2 d-flex driver-category-drop-zone flex-column rounded-lg">
+            <MudText Typo="Typo.subtitle1"><b>Driving</b></MudText>
+            <MudDropZone T="DriverDropItemViewModel" Identifier="Driving" Class="mud-height-full" AllowReorder="true" />
+        </MudPaper>
+        <MudPaper Elevation="0" Width="300px" MinHeight="400px" Class="px-2 pt-1 mx-2 d-flex driver-category-drop-zone flex-column rounded-lg">
+            <MudText Typo="Typo.subtitle1"><b>Dnf</b></MudText>
+            <MudDropZone T="DriverDropItemViewModel" Identifier="Dnf" Class="mud-height-full" AllowReorder="true" />
+        </MudPaper>
+        <MudPaper Elevation="0" Width="300px" MinHeight="400px" Class="px-2 pt-1 mx-2 d-flex driver-category-drop-zone flex-column rounded-lg">
+            <MudText Typo="Typo.subtitle1"><b>NotPresent</b></MudText>
+            <MudDropZone T="DriverDropItemViewModel" Identifier="NotPresent" Class="mud-height-full" AllowReorder="true" />
+        </MudPaper>
+    </ChildContent>
+
+    <ItemRenderer>
+        <MudPaper Elevation="25" Class="my-2 bg-transparent">
+            <div class="driver-item rounded-lg">
+                @if(context.Index != null) { 
+                    <div class="driver-item-position"><div>@context.Position</div><div class="team-color-indicator" style="background-color: @(context.TeamColor ?? "black");"></div></div>
+                } else {
+                    <div />
+                }
+                <div class="driver-item-name">@context.Name</div>
+                <div class="fi fi-@context.FlagCode driver-item-flag"></div>
+                <button class="driver-item-btn" @onclick="() => Send(context.Id)">Show</button>
+            </div>
+        </MudPaper>
+    </ItemRenderer>
+</MudDropContainer>

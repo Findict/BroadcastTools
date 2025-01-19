@@ -1,0 +1,27 @@
+﻿@page "/BroadcastDisplay"
+@layout FullScreenLayout
+@using BroadcastTools.RaceInfo.Components.Layout
+@using BroadcastTools.RaceInfo.SignalR.Models
+@using Microsoft.AspNetCore.SignalR.Client
+@inject NavigationManager Navigation
+@implements IAsyncDisposable
+
+<div class="master-div">
+    <PageTitle>Broadcasting</PageTitle>
+
+    <div role="status" class="ri-animation-element ri-bottom-bar @(showAnimation ? "ri-animate-fade" : "")">
+        <div class="ri-bottom-bar-content">
+            <div class="ri-row">
+                <div class="@HasValue("driver-name") driver-name">@GetValue("driver-name")</div>
+                <div class="@HasValue("driver-number") driver-number-circle"><span class="driver-number">@GetValue("driver-number")</span></div>
+                <div class="@HasValue("driver-flag") fi fi-@GetValue("driver-flag") flag-medium"></div>
+            </div>
+
+            <div class="ri-row">
+                <div class="@HasValue("driver-team") team-name">@GetValue("driver-team")</div>
+            </div>
+        </div>
+
+        <div class="@HasValue("driver-position") ri-float driver-position-square"><div class="driver-position">@GetValue("driver-position")</div></div>
+    </div>
+</div>

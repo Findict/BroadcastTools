@@ -1,0 +1,81 @@
+using BroadcastTools.RaceInfo.Components;
+using BroadcastTools.RaceInfo.SignalR.Hubs;
+using BroadcastTools.Repository.Contexts;
+using BroadcastTools.Repository.Processors;
+using BroadcastTools.Repository.Processors.Interfaces;
+using Microsoft.AspNetCore.ResponseCompression;
+using Microsoft.EntityFrameworkCore;
+using MudBlazor.Services;
+
+namespace BroadcastTools.RaceInfo
+{
+    public class Program
+    {
+        private static readonly string _dbPath = "BroadcastingTools\\RaceInfo\\DriverInfo.db";
+        private static readonly string _dbPathBase = Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData); // Environment.GetEnvironmentVariable("OneDrive"); 
+
+        public static void Main(string[] args)
+        {
+            // Setup db location
+            string dbLocation = Path.Combine(_dbPathBase, _dbPath);
+
+            if (!File.Exists(dbLocation))
+            {
+                Directory.CreateDirectory(Path.GetDirectoryName(dbLocation));
+
+                var file = File.Create(dbLocation);
+
+                file.Close();
+            }
+
+            // Start building
+            var builder = WebApplication.CreateBuilder(args);
+
+            // Add services to the container.
+            builder.Services.AddRazorComponents()
+                .AddInteractiveServerComponents();
+
+            builder.Services.AddScoped<IDriverProcessor, DriverProcessor>();
+            builder.Services.AddScoped<ITeamProcessor, TeamProcessor>();
+
+            builder.Services.AddMudServices();
+            builder.Services.AddSignalR();
+            builder.Services.AddDbContext<DriverInfoDbContext>(options => options.UseSqlite($"Data Source={dbLocation};"));
+
+            builder.Services.AddResponseCompression(opts =>
+            {
+                opts.MimeTypes = ResponseCompressionDefaults.MimeTypes.Concat(
+                    ["application/octet-stream"]);
+            });
+
+            var app = builder.Build();
+
+            // Configure the HTTP request pipeline.
+            if (!app.Environment.IsDevelopment())
+            {
+                app.UseExceptionHandler("/Error");
+                // The default HSTS value is 30 days. You may want to change this for production scenarios, see https://aka.ms/aspnetcore-hsts.
+                app.UseHsts();
+            }
+
+            // Configure database
+            using (var scope = app.Services.CreateScope())
+            {
+                using var db = scope.ServiceProvider.GetRequiredService<DriverInfoDbContext>();
+                db.Database.Migrate();
+            }
+
+            app.UseHttpsRedirection();
+            app.UseResponseCompression();
+            app.UseStaticFiles();
+            app.UseAntiforgery();
+
+            app.MapHub<RaceInfoHub>("/raceinfo");
+
+            app.MapRazorComponents<App>()
+                .AddInteractiveServerRenderMode();
+
+            app.Run();
+        }
+    }
+}

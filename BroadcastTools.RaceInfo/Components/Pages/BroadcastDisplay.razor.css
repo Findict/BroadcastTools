@@ -1,0 +1,134 @@
+﻿body, html, .master-div {
+    height: 100vh;
+    background: url(https://d2n9h2wits23hf.cloudfront.net/image/v1/static/6057949432001/45961f75-b49d-44f9-9f56-ddd6f8398d6a/fc7e8f16-60bd-4a17-903f-8afd6a6de002/1194x672/match/image.jpg);
+    background-repeat: no-repeat;
+    background-attachment: fixed;
+    background-size: 100% 100%;
+}
+
+/* layouts */
+.ri-bottom-bar {
+    position: absolute;
+    top: 75vh;
+    height: 25vh;
+    width: 100%;
+    background: #00000080;
+}
+
+.ri-bottom-bar-content {
+    font-family: 'Malgun Gothic', Bahnschrift;
+    font-weight: bold;
+    position: relative;
+    margin: 1vh 20%;
+}
+
+.ri-row {
+    display: flex;
+    align-items: center;
+    gap: 0.5vw;
+}
+
+.ri-float.driver-position-square {
+    position: absolute;
+    top: 0;
+    right: 15vw;
+}
+
+/* elements */
+.driver-name {
+    align-self: baseline;
+    color: white;
+    font-size: 2rem;
+    filter: drop-shadow(0 0 2.5px black);
+}
+
+.driver-number-circle {
+    display: flex;
+    text-align: center;
+    text-shadow: 2px;
+    background: var(--driver-number-bg);
+    justify-content: center;
+    border-radius: 100%;
+    width: 3rem;
+    height: 2rem;
+    filter: drop-shadow(0 0 2.5px black);
+}
+
+.driver-number {
+    position: relative;
+    font-size: 1.5rem;
+    font-family: Arial;
+    font-weight: bold;
+    align-self: center;
+}
+
+.team-name {
+    font-size: 1.7rem;
+    color: var(--team-name-fg);
+    filter: drop-shadow(0 0 1.5px black);
+}
+
+.driver-position-square {
+    display: flex;
+    margin: 1vh 20vw 0 0;
+    background-color: var(--driver-position-bg);
+    width: 6rem;
+    height: 6rem;
+    justify-content: center;
+    filter: drop-shadow(0 0 2.5px black);
+}
+
+.driver-position {
+    position: relative;
+    font-size: 4.5rem;
+    font-family: Arial;
+    font-weight: bold;
+    align-self: center;
+}
+
+.flag-medium {
+    height: 1.5rem;
+    width: 2rem;
+    border-radius: 4px;
+    filter: drop-shadow(0 0 1.5px black);
+}
+
+/* animations */
+.ri-animation-element {
+    opacity: 0%;
+}
+
+.ri-animate-fade {
+    animation: fadeIn 0.5s linear, show 9s linear 0.5s, fadeOut 0.25s linear 9.5s;
+}
+
+/* keyframes */
+@keyframes fadeIn {
+    0% {
+        opacity: 0%;
+    }
+
+    100% {
+        opacity: 100%;
+    }
+}
+
+@keyframes fadeOut {
+    0% {
+        opacity: 100%;
+    }
+
+    100% {
+        opacity: 0%;
+    }
+}
+
+@keyframes show {
+    0% {
+        opacity: 100%;
+    }
+
+    100% {
+        opacity: 100%;
+    }
+}
