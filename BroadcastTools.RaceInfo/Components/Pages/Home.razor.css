@@ -38,9 +38,18 @@
 }
 
 .team-color-indicator {
-    position: absolute;
     width: 8px;
     height: 2rem;
+}
+
+.team-color-indicator-initial {
+    width: 8px;
+    height: 0.5rem;
+    align-self:end;
+}
+
+.team-color-padding {
+    position: absolute;
     left: 2rem;
 }
 

@@ -39,6 +39,10 @@
         </div>
 
         <div class="row">
+            <input placeholder="Short name" @bind-value="_createTeamForm.ShortName" />
+        </div>
+
+        <div class="row">
             <input placeholder="Color" maxlength="7" @bind-value="_createTeamForm.Color" /> <div class="color-bar" style="background-color: @(_createTeamForm.Color ?? "");" />
             <input placeholder="Flag Code" maxlength="2" @bind-value="_createTeamForm.FlagCode" /> <div class=" fi fi-@_createTeamForm.FlagCode driver-item-flag" />
         </div>

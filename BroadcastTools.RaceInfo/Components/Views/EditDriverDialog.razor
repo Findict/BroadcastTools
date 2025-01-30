@@ -1,0 +1,19 @@
+﻿@using BroadcastTools.RaceInfo.ViewModels
+@using BroadcastTools.Repository.Models.Output
+@inject IDialogService DialogService
+
+<MudDialog>
+    <DialogContent>
+        <MudText>Select your favourite coffee. Hit Enter to accept or Escape to cancel.</MudText>
+        <MudSelect class="team-dropdown" T="Team" @ref="SelectedTeam" Items="@Teams" Placeholder="Reserve Driver">
+            @foreach (var item in Teams)
+            {
+                <MudSelectItem Value="item">@(item?.Name ?? "Reserve Driver")</MudSelectItem>
+            }
+        </MudSelect>
+    </DialogContent>
+    <DialogActions>
+        <MudButton OnClick="Cancel">Cancel</MudButton>
+        <MudButton Color="Color.Primary" OnClick="Submit">Ok</MudButton>
+    </DialogActions>
+</MudDialog>

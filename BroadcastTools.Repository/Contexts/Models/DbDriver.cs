@@ -16,5 +16,7 @@ namespace BroadcastTools.Repository.Contexts.Models
         public int? TeamId { get; set; }
 
         public DbTeam? Team { get; set; }
+
+        public List<DbDriverResult> Results { get; set; }
     }
 }

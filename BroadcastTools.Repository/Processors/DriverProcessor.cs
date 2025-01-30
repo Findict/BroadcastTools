@@ -29,7 +29,46 @@ namespace BroadcastTools.Repository.Processors
 
         public async Task<List<Driver>> GetDrivers()
         {
-            return await _dbContext.Drivers.Include(d => d.Team).Select(x => DriverFromDbObject(x)).ToListAsync();
+            var queryResult = await (from driver in _dbContext.Drivers
+                join t in _dbContext.Teams on driver.TeamId equals t.Id into team
+                let results = (from res in _dbContext.DriverResults
+                                where res.DriverId == driver.Id
+                                join scoring in _dbContext.Scoring on res.Position equals scoring.Position into scorings
+                                select new 
+                                { 
+                                    res.RaceId,
+                                    res.Position,
+                                    res.Status,
+                                    res.HadFastestLap,
+                                    Points = scorings.FirstOrDefault() == null ? 0 : scorings.FirstOrDefault().Points,
+                                }).ToList()
+                               
+                select new
+                {
+                    Driver = driver,
+                    Team = team.FirstOrDefault(),
+                    Results = results
+                }).ToListAsync();
+
+            var drivers = new List<Driver>();
+
+            foreach (var item in queryResult)
+            {
+                var nextDriver = DriverFromDbObject(item.Driver);
+                nextDriver.Team = item.Team == null ? null : TeamProcessor.TeamFromDbObject(item.Team);
+                nextDriver.Points = item.Results.Sum(r => r.Points) + item.Results.Count(r => r.HadFastestLap);
+                nextDriver.CountbackString = GetCountbackString(item.Results.Select(r => r.Position));
+                nextDriver.RacesDone = item.Results.Count();
+
+                drivers.Add(nextDriver);
+            }
+
+            foreach (var driver in drivers)
+            {
+                driver.Position = 1 + drivers.Count(x => driver.Points < x.Points || (driver.Points == x.Points && driver.CountbackString.CompareTo(x.CountbackString) > 0));
+            }
+
+            return drivers.OrderBy(d => d.Position).ToList();
         }
 
         public async Task<bool> AddDriver(CreateDriverModel model)
@@ -71,5 +110,19 @@ namespace BroadcastTools.Repository.Processors
             FlagCode = dbResult.FlagCode,
             Team = dbResult.Team == null ? null : TeamProcessor.TeamFromDbObject(dbResult.Team),
         };
+
+        private string GetCountbackString(IEnumerable<int?> positionsRecord)
+        {
+            string result = string.Empty;
+
+            for (int i = 1; i <= 39; i++)
+            {
+                result += (char)(90 - positionsRecord.Count(p => p == i));
+            }
+
+            result += (char)(90 - positionsRecord.Count(p => p == null));
+
+            return result;
+        }
     }
 }

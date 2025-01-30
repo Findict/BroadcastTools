@@ -9,6 +9,8 @@ namespace BroadcastTools.Repository.Contexts.Models
 
         public string? Name { get; set; }
 
+        public string? ShortName { get; set; }
+
         public string? FlagCode { get; set; }
 
         public string? Color { get; set; }

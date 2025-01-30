@@ -55,6 +55,7 @@ namespace BroadcastTools.RaceInfo.Components.Pages
             await _teamProcessor.AddTeam(_createTeamForm);
 
             _createTeamForm.Name = null;
+            _createTeamForm.ShortName = null;
             _createTeamForm.Color = null;
             _createTeamForm.FlagCode = null;
 

@@ -63,6 +63,73 @@ namespace BroadcastTools.Repository.Migrations
                     b.ToTable("DriverBios");
                 });
 
+            modelBuilder.Entity("BroadcastTools.Repository.Contexts.Models.DbDriverResult", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("INTEGER");
+
+                    b.Property<int>("DriverId")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<bool>("HadFastestLap")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<int?>("Position")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<int>("RaceId")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<string>("Status")
+                        .IsRequired()
+                        .HasColumnType("TEXT");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("DriverId");
+
+                    b.ToTable("DriverResults");
+                });
+
+            modelBuilder.Entity("BroadcastTools.Repository.Contexts.Models.DbRace", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("INTEGER");
+
+                    b.Property<int>("Laps")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<int>("RoundNumber")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<string>("Title")
+                        .IsRequired()
+                        .HasColumnType("TEXT");
+
+                    b.HasKey("Id");
+
+                    b.ToTable("Races");
+                });
+
+            modelBuilder.Entity("BroadcastTools.Repository.Contexts.Models.DbScoring", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("INTEGER");
+
+                    b.Property<int>("Points")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<int>("Position")
+                        .HasColumnType("INTEGER");
+
+                    b.HasKey("Id");
+
+                    b.ToTable("Scoring");
+                });
+
             modelBuilder.Entity("BroadcastTools.Repository.Contexts.Models.DbTeam", b =>
                 {
                     b.Property<int>("Id")
@@ -78,6 +145,9 @@ namespace BroadcastTools.Repository.Migrations
                     b.Property<string>("Name")
                         .HasColumnType("TEXT");
 
+                    b.Property<string>("ShortName")
+                        .HasColumnType("TEXT");
+
                     b.HasKey("Id");
 
                     b.ToTable("Teams");
@@ -90,6 +160,22 @@ namespace BroadcastTools.Repository.Migrations
                         .HasForeignKey("TeamId");
 
                     b.Navigation("Team");
+                });
+
+            modelBuilder.Entity("BroadcastTools.Repository.Contexts.Models.DbDriverResult", b =>
+                {
+                    b.HasOne("BroadcastTools.Repository.Contexts.Models.DbDriver", "Driver")
+                        .WithMany("Results")
+                        .HasForeignKey("DriverId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("Driver");
+                });
+
+            modelBuilder.Entity("BroadcastTools.Repository.Contexts.Models.DbDriver", b =>
+                {
+                    b.Navigation("Results");
                 });
 
             modelBuilder.Entity("BroadcastTools.Repository.Contexts.Models.DbTeam", b =>

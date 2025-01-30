@@ -1,70 +1,46 @@
 ﻿using BroadcastTools.RaceInfo.SignalR.Models;
+using BroadcastTools.RaceInfo.ViewModels;
 using Microsoft.AspNetCore.SignalR.Client;
 
 namespace BroadcastTools.RaceInfo.Components.Pages
 {
+
     public partial class BroadcastDisplay
     {
         private Dictionary<string, object?> fieldValues = new();
         private HubConnection? hubConnection;
         private bool showAnimation = false;
 
+        public BroadcastPageViewModel? ViewModel { get; set; }
+
         protected override async Task OnInitializedAsync()
         {
+            ViewModel = new BroadcastPageViewModel();
+
             hubConnection = new HubConnectionBuilder()
                 .WithUrl(Navigation.ToAbsoluteUri("/raceinfo"))
                 .Build();
 
-            hubConnection.On<DriverInfo>("ReceiveMessage", async (driverInfo) =>
+            hubConnection.On<RaceInfoSignalModel>("ReceiveMessage", async (driverInfo) =>
             {
-                if (!showAnimation)
+                var animationItem = GetItemFromString(driverInfo.PopUpType);
+
+                if (!animationItem.IsActive)
                 {
-                    FillValues(driverInfo);
+                    if (animationItem == null || animationItem.IsActive) return;
 
-                    fieldValues["name"] = driverInfo?.Name;
+                    ViewModel.UpdateValues(driverInfo);
 
-                    showAnimation = true;
-                    await InvokeAsync(StateHasChanged);
-                    await Task.Delay(10000);
-                    showAnimation = false;
-                    await InvokeAsync(StateHasChanged);
+                    Task.Run(async () => await animationItem.RunAnimation(this));
                 }
             });
 
             await hubConnection.StartAsync();
         }
 
-        private string HasValue(string key)
+        private BroadcastAnimationItemViewModel? GetItemFromString(string popUpType)
         {
-            return fieldValues.ContainsKey(key) ? string.Empty : "d-none";
-        }
-
-        private string GetValue(string key)
-        {
-            if (fieldValues.ContainsKey(key))
-            {
-                return fieldValues[key]?.ToString() ?? string.Empty;
-            }
-
-            return string.Empty;
-        }
-
-        private void FillValues(object info)
-        {
-            var properties = info.GetType().GetProperties();
-
-            foreach (var property in properties)
-            {
-                var attributes = property.GetCustomAttributes(typeof(InfoKeyAttribute), false);
-
-                foreach (var attribute in attributes)
-                {
-                    if (attribute is InfoKeyAttribute keyAttribute)
-                    {
-                        fieldValues[keyAttribute.Key] = property.GetValue(info);
-                    }
-                }
-            }
+            return ViewModel?.SingleDriverElement;
         }
 
         public bool IsConnected =>
@@ -76,6 +52,11 @@ namespace BroadcastTools.RaceInfo.Components.Pages
             {
                 await hubConnection.DisposeAsync();
             }
+        }
+
+        internal async Task UpdateView()
+        {
+            await InvokeAsync(StateHasChanged);
         }
     }
 }

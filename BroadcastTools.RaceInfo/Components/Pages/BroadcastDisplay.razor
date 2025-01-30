@@ -9,19 +9,29 @@
 <div class="master-div">
     <PageTitle>Broadcasting</PageTitle>
 
-    <div role="status" class="ri-animation-element ri-bottom-bar @(showAnimation ? "ri-animate-fade" : "")">
+    <div role="status" class="ri-animation-element ri-bottom-bar @ViewModel?.SingleDriverElement.CssClass">
         <div class="ri-bottom-bar-content">
             <div class="ri-row">
-                <div class="@HasValue("driver-name") driver-name">@GetValue("driver-name")</div>
-                <div class="@HasValue("driver-number") driver-number-circle"><span class="driver-number">@GetValue("driver-number")</span></div>
-                <div class="@HasValue("driver-flag") fi fi-@GetValue("driver-flag") flag-medium"></div>
+                <div class="driver-name">@ViewModel?.ActiveDriver?.Driver?.Name</div>
+                @if (ViewModel?.ActiveDriver?.Driver?.DriverNumber != null) {
+                    <div class="driver-number-circle"><span class="driver-number">@ViewModel?.ActiveDriver?.Driver?.DriverNumber</span></div>
+                }
+                <div class="fi fi-@ViewModel?.ActiveDriver?.Driver?.FlagCode flag-medium"></div>
             </div>
 
             <div class="ri-row">
-                <div class="@HasValue("driver-team") team-name">@GetValue("driver-team")</div>
+                <div class="team-name">@ViewModel?.ActiveDriver?.Driver?.Team?.Name</div>
+                @if (ViewModel?.ActiveDriver?.IsReserveDriver ?? false) {
+                    <div class="reserve-driver-marker"><span>R</span></div>
+                }
             </div>
         </div>
 
-        <div class="@HasValue("driver-position") ri-float driver-position-square"><div class="driver-position">@GetValue("driver-position")</div></div>
+        @if (ViewModel?.ActiveDriver?.Position != null)
+        {
+            <div class="ri-float driver-position-square">
+                <div class="driver-position">@ViewModel?.ActiveDriver?.Position</div>
+            </div>
+        }
     </div>
 </div>

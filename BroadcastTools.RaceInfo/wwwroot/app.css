@@ -8,10 +8,9 @@ a, .btn-link {
 
 
 div.driver-category-drop-zone {
-    width: 400px;
+    width: 450px;
     border: 2px solid darkgray;
     border-radius: 16px;
-    padding: 20px;
     overflow: hidden;
     color: white;
     background-color: #161616;

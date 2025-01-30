@@ -13,8 +13,13 @@ namespace BroadcastTools.Repository.Contexts
 
         internal DbSet<DbDriverBio> DriverBios { get; set; }
 
-        internal DbSet<DbTeam> Teams { get; set; }
+        internal DbSet<DbRace> Races { get; set; }
 
+        internal DbSet<DbScoring> Scoring { get; set; }
+
+        internal DbSet<DbDriverResult> DriverResults { get; set; }
+
+        internal DbSet<DbTeam> Teams { get; set; }
 
         protected override void OnModelCreating(ModelBuilder modelBuilder)
         {
@@ -23,6 +28,10 @@ namespace BroadcastTools.Repository.Contexts
                 entity.HasOne(d => d.Team)
                       .WithMany(t => t.Drivers)
                       .HasForeignKey(d => d.TeamId);
+
+                entity.HasMany(d => d.Results)
+                      .WithOne(r => r.Driver)
+                      .HasForeignKey(r => r.DriverId);
             });
         }
     }

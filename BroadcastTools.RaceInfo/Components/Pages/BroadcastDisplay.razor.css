@@ -93,13 +93,31 @@
     filter: drop-shadow(0 0 1.5px black);
 }
 
+.reserve-driver-marker {
+    color: white;
+    background: black;
+    width: 2rem;
+    height: 2rem;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 2rem;
+    padding: 0px 2px 2px 0px;
+}
+
 /* animations */
-.ri-animation-element {
+.ri-animation-hidden {
     opacity: 0%;
 }
 
-.ri-animate-fade {
-    animation: fadeIn 0.5s linear, show 9s linear 0.5s, fadeOut 0.25s linear 9.5s;
+.ri-animate-fade-out {
+    opacity: 0%;
+    animation: fadeOut 0.5s;
+}
+
+.ri-animate-fade-in {
+    opacity: 100%;
+    animation: fadeIn 0.5s;
 }
 
 /* keyframes */
@@ -120,15 +138,5 @@
 
     100% {
         opacity: 0%;
-    }
-}
-
-@keyframes show {
-    0% {
-        opacity: 100%;
-    }
-
-    100% {
-        opacity: 100%;
     }
 }

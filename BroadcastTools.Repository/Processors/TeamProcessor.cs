@@ -37,6 +37,7 @@ namespace BroadcastTools.Repository.Processors
             var newTeam = new DbTeam
             {
                 Name = model.Name,
+                ShortName = model.ShortName,
                 Color = model.Color,
                 FlagCode = model.FlagCode,
             };
@@ -65,6 +66,7 @@ namespace BroadcastTools.Repository.Processors
         {
             Id = dbResult.Id,
             Name = dbResult.Name,
+            ShortName = dbResult.ShortName,
             Color = dbResult.Color,
             FlagCode = dbResult.FlagCode,
         };
