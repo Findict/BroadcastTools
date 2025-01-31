@@ -1,10 +1,15 @@
-﻿using BroadcastTools.RaceInfo.SignalR.Models;
+﻿using BroadcastTools.RaceInfo.Constants;
+using BroadcastTools.RaceInfo.SignalR.Models;
 
 namespace BroadcastTools.RaceInfo.ViewModels
 {
     public class BroadcastPageViewModel
     {
-        public BroadcastAnimationItemViewModel SingleDriverElement { get; set; } = new();
+        public BroadcastAnimationItemViewModel SingleDriverElement { get; set; } = new(BroadcastAnimationTypes.AutomaticFade);
+
+        public PagedBroadcastAnimationItemViewModel StandingsElement { get; set; } = new(BroadcastAnimationTypes.ManualToggle, 12, vm => vm.Drivers?.Count() ?? 0);
+
+        public int? FastestLapDriverId { get; set; }
 
         public SingleDriverViewModel? ActiveDriver { get; set; }
 
@@ -18,8 +23,7 @@ namespace BroadcastTools.RaceInfo.ViewModels
         {
             ActiveDriver = driverInfo.ActiveDriverId == null ? null : driverInfo.Drivers?.FirstOrDefault(d => d.Driver != null && d.Driver.Id == driverInfo.ActiveDriverId);
             Drivers = driverInfo.Drivers;
-            Leaderboard = driverInfo.Leaderboard;
-            Standings = driverInfo.Standings;
+            FastestLapDriverId = driverInfo.FastestLapDriverId;
         }
     }
 }

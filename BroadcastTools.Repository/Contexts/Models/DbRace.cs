@@ -2,7 +2,7 @@
 
 namespace BroadcastTools.Repository.Contexts.Models
 {
-    [PrimaryKey("Id")]
+    [PrimaryKey(nameof(Id))]
     internal class DbRace
     {
         public int Id { get; set; }
@@ -12,5 +12,8 @@ namespace BroadcastTools.Repository.Contexts.Models
         public required string Title { get; set; }
 
         public int Laps { get; set; }
+
+        public int ScoringTable { get; set; }
+        public string? FlagCode { get; set; }
     }
 }

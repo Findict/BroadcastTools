@@ -37,6 +37,8 @@ namespace BroadcastTools.RaceInfo
 
             builder.Services.AddScoped<IDriverProcessor, DriverProcessor>();
             builder.Services.AddScoped<ITeamProcessor, TeamProcessor>();
+            builder.Services.AddScoped<IRaceProcessor, RaceProcessor>();
+            builder.Services.AddScoped<IResultProcessor, ResultProcessor>();
 
             builder.Services.AddMudServices();
             builder.Services.AddSignalR();

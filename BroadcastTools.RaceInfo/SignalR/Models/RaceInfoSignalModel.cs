@@ -1,4 +1,5 @@
-﻿using BroadcastTools.RaceInfo.ViewModels;
+﻿using BroadcastTools.RaceInfo.Components.Pages;
+using BroadcastTools.RaceInfo.ViewModels;
 
 namespace BroadcastTools.RaceInfo.SignalR.Models
 {
@@ -8,10 +9,12 @@ namespace BroadcastTools.RaceInfo.SignalR.Models
 
         public int? ActiveDriverId { get; set; }
 
+        public int? FastestLapDriverId { get; set; }
+
         public LeaderboardViewModel Leaderboard { get; set; } = new();
 
         public StandingsViewModel Standings { get; set; } = new();
 
-        public required string PopUpType { get; set; }
+        public required BroadcastPopupItem PopUpType { get; set; }
     }
 }

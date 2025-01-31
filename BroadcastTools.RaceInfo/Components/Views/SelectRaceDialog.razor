@@ -1,0 +1,18 @@
+﻿@using BroadcastTools.RaceInfo.ViewModels
+@using BroadcastTools.Repository.Models.Output
+@inject IDialogService DialogService
+
+<MudDialog>
+    <DialogContent>
+        <MudSelect T="Race" @ref="SelectedRace" Items="@Races" Placeholder="Race">
+            @foreach (var item in Races)
+            {
+                <MudSelectItem Value="item">@(item?.Title)</MudSelectItem>
+            }
+        </MudSelect>
+    </DialogContent>
+    <DialogActions>
+        <MudButton OnClick="Cancel">Cancel</MudButton>
+        <MudButton Color="Color.Primary" OnClick="Submit">Ok</MudButton>
+    </DialogActions>
+</MudDialog>

@@ -75,7 +75,7 @@ namespace BroadcastTools.Repository.Migrations
                     b.Property<bool>("HadFastestLap")
                         .HasColumnType("INTEGER");
 
-                    b.Property<int?>("Position")
+                    b.Property<int>("Position")
                         .HasColumnType("INTEGER");
 
                     b.Property<int>("RaceId")
@@ -98,10 +98,16 @@ namespace BroadcastTools.Repository.Migrations
                         .ValueGeneratedOnAdd()
                         .HasColumnType("INTEGER");
 
+                    b.Property<string>("FlagCode")
+                        .HasColumnType("TEXT");
+
                     b.Property<int>("Laps")
                         .HasColumnType("INTEGER");
 
                     b.Property<int>("RoundNumber")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<int>("ScoringTable")
                         .HasColumnType("INTEGER");
 
                     b.Property<string>("Title")
@@ -115,17 +121,16 @@ namespace BroadcastTools.Repository.Migrations
 
             modelBuilder.Entity("BroadcastTools.Repository.Contexts.Models.DbScoring", b =>
                 {
-                    b.Property<int>("Id")
-                        .ValueGeneratedOnAdd()
-                        .HasColumnType("INTEGER");
-
-                    b.Property<int>("Points")
+                    b.Property<int>("Table")
                         .HasColumnType("INTEGER");
 
                     b.Property<int>("Position")
                         .HasColumnType("INTEGER");
 
-                    b.HasKey("Id");
+                    b.Property<int>("Points")
+                        .HasColumnType("INTEGER");
+
+                    b.HasKey("Table", "Position");
 
                     b.ToTable("Scoring");
                 });

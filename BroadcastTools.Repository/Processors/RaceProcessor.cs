@@ -15,19 +15,20 @@ namespace BroadcastTools.Repository.Processors
             _dbContext = dbContext;
         }
 
-        public async Task<List<RaceInfo>> GetRaces()
+        public async Task<List<Race>> GetRaces()
         {
             return await _dbContext.Races.Select(x => RaceInfoFromDbRace(x)).ToListAsync();
         }
 
-        private RaceInfo RaceInfoFromDbRace(DbRace race)
+        private static Race RaceInfoFromDbRace(DbRace race)
         {
-            return new RaceInfo()
+            return new Race()
             {
                 Id = race.Id,
                 RoundNumber = race.RoundNumber,
                 Title = race.Title,
-                Laps = race.Laps
+                Laps = race.Laps,
+                FlagCode = race.FlagCode
             };
         }
     }

@@ -1,4 +1,6 @@
 ﻿body, html, .master-div {
+    font-family: 'Malgun Gothic', Bahnschrift;
+    font-weight: bold;
     height: 100vh;
     background: url(https://d2n9h2wits23hf.cloudfront.net/image/v1/static/6057949432001/45961f75-b49d-44f9-9f56-ddd6f8398d6a/fc7e8f16-60bd-4a17-903f-8afd6a6de002/1194x672/match/image.jpg);
     background-repeat: no-repeat;
@@ -13,6 +15,15 @@
     height: 25vh;
     width: 100%;
     background: #00000080;
+}
+
+.ri-central-rectangle {
+    position: absolute;
+    height: 80vh;
+    width: 80vw;
+    top: 10vh;
+    left: 10vw;
+    color: white;
 }
 
 .ri-bottom-bar-content {
@@ -32,9 +43,25 @@
     position: absolute;
     top: 0;
     right: 15vw;
+    margin: 1vh 20vw 0 0;
 }
 
 /* elements */
+.standings-table {
+    font-size: 1.5rem;
+    border-spacing: 20px;
+    width: 100%;
+}
+
+.standings-table > tr > td:not(:first-child):not(:nth-child(3)) {
+    filter: drop-shadow(0 0 2.5px black);
+}
+
+.standings-table > tr > td:not(:last-child) {
+    padding-right: 8px;
+    padding-bottom: 0.5rem;
+}
+
 .driver-name {
     align-self: baseline;
     color: white;
@@ -70,17 +97,32 @@
 
 .driver-position-square {
     display: flex;
-    margin: 1vh 20vw 0 0;
     background-color: var(--driver-position-bg);
-    width: 6rem;
-    height: 6rem;
     justify-content: center;
     filter: drop-shadow(0 0 2.5px black);
 }
 
+.dp-large {
+    width: 6rem;
+    height: 6rem;
+}
+
+.dp-large > .driver-position {
+    font-size: 4.5rem;
+}
+
+.dp-medium {
+    width: 2.5rem;
+    height: 2.5rem;
+}
+
+.dp-medium > .driver-position {
+    font-size: 2rem;
+}
+
 .driver-position {
     position: relative;
-    font-size: 4.5rem;
+    color: black;
     font-family: Arial;
     font-weight: bold;
     align-self: center;
@@ -103,6 +145,15 @@
     justify-content: center;
     font-size: 2rem;
     padding: 0px 2px 2px 0px;
+}
+
+.fastest-lap-label {
+    font-size: 1.5rem;
+    filter: drop-shadow(0 0 1.5px black);
+}
+
+.fastest-lap-label > span {
+    color: var(--driver-position-bg);
 }
 
 /* animations */

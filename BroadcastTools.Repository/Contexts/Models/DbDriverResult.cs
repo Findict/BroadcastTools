@@ -13,7 +13,7 @@ namespace BroadcastTools.Repository.Contexts.Models
 
         public bool HadFastestLap { get; set; }
 
-        public int? Position { get; set; }
+        public int Position { get; set; }
 
         public required string Status { get; set; }
 

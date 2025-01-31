@@ -13,7 +13,29 @@
 
 <PageTitle>Home</PageTitle>
 
-<MudDropContainer T="DriverDropItemViewModel" @ref="_dropContainer" Items="@_driverDropItems" ItemsSelector="@((item,column) => item.Column == column)" ItemDropped="TaskUpdated" Class="d-flex flex-row">
+<div class="dashboard-header-row">
+    <div style="flex-grow: 1;">
+        <span class="race-label">Round:</span> @_selectedRace?.RoundNumber
+    </div>
+    <div style="flex-grow: 4;">
+        <span class="race-label">Race:</span> @_selectedRace?.Title <span class="fi fi-@_selectedRace?.FlagCode driver-item-flag"/>
+    </div>
+    <div style="flex-grow: 1;">
+        <span class="race-label">Laps:</span> @_selectedRace?.Laps
+    </div>
+    <MudIconButton Size="Size.Medium" Style="color: white;" Icon="@Icons.Material.Filled.Flag" @onclick="() => SelectRace()" />
+</div>
+<div class="dashboard-header-row">
+    <MudButton Color="Color.Primary" Variant="Variant.Filled" @onclick="() => Send(BroadcastPopupItem.Standings)">Display standings</MudButton>
+</div>
+
+<hr />
+
+<div class="dashboard-header-row mb-2">
+    <MudButton Color="Color.Primary" Variant="Variant.Filled" @onclick="() => SubmitResults()">Submit results</MudButton>
+</div>
+
+<MudDropContainer T="DriverDropItemViewModel" @ref="_dropContainer" Items="@_driverDropItems" ItemsSelector="@((item,column) => item.Column == column)" ItemDropped="ItemMoved" Class="d-flex flex-row">
     <ChildContent>
         <MudPaper Elevation="0" Width="500px" MinHeight="400px" Class="px-2 pt-1 mx-2 d-flex driver-category-drop-zone flex-column rounded-lg">
             <MudText Typo="Typo.subtitle1"><b>Driving</b></MudText>
@@ -32,22 +54,27 @@
     <ItemRenderer>
         <MudPaper Elevation="25" Class="my-2 bg-transparent">
             <div class="driver-item rounded-lg">
-                @if(context.Index != null) { 
+                @if(context.Column != DriverStateColumn.NotPresent) { 
                     <div class="driver-item-position">
-                        <div>@context.Position</div>
-                        <div class="team-color-indicator team-color-padding" style="background-color: @(context.TeamColor);">
-                            <div class="team-color-indicator-initial" style="background-color: @(context.InitialTeamColor);" />
+                        <div>@(context.Position + (context.Column == DriverStateColumn.Dnf ? _driverDropItems.Count(c => c.Column == DriverStateColumn.Driving) : 0))</div>
+                        <div class="team-color-indicator team-color-padding" style="background-color: @(context.LiveTeam?.Color ?? "white");">
+                            <div class="team-color-indicator-initial" style="background-color: @(context.TeamColor);" />
                         </div>
                     </div>
                 } else {
-                    <div class="team-color-indicator" style="background-color: @(context.TeamColor);">
-                        <div class="team-color-indicator-initial" style="background-color: @(context.InitialTeamColor);" />
+                    <div class="team-color-indicator" style="background-color: @(context.LiveTeam?.Color ?? "white");">
+                        <div class="team-color-indicator-initial" style="background-color: @(context.TeamColor);" />
                     </div>
                 }
-                <div class="driver-item-name">@context.Name (@context.LeaguePosition)</div>
+                <div class="driver-item-name">@context.Name</div>
                 <div class="fi fi-@context.FlagCode driver-item-flag"></div>
+                <div class="driver-item-league-stats">
+                    <div>P@(context.LeaguePosition)</div>
+                    <div>@context.LeaguePoints</div>
+                </div>
+                <MudIconButton Size="Size.Small" Style="color: white" Icon="@Icons.Material.Filled.Timer" Disabled="_fastestLapDriver == context.Id" @onclick="() => SetFLDriver(context.Id)" />
                 <MudIconButton Size="Size.Small" Style="color: white;" Icon="@Icons.Material.Filled.Edit" @onclick="() => EditDriver(context.Id)" />
-                <MudIconButton class="mr-1" Size="Size.Small" Style="color: white;" Icon="@Icons.Material.Filled.LabelImportant" @onclick="() => Send(context.Id)" />
+                <MudIconButton class="mr-1" Size="Size.Small" Style="color: white;" Icon="@Icons.Material.Filled.LabelImportant" @onclick="() => Send(BroadcastPopupItem.SingleDriver, context.Id)" />
             </div>
         </MudPaper>
     </ItemRenderer>

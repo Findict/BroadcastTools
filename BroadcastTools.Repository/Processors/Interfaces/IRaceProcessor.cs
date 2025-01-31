@@ -4,6 +4,6 @@ namespace BroadcastTools.Repository.Processors.Interfaces
 {
     public interface IRaceProcessor
     {
-        Task<List<RaceInfo>> GetRaces();
+        Task<List<Race>> GetRaces();
     }
 }

@@ -1,4 +1,5 @@
 ﻿using BroadcastTools.RaceInfo.Constants;
+using BroadcastTools.Repository.Models.Output;
 
 namespace BroadcastTools.RaceInfo.ViewModels
 {
@@ -12,16 +13,19 @@ namespace BroadcastTools.RaceInfo.ViewModels
 
         public string? FlagCode { get; set; }
 
-        public string InitialTeamColor { get; set; }
-
         public string TeamColor { get; set; }
 
-        public int? LeaguePosition { get; set; }
+        public Team? LiveTeam { get; set; }
+
+        public int LeaguePosition { get; set; }
+
+        public int LeaguePoints { get; set; }
 
         public bool IsReserveDriver { get; set; }
 
-        public int? Index { get; set; }
+        public int Index { get; set; }
 
-        public int? Position => Index == null ? null : Index.Value + 1;
+        public int Position => Index + 1;
+
     }
 }

@@ -4,11 +4,10 @@
 
 <MudDialog>
     <DialogContent>
-        <MudText>Select your favourite coffee. Hit Enter to accept or Escape to cancel.</MudText>
-        <MudSelect class="team-dropdown" T="Team" @ref="SelectedTeam" Items="@Teams" Placeholder="Reserve Driver">
+        <MudSelect T="Team" @ref="SelectedTeam" Items="@Teams" Placeholder="Reserve Driver">
             @foreach (var item in Teams)
             {
-                <MudSelectItem Value="item">@(item?.Name ?? "Reserve Driver")</MudSelectItem>
+                <MudSelectItem Value="item">@(item?.Name)</MudSelectItem>
             }
         </MudSelect>
     </DialogContent>

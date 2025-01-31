@@ -4,8 +4,8 @@
     {
         public int DriverId { get; set; }
 
-        public int? Position { get; set; }
+        public int Position { get; set; }
 
-        public string Status { get; set; }
+        public required string Status { get; set; }
     }
 }

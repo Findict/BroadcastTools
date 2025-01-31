@@ -9,7 +9,7 @@
 <div class="master-div">
     <PageTitle>Broadcasting</PageTitle>
 
-    <div role="status" class="ri-animation-element ri-bottom-bar @ViewModel?.SingleDriverElement.CssClass">
+    <div class="ri-bottom-bar @ViewModel?.SingleDriverElement.CssClass">
         <div class="ri-bottom-bar-content">
             <div class="ri-row">
                 <div class="driver-name">@ViewModel?.ActiveDriver?.Driver?.Name</div>
@@ -29,9 +29,47 @@
 
         @if (ViewModel?.ActiveDriver?.Position != null)
         {
-            <div class="ri-float driver-position-square">
+            <div class="ri-float driver-position-square dp-large">
                 <div class="driver-position">@ViewModel?.ActiveDriver?.Position</div>
             </div>
         }
+    </div>
+
+    <div class="ri-central-rectangle @ViewModel?.StandingsElement.CssClass">
+        @{
+            var index = ViewModel.StandingsElement.ActivePageIndex;
+            if (index >= 0)
+            {
+                var drivers = ViewModel.Drivers.OrderBy(dr => dr.Position).Skip(index * ViewModel.StandingsElement.MaxPageSize).Take(ViewModel.StandingsElement.MaxPageSize);
+
+                <table class="standings-table @(ViewModel?.StandingsElement.ActivePageIndex == index ? string.Empty : "d-none")">
+                    <tr>
+                        <td style="width: 2.5rem"></td>
+                        <td style="width: 40%;">Driver</td>
+                        <td style="width: 3rem"></td>
+                        <td style="width: 30%;">Team</td>
+                        <td style="width: 3rem">Points</td>
+                    </tr>
+
+                    @foreach (var driver in drivers)
+                    {
+                        <tr>
+                            <td>
+                                <div class="driver-position-square dp-medium">
+                                    <div class="driver-position">@driver.Driver?.Position</div>
+                                </div>
+                            </td>
+                            <td>@driver.Driver?.Name</td>
+                            <td><div class="fi fi-@driver.Driver?.FlagCode flag-medium"></div></td>
+                            <td>@(driver.Driver?.Team?.Name ?? "Reserve Driver")</td>
+                            <td>@driver.Driver?.Points</td>
+                        </tr>
+                    }
+                </table>
+            }
+        }
+        <div class="fastest-lap-label">
+            <span>Fastest Lap:</span> @ViewModel?.Drivers?.FirstOrDefault(d => d.Driver?.Id == ViewModel.FastestLapDriverId)?.Driver?.Name
+        </div>
     </div>
 </div>

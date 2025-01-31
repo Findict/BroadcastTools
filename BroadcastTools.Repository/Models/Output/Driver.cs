@@ -16,7 +16,7 @@
 
         public string? CountbackString { get; set; }
 
-        public int? Position { get; set; }
+        public int Position { get; set; }
 
         public int RacesDone { get; set; }
     }

@@ -8,6 +8,6 @@ namespace BroadcastTools.Repository.Models.Create
         
         public int FastestLapDriverId { get; set; }
 
-        public List<DriverRaceResult> DriverResults { get; set; }
+        public List<DriverRaceResult>? DriverResults { get; set; }
     }
 }

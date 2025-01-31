@@ -32,15 +32,16 @@ namespace BroadcastTools.Repository.Processors
             var queryResult = await (from driver in _dbContext.Drivers
                 join t in _dbContext.Teams on driver.TeamId equals t.Id into team
                 let results = (from res in _dbContext.DriverResults
+                                join race in _dbContext.Races on res.RaceId equals race.Id
+                                join scoring in _dbContext.Scoring on race.ScoringTable equals scoring.Table into scorings
                                 where res.DriverId == driver.Id
-                                join scoring in _dbContext.Scoring on res.Position equals scoring.Position into scorings
                                 select new 
                                 { 
                                     res.RaceId,
                                     res.Position,
                                     res.Status,
                                     res.HadFastestLap,
-                                    Points = scorings.FirstOrDefault() == null ? 0 : scorings.FirstOrDefault().Points,
+                                    ScoringTable = scorings,
                                 }).ToList()
                                
                 select new
@@ -56,7 +57,9 @@ namespace BroadcastTools.Repository.Processors
             {
                 var nextDriver = DriverFromDbObject(item.Driver);
                 nextDriver.Team = item.Team == null ? null : TeamProcessor.TeamFromDbObject(item.Team);
-                nextDriver.Points = item.Results.Sum(r => r.Points) + item.Results.Count(r => r.HadFastestLap);
+                nextDriver.Points = item.Results.Sum(r => 
+                    r.ScoringTable.FirstOrDefault(s => r.Position == s.Position)?.Points ?? 0) + 
+                    item.Results.Sum(r => r.HadFastestLap ? (r.ScoringTable.FirstOrDefault(s => s.Position == 0)?.Points ?? 0) : 0);
                 nextDriver.CountbackString = GetCountbackString(item.Results.Select(r => r.Position));
                 nextDriver.RacesDone = item.Results.Count();
 
@@ -111,7 +114,7 @@ namespace BroadcastTools.Repository.Processors
             Team = dbResult.Team == null ? null : TeamProcessor.TeamFromDbObject(dbResult.Team),
         };
 
-        private string GetCountbackString(IEnumerable<int?> positionsRecord)
+        private string GetCountbackString(IEnumerable<int> positionsRecord)
         {
             string result = string.Empty;
 
@@ -120,7 +123,7 @@ namespace BroadcastTools.Repository.Processors
                 result += (char)(90 - positionsRecord.Count(p => p == i));
             }
 
-            result += (char)(90 - positionsRecord.Count(p => p == null));
+            result += (char)(90 - positionsRecord.Count(p => p == -1));
 
             return result;
         }

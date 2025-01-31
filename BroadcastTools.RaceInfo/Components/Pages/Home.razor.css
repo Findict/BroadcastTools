@@ -1,6 +1,11 @@
 ﻿body {
 }
 
+.dashboard-header-row {
+    display: flex;
+    align-items: center;
+}
+
 .driver-item {
     display: flex;
     align-items: center;
@@ -45,7 +50,13 @@
 .team-color-indicator-initial {
     width: 8px;
     height: 0.5rem;
-    align-self:end;
+    align-self: end;
+}
+
+.driver-item-league-stats {
+    align-self: end;
+    font-size: 0.6rem;
+    color: #cccccc;
 }
 
 .team-color-padding {

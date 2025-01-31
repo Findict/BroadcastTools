@@ -7,9 +7,7 @@ namespace BroadcastTools.RaceInfo.Components.Pages
 
     public partial class BroadcastDisplay
     {
-        private Dictionary<string, object?> fieldValues = new();
         private HubConnection? hubConnection;
-        private bool showAnimation = false;
 
         public BroadcastPageViewModel? ViewModel { get; set; }
 
@@ -23,13 +21,23 @@ namespace BroadcastTools.RaceInfo.Components.Pages
 
             hubConnection.On<RaceInfoSignalModel>("ReceiveMessage", async (driverInfo) =>
             {
-                var animationItem = GetItemFromString(driverInfo.PopUpType);
+                var animationObject = GetItemFromString(driverInfo.PopUpType);
 
-                if (!animationItem.IsActive)
+                if (animationObject == null) return;
+
+                if (animationObject is IAnimationItemViewModel animationItem)
                 {
-                    if (animationItem == null || animationItem.IsActive) return;
+                    if (animationItem.LockWhenActive && animationItem.IsActive) return;
 
-                    ViewModel.UpdateValues(driverInfo);
+                    if (!animationItem.IsActive)
+                    {
+                        ViewModel.UpdateValues(driverInfo);
+
+                        if (animationItem is PagedBroadcastAnimationItemViewModel pagedAnimationItem)
+                        {
+                            pagedAnimationItem.SetPageCount(ViewModel);
+                        }
+                    }
 
                     Task.Run(async () => await animationItem.RunAnimation(this));
                 }
@@ -38,9 +46,14 @@ namespace BroadcastTools.RaceInfo.Components.Pages
             await hubConnection.StartAsync();
         }
 
-        private BroadcastAnimationItemViewModel? GetItemFromString(string popUpType)
+        private IAnimationItemViewModel? GetItemFromString(BroadcastPopupItem popUpItem)
         {
-            return ViewModel?.SingleDriverElement;
+            return popUpItem switch
+            {
+                BroadcastPopupItem.SingleDriver => ViewModel.SingleDriverElement,
+                BroadcastPopupItem.Standings => ViewModel.StandingsElement,
+                _ => null,
+            };
         }
 
         public bool IsConnected =>
