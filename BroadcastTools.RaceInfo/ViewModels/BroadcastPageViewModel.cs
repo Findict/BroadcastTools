@@ -8,6 +8,8 @@ namespace BroadcastTools.RaceInfo.ViewModels
         public BroadcastAnimationItemViewModel SingleDriverElement { get; set; } = new(BroadcastAnimationTypes.AutomaticFade);
 
         public PagedBroadcastAnimationItemViewModel StandingsElement { get; set; } = new(BroadcastAnimationTypes.ManualToggle, 12, vm => vm.Drivers?.Count() ?? 0);
+        
+        public PagedBroadcastAnimationItemViewModel LeaderboardElement { get; set; } = new(BroadcastAnimationTypes.ManualToggle, 12, vm => vm.Drivers?.Count() ?? 0);
 
         public int? FastestLapDriverId { get; set; }
 

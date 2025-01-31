@@ -12,7 +12,7 @@
     <div class="ri-bottom-bar @ViewModel?.SingleDriverElement.CssClass">
         <div class="ri-bottom-bar-content">
             <div class="ri-row">
-                <div class="driver-name">@ViewModel?.ActiveDriver?.Driver?.Name</div>
+                <div class="driver-name">@ViewModel?.ActiveDriver?.Driver?.Name?.ToUpper()</div>
                 @if (ViewModel?.ActiveDriver?.Driver?.DriverNumber != null) {
                     <div class="driver-number-circle"><span class="driver-number">@ViewModel?.ActiveDriver?.Driver?.DriverNumber</span></div>
                 }
@@ -20,14 +20,14 @@
             </div>
 
             <div class="ri-row">
-                <div class="team-name">@ViewModel?.ActiveDriver?.Driver?.Team?.Name</div>
+                <div class="team-name">@(ViewModel?.ActiveDriver?.Driver?.Team?.Name?.ToUpper() ?? "RESERVE DRIVER")</div>
                 @if (ViewModel?.ActiveDriver?.IsReserveDriver ?? false) {
                     <div class="reserve-driver-marker"><span>R</span></div>
                 }
             </div>
         </div>
 
-        @if (ViewModel?.ActiveDriver?.Position != null)
+        @if (ViewModel?.ActiveDriver?.Position != null && (ViewModel.ActiveDriver.IsDriving || ViewModel.ActiveDriver.IsDnf))
         {
             <div class="ri-float driver-position-square dp-large">
                 <div class="driver-position">@ViewModel?.ActiveDriver?.Position</div>
@@ -35,41 +35,64 @@
         }
     </div>
 
-    <div class="ri-central-rectangle @ViewModel?.StandingsElement.CssClass">
+    <div class="ri-central-rectangle @ViewModel?.StandingsElement?.CssClass">
         @{
-            var index = ViewModel.StandingsElement.ActivePageIndex;
-            if (index >= 0)
+            var standingsIndex = ViewModel.StandingsElement.ActivePageIndex;
+            if (standingsIndex >= 0)
             {
-                var drivers = ViewModel.Drivers.OrderBy(dr => dr.Position).Skip(index * ViewModel.StandingsElement.MaxPageSize).Take(ViewModel.StandingsElement.MaxPageSize);
+                var drivers = ViewModel.Drivers.OrderBy(dr => dr.Position).Skip(standingsIndex * ViewModel.StandingsElement.MaxPageSize).Take(ViewModel.StandingsElement.MaxPageSize);
 
-                <table class="standings-table @(ViewModel?.StandingsElement.ActivePageIndex == index ? string.Empty : "d-none")">
-                    <tr>
-                        <td style="width: 2.5rem"></td>
-                        <td style="width: 40%;">Driver</td>
-                        <td style="width: 3rem"></td>
-                        <td style="width: 30%;">Team</td>
-                        <td style="width: 3rem">Points</td>
-                    </tr>
+                <div class="d-grid standings-table @(ViewModel?.StandingsElement.ActivePageIndex == standingsIndex ? string.Empty : "d-none")" style="grid-template-columns: 2.5rem 1fr 3.5rem 1fr 2.5rem; gap: 0.5rem;">
+                    <div></div>
+                    <div>DRIVER</div>
+                    <div></div>
+                    <div>TEAM</div>
+                    <div>POINTS</div>
 
                     @foreach (var driver in drivers)
                     {
-                        <tr>
-                            <td>
-                                <div class="driver-position-square dp-medium">
-                                    <div class="driver-position">@driver.Driver?.Position</div>
-                                </div>
-                            </td>
-                            <td>@driver.Driver?.Name</td>
-                            <td><div class="fi fi-@driver.Driver?.FlagCode flag-medium"></div></td>
-                            <td>@(driver.Driver?.Team?.Name ?? "Reserve Driver")</td>
-                            <td>@driver.Driver?.Points</td>
-                        </tr>
+                        <div class="driver-position-square dp-medium">
+                            <div class="driver-position">@driver.Driver?.Position</div>
+                        </div>
+                        <div>@driver.Driver?.Name?.ToUpper()</div>
+                        <div class="fi fi-@driver.Driver?.FlagCode flag-medium"></div>
+                        <div>@(driver.Driver?.Team?.Name?.ToUpper() ?? "RESERVE DRIVER")</div>
+                        <div>@driver.Driver?.Points</div>
                     }
-                </table>
+                </div>
+            }
+        }
+    </div>
+
+    <div class="ri-central-rectangle @ViewModel?.LeaderboardElement?.CssClass">
+        @{
+            var leaderboardIndex = ViewModel.StandingsElement.ActivePageIndex;
+            if (leaderboardIndex >= 0)
+            {
+                var drivers = ViewModel.Drivers.OrderBy(dr => dr.Position).Skip(leaderboardIndex * ViewModel.StandingsElement.MaxPageSize).Take(ViewModel.StandingsElement.MaxPageSize);
+
+                <div class="d-grid standings-table @(ViewModel?.StandingsElement.ActivePageIndex == leaderboardIndex ? string.Empty : "d-none")" style="grid-template-columns: 2.5rem 1fr 3.5rem 1fr 2.5rem; gap: 0.5rem;">
+                    <div></div>
+                    <div>DRIVER</div>
+                    <div></div>
+                    <div>TEAM</div>
+                    <div>POINTS</div>
+
+                    @foreach (var driver in drivers)
+                    {
+                        <div class="driver-position-square dp-medium">
+                            <div class="driver-position">@driver.Driver?.Position</div>
+                        </div>
+                        <div>@driver.Driver?.Name?.ToUpper()</div>
+                        <div class="fi fi-@driver.Driver?.FlagCode flag-medium"></div>
+                        <div>@(driver.Driver?.Team?.Name?.ToUpper() ?? "RESERVE DRIVER")</div>
+                        <div>@driver.Driver?.Points</div>
+                    }
+                </div>
             }
         }
         <div class="fastest-lap-label">
-            <span>Fastest Lap:</span> @ViewModel?.Drivers?.FirstOrDefault(d => d.Driver?.Id == ViewModel.FastestLapDriverId)?.Driver?.Name
+            <span>FASTEST LAP:</span> @ViewModel?.Drivers?.FirstOrDefault(d => d.Driver?.Id == ViewModel.FastestLapDriverId)?.Driver?.Name?.ToUpper()
         </div>
     </div>
 </div>

@@ -95,6 +95,7 @@ namespace BroadcastTools.RaceInfo.Components.Pages
                 var newDriverResult = new DriverRaceResult
                 {
                     DriverId = driver.Id,
+                    TeamId = driverVM.LiveTeam?.Id,
                     Position = driverVM.Column == DriverStateColumn.Dnf ? -1 : driverVM.Position,
                     Status = driverVM.Column
                 };
@@ -105,6 +106,16 @@ namespace BroadcastTools.RaceInfo.Components.Pages
             raceResult.DriverResults = driverResults;
 
             _drivers = await _resultProcessor.ApplyResults(raceResult);
+
+            foreach (var driverVM in _driverDropItems)
+            {
+                var relatedDriver = _drivers.FirstOrDefault(d => d.Id == driverVM.Id);
+
+                if (relatedDriver == null) continue;
+
+                driverVM.LeaguePosition = relatedDriver.Position;
+                driverVM.LeaguePoints = relatedDriver.Points;
+            }
 
             await InvokeAsync(StateHasChanged);
         }
@@ -159,7 +170,9 @@ namespace BroadcastTools.RaceInfo.Components.Pages
             {
                 var result = new RaceInfoSignalModel
                 {
-                    PopUpType = popUpType
+                    PopUpType = popUpType,
+                    FastestLapDriverId = _fastestLapDriver,
+                    ActiveDriverId = driverId
                 };
 
                 foreach (var driver in _drivers.ToList()) 
@@ -177,22 +190,6 @@ namespace BroadcastTools.RaceInfo.Components.Pages
                         IsDriving = selectedDriverVM?.Column == DriverStateColumn.Driving,
                         IsReserveDriver = selectedDriverVM.IsReserveDriver
                     });
-                }
-
-                if (driverId != null)
-                {
-                    var selectedDriver = _drivers.FirstOrDefault(d => d.Id == driverId);
-                    var selectedDriverVM = _driverDropItems.FirstOrDefault(d => d.Id == driverId);
-
-                    if (selectedDriver != null && selectedDriver.Team == null)
-                    {
-                        selectedDriver.Team = new Team
-                        {
-                            Name = "Reserve Driver"
-                        };
-                    }
-
-                    result.ActiveDriverId = driverId;
                 }
 
                 await hubConnection.SendAsync("SendMessage", result);

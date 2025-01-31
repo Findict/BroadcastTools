@@ -9,6 +9,8 @@ namespace BroadcastTools.Repository.Contexts.Models
 
         public int DriverId { get; set; }
 
+        public int? TeamId { get; set; }
+
         public int RaceId { get; set; }
 
         public bool HadFastestLap { get; set; }

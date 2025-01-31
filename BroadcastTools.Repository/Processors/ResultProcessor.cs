@@ -27,6 +27,7 @@ namespace BroadcastTools.Repository.Processors
                 var newResult = new DbDriverResult()
                 {
                     DriverId = item.DriverId,
+                    TeamId = item.TeamId,
                     Position = item.Position,
                     HadFastestLap = results.FastestLapDriverId == item.DriverId,
                     RaceId = results.RaceId,

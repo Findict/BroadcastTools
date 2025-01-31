@@ -53,13 +53,16 @@
     width: 100%;
 }
 
-.standings-table > tr > td:not(:first-child):not(:nth-child(3)) {
+.standings-table > div:not(:first-child):not(:nth-child(5n+3)) {
     filter: drop-shadow(0 0 2.5px black);
 }
 
-.standings-table > tr > td:not(:last-child) {
-    padding-right: 8px;
-    padding-bottom: 0.5rem;
+.standings-table > .flag-medium {
+    height: 1.8rem;
+    width: 2.4rem;
+    border-radius: 4px;
+    filter: drop-shadow(0 0 1.5px black);
+    align-self: center;
 }
 
 .driver-name {
@@ -148,6 +151,7 @@
 }
 
 .fastest-lap-label {
+    margin-top: 2rem;
     font-size: 1.5rem;
     filter: drop-shadow(0 0 1.5px black);
 }
