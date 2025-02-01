@@ -52,6 +52,7 @@ namespace BroadcastTools.RaceInfo.Components.Pages
             {
                 BroadcastPopupItem.SingleDriver => ViewModel.SingleDriverElement,
                 BroadcastPopupItem.Standings => ViewModel.StandingsElement,
+                BroadcastPopupItem.Results => ViewModel.RaceResultsElement,
                 _ => null,
             };
         }

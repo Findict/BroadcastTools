@@ -3,6 +3,7 @@
     public enum BroadcastPopupItem
     {
         SingleDriver,
-        Standings
+        Standings,
+        Results
     }
 }

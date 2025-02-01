@@ -6,7 +6,7 @@ namespace BroadcastTools.RaceInfo.ViewModels
     {
         public Driver? Driver { get; set; }
 
-        public Team? LiveTeam { get; internal set; }
+        public Team? LiveTeam { get; set; }
 
         public int? Position { get; set; }
 

@@ -11,5 +11,7 @@
         public int Laps { get; set; }
 
         public string? FlagCode { get; set; }
+
+        public List<PositionPoints>? Scoring { get; set; }
     }
 }

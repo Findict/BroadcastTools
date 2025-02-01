@@ -118,6 +118,7 @@ namespace BroadcastTools.RaceInfo.Components.Pages
             }
 
             await InvokeAsync(StateHasChanged);
+            RefreshDropContainer();
         }
 
         private async Task EditDriver(int? id)
@@ -172,7 +173,8 @@ namespace BroadcastTools.RaceInfo.Components.Pages
                 {
                     PopUpType = popUpType,
                     FastestLapDriverId = _fastestLapDriver,
-                    ActiveDriverId = driverId
+                    ActiveDriverId = driverId,
+                    Race = _selectedRace
                 };
 
                 foreach (var driver in _drivers.ToList()) 

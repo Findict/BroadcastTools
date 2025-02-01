@@ -1,5 +1,6 @@
 ﻿using BroadcastTools.RaceInfo.Components.Pages;
 using BroadcastTools.RaceInfo.ViewModels;
+using BroadcastTools.Repository.Models.Output;
 
 namespace BroadcastTools.RaceInfo.SignalR.Models
 {
@@ -10,6 +11,8 @@ namespace BroadcastTools.RaceInfo.SignalR.Models
         public int? ActiveDriverId { get; set; }
 
         public int? FastestLapDriverId { get; set; }
+
+        public Race? Race { get; set; }
 
         public LeaderboardViewModel Leaderboard { get; set; } = new();
 
