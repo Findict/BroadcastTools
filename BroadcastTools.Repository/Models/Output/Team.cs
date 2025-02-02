@@ -11,5 +11,9 @@
         public string? Color { get; set; }
 
         public string? FlagCode { get; set; }
+
+        public int? Position { get; set; }
+        
+        public int? Points { get; set; }
     }
 }

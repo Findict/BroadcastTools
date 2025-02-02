@@ -4,7 +4,6 @@ using Microsoft.AspNetCore.SignalR.Client;
 
 namespace BroadcastTools.RaceInfo.Components.Pages
 {
-
     public partial class BroadcastDisplay
     {
         private HubConnection? hubConnection;
@@ -53,6 +52,9 @@ namespace BroadcastTools.RaceInfo.Components.Pages
                 BroadcastPopupItem.SingleDriver => ViewModel.SingleDriverElement,
                 BroadcastPopupItem.Standings => ViewModel.StandingsElement,
                 BroadcastPopupItem.Results => ViewModel.RaceResultsElement,
+                BroadcastPopupItem.StartingGrid => ViewModel.StartingGridElement,
+                BroadcastPopupItem.RaceTeams => ViewModel.TeamDriversElement,
+                BroadcastPopupItem.TeamStandings => ViewModel.TeamsStandingsElement,
                 _ => null,
             };
         }

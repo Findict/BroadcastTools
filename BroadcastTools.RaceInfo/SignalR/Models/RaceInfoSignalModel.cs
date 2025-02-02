@@ -8,6 +8,8 @@ namespace BroadcastTools.RaceInfo.SignalR.Models
     {
         public List<SingleDriverViewModel> Drivers { get; set; } = new();
 
+        public List<Team> Teams{ get; set; } = new();
+
         public int? ActiveDriverId { get; set; }
 
         public int? FastestLapDriverId { get; set; }

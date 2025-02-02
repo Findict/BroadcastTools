@@ -117,6 +117,8 @@ namespace BroadcastTools.RaceInfo.Components.Pages
                 driverVM.LeaguePoints = relatedDriver.Points;
             }
 
+            _teams = await _teamProcessor.GetTeams();
+
             await InvokeAsync(StateHasChanged);
             RefreshDropContainer();
         }
@@ -174,7 +176,8 @@ namespace BroadcastTools.RaceInfo.Components.Pages
                     PopUpType = popUpType,
                     FastestLapDriverId = _fastestLapDriver,
                     ActiveDriverId = driverId,
-                    Race = _selectedRace
+                    Race = _selectedRace,
+                    Teams = _teams
                 };
 
                 foreach (var driver in _drivers.ToList()) 

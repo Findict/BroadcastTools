@@ -10,10 +10,14 @@ namespace BroadcastTools.RaceInfo.ViewModels
 
         public PagedBroadcastAnimationItemViewModel StandingsElement { get; set; } = new(BroadcastAnimationTypes.ManualToggle, 12, vm => vm.Drivers?.Count() ?? 0);
         
+        public PagedBroadcastAnimationItemViewModel TeamsStandingsElement { get; set; } = new(BroadcastAnimationTypes.ManualToggle, 12, vm => vm.Teams?.Count() ?? 0);
+        
         public PagedBroadcastAnimationItemViewModel RaceResultsElement { get; set; } = new(BroadcastAnimationTypes.ManualToggle, 12, vm => vm.Drivers?.Where(d => d.IsDriving || d.IsDnf).Count() ?? 0);
         
-        public BroadcastAnimationItemViewModel TeamsElement { get; set; } = new(BroadcastAnimationTypes.ManualToggle);
-
+        public PagedBroadcastAnimationItemViewModel StartingGridElement { get; set; } = new(BroadcastAnimationTypes.ManualToggle, 12, vm => vm.Drivers?.Where(d => d.IsDriving || d.IsDnf).Count() ?? 0);
+        
+        public PagedBroadcastAnimationItemViewModel TeamDriversElement { get; set; } = new(BroadcastAnimationTypes.ManualToggle, 6, vm => vm.Teams?.Count() ?? 0);
+        
         public Race? Race { get; set; }
 
         public int? FastestLapDriverId { get; set; }
@@ -22,12 +26,15 @@ namespace BroadcastTools.RaceInfo.ViewModels
 
         public List<SingleDriverViewModel>? Drivers { get; set; }
 
+        public List<Team>? Teams { get; set; }
+
         internal void UpdateValues(RaceInfoSignalModel driverInfo)
         {
             ActiveDriver = driverInfo.ActiveDriverId == null ? null : driverInfo.Drivers?.FirstOrDefault(d => d.Driver != null && d.Driver.Id == driverInfo.ActiveDriverId);
             Drivers = driverInfo.Drivers;
             FastestLapDriverId = driverInfo.FastestLapDriverId;
             Race = driverInfo.Race;
+            Teams = driverInfo.Teams;
         }
     }
 }

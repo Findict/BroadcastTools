@@ -29,7 +29,44 @@ namespace BroadcastTools.Repository.Processors
 
         public async Task<List<Team>> GetTeams()
         {
-            return await _dbContext.Teams.Select(x => TeamFromDbObject(x)).ToListAsync();
+            var queryResult = await (from team in _dbContext.Teams
+                                     let results = (from res in _dbContext.DriverResults
+                                                    join race in _dbContext.Races on res.RaceId equals race.Id
+                                                    join scoring in _dbContext.Scoring on race.ScoringTable equals scoring.Table into scorings
+                                                    where res.TeamId == team.Id
+                                                    select new
+                                                    {
+                                                        res.RaceId,
+                                                        res.Position,
+                                                        res.Status,
+                                                        res.HadFastestLap,
+                                                        ScoringTable = scorings,
+                                                    }).ToList()
+                                     select new
+                                     {
+                                         Team = team,
+                                         Results = results
+                                     }).ToListAsync();
+
+            var teams = new List<Team>();
+
+            foreach (var queryItem in queryResult)
+            {
+                var item = TeamFromDbObject(queryItem.Team);
+
+                item.Points = queryItem.Results.Sum(r =>
+                    r.ScoringTable.FirstOrDefault(s => r.Position == s.Position)?.Points ?? 0) +
+                    queryItem.Results.Sum(r => r.HadFastestLap ? (r.ScoringTable.FirstOrDefault(s => s.Position == 0)?.Points ?? 0) : 0);
+
+                teams.Add(item);
+            }
+
+            foreach (var team in teams)
+            {
+                team.Position = 1 + teams.Count(x => team.Points < x.Points);
+            }
+
+            return teams;
         }
 
         public async Task<bool> AddTeam(CreateTeamModel model)

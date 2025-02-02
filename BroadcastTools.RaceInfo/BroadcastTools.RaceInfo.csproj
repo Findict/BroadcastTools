@@ -19,4 +19,8 @@
     <ProjectReference Include="..\BroadcastTools.Repository\BroadcastTools.Repository.csproj" />
   </ItemGroup>
 
+  <ItemGroup>
+    <Folder Include="wwwroot\assets\" />
+  </ItemGroup>
+
 </Project>

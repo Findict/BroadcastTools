@@ -4,6 +4,9 @@
     {
         SingleDriver,
         Standings,
-        Results
+        Results,
+        StartingGrid,
+        RaceTeams,
+        TeamStandings
     }
 }
