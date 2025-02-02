@@ -1,4 +1,4 @@
-﻿namespace BroadcastTools.RaceInfo.Components.Pages
+﻿namespace BroadcastTools.RaceInfo.Constants
 {
     public enum BroadcastPopupItem
     {
@@ -7,6 +7,7 @@
         Results,
         StartingGrid,
         RaceTeams,
-        TeamStandings
+        TeamStandings,
+        RaceWinner
     }
 }

@@ -35,6 +35,40 @@
         }
     </div>
 
+    <div class="ri-bottom-bar @ViewModel?.RaceWinnerElement.CssClass">
+        <div class="ri-bottom-bar-content" style="margin-left: 10vw; margin-right: 10vw;">
+            <div class="winner-element-flag-container">
+                <div class="winner-element-flag icon-flag" />
+            </div>
+            <div class="winner-element-winner-text">
+                WINNER
+            </div>
+            @{
+                var winningDriver = ViewModel?.Drivers?.FirstOrDefault(d => d.Position == 1 && d.IsDriving);
+
+                if (winningDriver != null)
+                {
+                    <div class="ri-row">
+                        <div class="driver-name">@winningDriver.Driver?.Name?.ToUpper()</div>
+                        @if (winningDriver.Driver?.DriverNumber != null)
+                        {
+                            <div class="driver-number-circle"><span class="driver-number">@winningDriver.Driver?.DriverNumber</span></div>
+                        }
+                        <div class="fi fi-@winningDriver.Driver?.FlagCode flag-medium"></div>
+                    </div>
+
+                    <div class="ri-row">
+                        <div class="team-name">@(winningDriver.LiveTeam?.Name?.ToUpper() ?? "RESERVE DRIVER")</div>
+                        @if (winningDriver.IsReserveDriver)
+                        {
+                            <div class="reserve-driver-marker"><span>R</span></div>
+                        }
+                    </div>
+                }
+            }
+        </div>
+    </div>
+
     <div class="ri-central-rectangle @ViewModel?.TeamDriversElement?.CssClass" style="top: 10vh;">
         <div class="standings-table-header">
             <div class="logo-ssr" style="width: 6rem; height:6rem; grid-row: 1 / span 2" />
@@ -58,7 +92,7 @@
                             <div class="team-overview">
                                 <div class="team-color-indicator" style="background: @(driver_team.Color ?? "white"); grid-row: 1 / span 2;" />
                                 <div class="ri-row" style="grid-row: 1; grid-column: 2 / span 2;">
-                                    <div>@driver_team.Name?.ToUpper()</div>
+                                    <div style="color: var(--team-name-fg);">@driver_team.Name?.ToUpper()</div>
                                     <div class="fi fi-@driver_team.FlagCode flag-medium"></div>
                                 </div>
                                 @foreach (var team_driver in team_drivers)

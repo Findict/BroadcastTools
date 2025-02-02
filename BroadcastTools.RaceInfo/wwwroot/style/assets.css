@@ -3,3 +3,9 @@
     background-repeat: no-repeat;
     background-size: 100% 100%;
 }
+
+.icon-flag {
+    background-image: url(../assets/flag_icon.png);
+    background-repeat: no-repeat;
+    background-size: 100% 100%;
+}

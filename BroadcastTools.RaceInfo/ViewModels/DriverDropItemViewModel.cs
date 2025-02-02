@@ -9,6 +9,8 @@ namespace BroadcastTools.RaceInfo.ViewModels
 
         public string? Name { get; set; }
 
+        public int? DriverNumber { get; set; }
+
         public string Column { get; set; } = DriverStateColumn.NotPresent;
 
         public string? FlagCode { get; set; }

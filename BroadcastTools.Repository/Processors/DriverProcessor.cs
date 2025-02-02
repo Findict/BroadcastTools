@@ -60,7 +60,7 @@ namespace BroadcastTools.Repository.Processors
                 nextDriver.Points = item.Results.Sum(r => 
                     r.ScoringTable.FirstOrDefault(s => r.Position == s.Position)?.Points ?? 0) + 
                     item.Results.Sum(r => r.HadFastestLap ? (r.ScoringTable.FirstOrDefault(s => s.Position == 0)?.Points ?? 0) : 0);
-                nextDriver.CountbackString = GetCountbackString(item.Results.Where(r => string.Equals(r.Status, "dnf", StringComparison.OrdinalIgnoreCase)).Select(r => r.Position));
+                nextDriver.CountbackString = GetCountbackString(item.Results.Where(r => !string.Equals(r.Status, "dnf", StringComparison.OrdinalIgnoreCase)).Select(r => r.Position));
                 nextDriver.RacesDone = item.Results.Count();
 
                 drivers.Add(nextDriver);
@@ -71,7 +71,7 @@ namespace BroadcastTools.Repository.Processors
                 driver.Position = 1 + drivers.Count(x => driver.Points < x.Points || (driver.Points == x.Points && driver.CountbackString.CompareTo(x.CountbackString) > 0));
             }
 
-            return drivers.OrderBy(d => d.Position).ToList();
+            return drivers.OrderBy(d => d.Position).ThenBy(d => d.DriverNumber).ToList();
         }
 
         public async Task<bool> AddDriver(CreateDriverModel model)

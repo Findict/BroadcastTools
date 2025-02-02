@@ -36,6 +36,7 @@ namespace BroadcastTools.RaceInfo.Components.Pages
                 {
                     Id = item.Id,
                     Name = item.Name,
+                    DriverNumber = item.DriverNumber,
                     FlagCode = item.FlagCode,
                     LeaguePosition = item.Position,
                     LeaguePoints = item.Points,

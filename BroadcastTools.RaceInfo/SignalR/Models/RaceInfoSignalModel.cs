@@ -1,4 +1,4 @@
-﻿using BroadcastTools.RaceInfo.Components.Pages;
+﻿using BroadcastTools.RaceInfo.Constants;
 using BroadcastTools.RaceInfo.ViewModels;
 using BroadcastTools.Repository.Models.Output;
 

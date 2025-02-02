@@ -28,6 +28,7 @@
 <div class="dashboard-header-row">
     <MudButton class="mr-2" Color="Color.Primary" Variant="Variant.Filled" @onclick="() => Send(BroadcastPopupItem.RaceTeams)">Race teams</MudButton>
     <MudButton class="mr-2" Color="Color.Primary" Variant="Variant.Filled" @onclick="() => Send(BroadcastPopupItem.StartingGrid)">Starting grid</MudButton>
+    <MudButton class="mr-2" Color="Color.Primary" Variant="Variant.Filled" @onclick="() => Send(BroadcastPopupItem.RaceWinner)">Race winner</MudButton>
     <MudButton class="mr-2" Color="Color.Primary" Variant="Variant.Filled" @onclick="() => Send(BroadcastPopupItem.Results)">Race results</MudButton>
     <MudButton class="mr-2" Color="Color.Primary" Variant="Variant.Filled" @onclick="() => Send(BroadcastPopupItem.Standings)">Driver standings</MudButton>
     <MudButton class="mr-2" Color="Color.Primary" Variant="Variant.Filled" @onclick="() => Send(BroadcastPopupItem.TeamStandings)">Team standings</MudButton>
@@ -45,7 +46,7 @@
             <MudText Typo="Typo.subtitle1"><b>Driving</b></MudText>
             <MudDropZone T="DriverDropItemViewModel" Identifier="@DriverStateColumn.Driving" Class="mud-height-full" AllowReorder="true" />
         </MudPaper>
-        <MudPaper Elevation="0" Width="350px" MinHeight="400px" Class="px-2 pt-1 mx-2 d-flex driver-category-drop-zone flex-column rounded-lg">
+        <MudPaper Elevation="0" Width="400px" MinHeight="400px" Class="px-2 pt-1 mx-2 d-flex driver-category-drop-zone flex-column rounded-lg">
             <MudText Typo="Typo.subtitle1"><b>Dnf</b></MudText>
             <MudDropZone T="DriverDropItemViewModel" Identifier="@DriverStateColumn.Dnf" Class="mud-height-full" AllowReorder="true" />
         </MudPaper>
@@ -70,7 +71,7 @@
                         <div class="team-color-indicator-initial" style="background-color: @(context.TeamColor);" />
                     </div>
                 }
-                <div class="driver-item-name">@context.Name</div>
+                <div class="driver-item-name">#@($"{context.DriverNumber:00}") @context.Name</div>
                 <div class="fi fi-@context.FlagCode driver-item-flag"></div>
                 <div class="driver-item-league-stats">
                     <div>P@(context.LeaguePosition)</div>

@@ -1,4 +1,5 @@
-﻿using BroadcastTools.RaceInfo.SignalR.Models;
+﻿using BroadcastTools.RaceInfo.Constants;
+using BroadcastTools.RaceInfo.SignalR.Models;
 using BroadcastTools.RaceInfo.ViewModels;
 using Microsoft.AspNetCore.SignalR.Client;
 
@@ -55,6 +56,7 @@ namespace BroadcastTools.RaceInfo.Components.Pages
                 BroadcastPopupItem.StartingGrid => ViewModel.StartingGridElement,
                 BroadcastPopupItem.RaceTeams => ViewModel.TeamDriversElement,
                 BroadcastPopupItem.TeamStandings => ViewModel.TeamsStandingsElement,
+                BroadcastPopupItem.RaceWinner => ViewModel.RaceWinnerElement,
                 _ => null,
             };
         }
