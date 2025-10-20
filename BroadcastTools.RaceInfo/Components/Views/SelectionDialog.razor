@@ -4,10 +4,10 @@
 
 <MudDialog>
     <DialogContent>
-        <MudSelect T="Team" @ref="SelectedTeam" Items="@Teams" Placeholder="Reserve Driver">
-            @foreach (var item in Teams)
+        <MudSelect T="SelectionDialogViewModel" @ref="SelectedItem" Items="@Items">
+            @foreach (var item in Items)
             {
-                <MudSelectItem Value="item">@(item?.Name)</MudSelectItem>
+                <MudSelectItem Value="item">@(item?.DisplayValue)</MudSelectItem>
             }
         </MudSelect>
     </DialogContent>

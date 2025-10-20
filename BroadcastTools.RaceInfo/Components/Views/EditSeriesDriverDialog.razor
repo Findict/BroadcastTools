@@ -1,0 +1,29 @@
+﻿@using BroadcastTools.RaceInfo.Components.Pages
+@using BroadcastTools.RaceInfo.ViewModels
+@using BroadcastTools.Repository.Models.Output
+@inject IDialogService DialogService
+
+<MudDialog>
+    <DialogContent>
+        <MudSelect @bind-Value="SelectedDriver" Editable="true" Disabled="@(DriverId != null)" Items="@Drivers" Placeholder="Driver">
+            @foreach (var item in Drivers)
+            {
+                <MudSelectItem Value="item">@(item?.DisplayValue)</MudSelectItem>
+            }
+        </MudSelect>
+
+        <MudNumericField placeholder="Number" min="0" max="999" @bind-value="DriverNumber" />
+        
+        <MudSelect @bind-Value="SelectedTeam" Items="@Teams" Placeholder="Team">
+            <MudSelectItem T="SelectionDialogViewModel" Value="null">Reserve driver</MudSelectItem>
+            @foreach (var item in Teams)
+            {
+                <MudSelectItem Value="item">@(item?.DisplayValue)</MudSelectItem>
+            }
+        </MudSelect>
+    </DialogContent>
+    <DialogActions>
+        <MudButton OnClick="Cancel">Cancel</MudButton>
+        <MudButton Color="Color.Primary" OnClick="Submit">Ok</MudButton>
+    </DialogActions>
+</MudDialog>

@@ -1,5 +1,6 @@
 using BroadcastTools.RaceInfo.Components;
 using BroadcastTools.RaceInfo.SignalR.Hubs;
+using BroadcastTools.RaceInfo.ViewModels;
 using BroadcastTools.Repository.Contexts;
 using BroadcastTools.Repository.Processors;
 using BroadcastTools.Repository.Processors.Interfaces;
@@ -11,7 +12,7 @@ namespace BroadcastTools.RaceInfo
 {
     public class Program
     {
-        private static readonly string _dbPath = "BroadcastingTools\\RaceInfo\\DriverInfo.db";
+        private static readonly string _dbPath = "BroadcastingTools\\RaceInfo\\Broadcasting.db";
         private static readonly string _dbPathBase = Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData); // Environment.GetEnvironmentVariable("OneDrive"); 
 
         public static void Main(string[] args)
@@ -39,6 +40,11 @@ namespace BroadcastTools.RaceInfo
             builder.Services.AddScoped<ITeamProcessor, TeamProcessor>();
             builder.Services.AddScoped<IRaceProcessor, RaceProcessor>();
             builder.Services.AddScoped<IResultProcessor, ResultProcessor>();
+            builder.Services.AddScoped<ISeriesProcessor, SeriesProcessor>();
+            builder.Services.AddScoped<IScoringTableProcessor, ScoringTableProcessor>();
+            
+            builder.Services.AddTransient<DriversPageViewModel>();
+            builder.Services.AddTransient<SeriesPageViewModel>();
 
             builder.Services.AddMudServices();
             builder.Services.AddSignalR();

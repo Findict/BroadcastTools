@@ -13,10 +13,8 @@ namespace BroadcastTools.Repository.Contexts.Models
 
         public string? FlagCode { get; set; }
 
-        public int? TeamId { get; set; }
-
-        public DbTeam? Team { get; set; }
-
         public List<DbDriverResult> Results { get; set; }
+        
+        public List<DbSeriesEntry> Entries { get; set; }
     }
 }

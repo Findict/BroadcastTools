@@ -1,0 +1,18 @@
+﻿.heading-element {
+    font-size: 1.75rem;
+}
+
+.starting-grid-header {
+    display: grid;
+    margin-bottom: 2rem;
+    grid-column-gap: 2rem;
+    grid-template-columns: 1fr auto;
+}
+
+.starting-grid-layout {
+    display: grid;
+    grid-template-columns: auto auto;
+    grid-template-rows: repeat(11, 2.5rem);
+    grid-row-gap: 1rem;
+    grid-column-gap: 6rem;
+}

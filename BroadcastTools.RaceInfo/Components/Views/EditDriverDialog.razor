@@ -1,0 +1,18 @@
+﻿@using BroadcastTools.RaceInfo.Components.Pages
+@using BroadcastTools.RaceInfo.ViewModels
+@using BroadcastTools.Repository.Models.Output
+@inject IDialogService DialogService
+
+<MudDialog>
+    <DialogContent>
+        <input placeholder="Name" @bind-value="Name"/>
+        <div class="row mx-0" style="width: 300px;">
+            <input class="col" placeholder="Flag Code" style="width: 50px;" maxlength="2" @bind-value="FlagCode"/>
+            <div class="col fi fi-@FlagCode driver-item-flag"></div>
+        </div>
+    </DialogContent>
+    <DialogActions>
+        <MudButton @onclick="Cancel">Cancel</MudButton>
+        <MudButton Color="Color.Primary" @onclick="Submit">Ok</MudButton>
+    </DialogActions>
+</MudDialog>

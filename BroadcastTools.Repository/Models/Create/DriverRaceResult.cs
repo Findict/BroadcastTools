@@ -1,4 +1,4 @@
-﻿namespace BroadcastTools.Repository.Processors.Interfaces
+﻿namespace BroadcastTools.Repository.Models.Create
 {
     public class DriverRaceResult
     {

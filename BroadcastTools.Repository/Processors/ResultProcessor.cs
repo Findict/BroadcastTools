@@ -1,8 +1,6 @@
 ﻿using BroadcastTools.Repository.Contexts;
 using BroadcastTools.Repository.Contexts.Models;
-using BroadcastTools.Repository.Exceptions;
 using BroadcastTools.Repository.Models.Create;
-using BroadcastTools.Repository.Models.Edit;
 using BroadcastTools.Repository.Models.Output;
 using BroadcastTools.Repository.Processors.Interfaces;
 using Microsoft.EntityFrameworkCore;
@@ -20,26 +18,37 @@ namespace BroadcastTools.Repository.Processors
             _driverProcessor = driverProcessor;
         }
 
-        public async Task<List<Driver>> ApplyResults(RaceResults results)
+        public async Task<bool> ApplyResults(RaceResults results)
         {
-            foreach (var item in results.DriverResults)
+            foreach (var result in results.DriverResults)
             {
-                var newResult = new DbDriverResult()
-                {
-                    DriverId = item.DriverId,
-                    TeamId = item.TeamId,
-                    Position = item.Position,
-                    HadFastestLap = results.FastestLapDriverId == item.DriverId,
-                    RaceId = results.RaceId,
-                    Status = item.Status
-                };
+                var existing = _dbContext.DriverResults.AsTracking()
+                    .FirstOrDefault(r => r.DriverId == result.DriverId && r.RaceId == results.RaceId);
 
-                await _dbContext.DriverResults.AddAsync(newResult);
+                if (existing != null)
+                {
+                    existing.TeamId = result.TeamId;
+                    existing.Position = result.Position;
+                    existing.HadFastestLap = results.FastestLapDriverId == result.DriverId;
+                    existing.Status = result.Status;
+                }
+                else
+                {
+                    var newResult = new DbDriverResult()
+                    {
+                        RaceId = results.RaceId,
+                        DriverId = result.DriverId,
+                        TeamId = result.TeamId,
+                        Position = result.Position,
+                        HadFastestLap = results.FastestLapDriverId == result.DriverId,
+                        Status = result.Status
+                    };
+
+                    await _dbContext.DriverResults.AddAsync(newResult);
+                }
             }
 
-            await _dbContext.SaveChangesAsync();
-
-            return await _driverProcessor.GetDrivers();
+            return await _dbContext.SaveChangesAsync() > 0;
         }
     }
 }

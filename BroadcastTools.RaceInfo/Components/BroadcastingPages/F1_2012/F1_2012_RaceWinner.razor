@@ -1,0 +1,19 @@
+﻿<div class="single-driver-info-container">
+    <div class="winner-banner-container">
+        <div class="winner-banner-text">WINNER</div>
+        <div class="winner-banner-content"></div>
+    </div>
+    <div class="skew-bg dark-gradient-bg driver-name">
+        <div>@WinningDriver?.Driver?.Name?.ToUpper()</div>
+        <div class="fi fi-@WinningDriver?.Driver?.FlagCode flag-medium"></div>
+    </div>
+
+    <div class="skew-bg blue-tint-gradient-bg team-name">
+        <div class="team-color-indicator" style="background: @(WinningDriver?.LiveTeam?.Color ?? "black");"></div>
+        <div>@(WinningDriver?.LiveTeam?.Name ?? "Reserve Driver")</div>
+        @if (WinningDriver?.IsReserveDriver ?? false)
+        {
+            <div class="reserve-driver-marker">R</div>
+        }
+    </div>
+</div>

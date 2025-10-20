@@ -6,32 +6,22 @@ using Microsoft.EntityFrameworkCore;
 
 namespace BroadcastTools.Repository.Processors
 {
-    public class RaceProcessor : IRaceProcessor
+    public class RaceProcessor(DriverInfoDbContext dbContext) : IRaceProcessor
     {
-        private DriverInfoDbContext _dbContext;
-
-        public RaceProcessor(DriverInfoDbContext dbContext)
-        {
-            _dbContext = dbContext;
-        }
-
         public async Task<List<Race>> GetRaces()
         {
-            return await (from race in _dbContext.Races
-                         join scoring in _dbContext.Scoring on race.ScoringTable equals scoring.Table into scorings
-                         select new Race()
-                         {
-                             Id = race.Id,
-                             RoundNumber = race.RoundNumber,
-                             Title = race.Title,
-                             Laps = race.Laps,
-                             FlagCode = race.FlagCode,
-                             Scoring = scorings.Select(s => new PositionPoints
-                             {
-                                 Position = s.Position,
-                                 Points = s.Points
-                             }).ToList()
-                         }).ToListAsync();
+            var dbResult = await dbContext.Races
+                .Include(d => d.ScoringTable).ThenInclude(s => s.Scorings)
+                .ToListAsync();
+            
+            return dbResult.Select(r => new Race(r)).ToList();
+        }
+
+        public async Task<Race?> GetRace(int raceId)
+        {
+            var dbResult = await dbContext.Races.Include(d => d.ScoringTable).FirstOrDefaultAsync(r => r.Id == raceId);
+            
+            return dbResult == null ? null : new Race(dbResult);
         }
     }
 }

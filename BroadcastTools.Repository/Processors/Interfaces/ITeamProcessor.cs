@@ -9,6 +9,8 @@ namespace BroadcastTools.Repository.Processors.Interfaces
         Task<Team?> GetTeam(int id);
 
         Task<List<Team>> GetTeams();
+        
+        Task<List<Team>> GetSeriesTeams(int seriesId);
 
         Task<bool> AddTeam(CreateTeamModel model);
 

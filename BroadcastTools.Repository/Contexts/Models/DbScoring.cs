@@ -2,13 +2,15 @@
 
 namespace BroadcastTools.Repository.Contexts.Models
 {
-    [PrimaryKey(nameof(Table), nameof(Position))]
+    [PrimaryKey(nameof(TableId), nameof(Position))]
     internal class DbScoring
     {
-        public int Table { get; set; }
+        public int TableId { get; set; }
 
         public int Position { get; set; }
 
         public int Points { get; set; }
+        
+        public DbScoringTable ScoringTable { get; set; }
     }
 }

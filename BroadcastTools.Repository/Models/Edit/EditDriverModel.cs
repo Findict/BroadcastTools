@@ -6,10 +6,6 @@
 
         public string? Name { get; set; }
 
-        public int? DriverNumber { get; set; }
-
         public string? FlagCode { get; set; }
-
-        public int? TeamId { get; set; }
     }
 }

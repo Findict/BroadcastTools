@@ -1,0 +1,25 @@
+﻿@page "/Series"
+@using BroadcastTools.RaceInfo.ViewModels
+@inject SeriesPageViewModel ViewModel;
+@inject NavigationManager Navigation;
+<div class="col-8">
+    <div class="row">
+        <h3 class="col">Series</h3>
+
+        <MudIconButton class="col align-self-end" Size="Size.Medium" Style="color: white; width: 48px; height: 48px;" Icon="@Icons.Material.Filled.Add" @onclick="() => ViewModel.AddSeries()"/>
+    </div>
+
+    <table class="table table-dark">
+        <tr class="m-2">
+            <th>Series Title</th>
+            <th>Short Name</th>
+        </tr>
+        @foreach (var series in ViewModel.Series)
+        {
+            <tr style="cursor: pointer; height: 42px;" class="fs-6" @onclick="() => series.EditSeries()">
+                <td>@series.Title</td>
+                <td>@series.ShortName</td>
+            </tr>
+        }
+    </table>
+</div>

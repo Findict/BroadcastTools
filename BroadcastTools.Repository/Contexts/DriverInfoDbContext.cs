@@ -9,29 +9,85 @@ namespace BroadcastTools.Repository.Contexts
 
         internal DbSet<DbDriver> Drivers { get; set; }
 
-        internal DbSet<DbAchievements> Achievements { get; set; }
-
-        internal DbSet<DbDriverBio> DriverBios { get; set; }
-
         internal DbSet<DbRace> Races { get; set; }
 
         internal DbSet<DbScoring> Scoring { get; set; }
+        
+        internal DbSet<DbScoringTable> ScoringTables { get; set; }
 
         internal DbSet<DbDriverResult> DriverResults { get; set; }
 
         internal DbSet<DbTeam> Teams { get; set; }
+        
+
+        internal DbSet<DbSeries> Series { get; set; }
+        
+        
+
+        internal DbSet<DbSeriesEntry> SeriesEntry { get; set; }
 
         protected override void OnModelCreating(ModelBuilder modelBuilder)
         {
             modelBuilder.Entity<DbDriver>(entity =>
             {
-                entity.HasOne(d => d.Team)
-                      .WithMany(t => t.Drivers)
-                      .HasForeignKey(d => d.TeamId);
-
                 entity.HasMany(d => d.Results)
-                      .WithOne(r => r.Driver)
-                      .HasForeignKey(r => r.DriverId);
+                    .WithOne(r => r.Driver)
+                    .HasForeignKey(r => r.DriverId);
+            });
+
+            modelBuilder.Entity<DbSeries>(entity =>
+            {
+                entity.HasMany(s => s.Entries)
+                    .WithOne(e => e.Series)
+                    .HasForeignKey(s => s.SeriesId);
+                
+                entity.HasMany(s => s.Races)
+                    .WithOne(r => r.Series)
+                    .HasForeignKey(s => s.SeriesId);
+            });
+
+            modelBuilder.Entity<DbDriverResult>(entity =>
+            {
+                entity.HasOne(r => r.Driver)
+                    .WithMany(e => e.Results)
+                    .HasForeignKey(r => r.DriverId);
+                
+                entity.HasOne(r => r.Race)
+                    .WithMany(r => r.Results)
+                    .HasForeignKey(r => r.RaceId);
+                
+                entity.HasOne(r => r.Team)
+                    .WithMany(t => t.DriverResults)
+                    .HasForeignKey(r => r.TeamId);
+            });
+
+            modelBuilder.Entity<DbSeriesEntry>(entity =>
+            {
+                entity.HasOne(s => s.Series)
+                    .WithMany(s => s.Entries)
+                    .HasForeignKey(s => s.SeriesId);
+                
+                entity.HasOne(s => s.Team)
+                    .WithMany(s => s.Entries)
+                    .HasForeignKey(s => s.TeamId);
+                
+                entity.HasOne(s => s.Driver)
+                    .WithMany(s => s.Entries)
+                    .HasForeignKey(s => s.DriverId);
+            });
+
+            modelBuilder.Entity<DbTeam>(entity =>
+            {
+                entity.HasOne(t => t.Series)
+                    .WithMany(s => s.Teams)
+                    .HasForeignKey(t => t.SeriesId);
+            });
+            
+            modelBuilder.Entity<DbScoring>(entity =>
+            {
+                entity.HasOne(s => s.ScoringTable)
+                    .WithMany(t => t.Scorings)
+                    .HasForeignKey(t => t.TableId);
             });
         }
     }

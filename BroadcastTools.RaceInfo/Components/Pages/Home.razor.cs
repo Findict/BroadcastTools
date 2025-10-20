@@ -5,6 +5,7 @@ using BroadcastTools.RaceInfo.ViewModels;
 using BroadcastTools.Repository.Models.Create;
 using BroadcastTools.Repository.Models.Output;
 using BroadcastTools.Repository.Processors.Interfaces;
+using Microsoft.AspNetCore.Components;
 using Microsoft.AspNetCore.SignalR.Client;
 using MudBlazor;
 
@@ -12,40 +13,21 @@ namespace BroadcastTools.RaceInfo.Components.Pages
 {
     public partial class Home
     {
-        private List<Driver> _drivers = new();
-        private List<Team> _teams = new();
-        private List<Race> _races = new();
+        private List<Serie> _series = new();
         private int? _fastestLapDriver;
         private Race? _selectedRace;
+        private SerieDetails _selectedSerie;
 
         private HubConnection? hubConnection;
         private List<DriverDropItemViewModel> _driverDropItems = new();
         private MudDropContainer<DriverDropItemViewModel>? _dropContainer;
 
+        [Inject]
+        private ISeriesProcessor _seriesProcessor { get; set; }
+
         protected override async Task OnInitializedAsync()
         {
-            _drivers = await _driverProcessor.GetDrivers();
-            _teams = await _teamProcessor.GetTeams();
-            _races = await _raceProcessor.GetRaces();
-
-            for (int i = 0; i < _drivers.Count; i++)
-            {
-                var item = _drivers[i];
-
-                _driverDropItems.Add(new DriverDropItemViewModel
-                {
-                    Id = item.Id,
-                    Name = item.Name,
-                    DriverNumber = item.DriverNumber,
-                    FlagCode = item.FlagCode,
-                    LeaguePosition = item.Position,
-                    LeaguePoints = item.Points,
-                    LiveTeam = item.Team,
-                    TeamColor = item.Team?.Color ?? "#FFFFFF",
-                    IsReserveDriver = item.Team?.Id == null,
-                    Index = i
-                });
-            }
+            _series = await _seriesProcessor.GetSeriesAsync();
 
             hubConnection = new HubConnectionBuilder()
                 .WithUrl(Navigation.ToAbsoluteUri("/raceinfo"))
@@ -54,14 +36,17 @@ namespace BroadcastTools.RaceInfo.Components.Pages
             await hubConnection.StartAsync();
         }
 
-        private async Task SelectRace()
+        private async Task SelectSeries()
         {
-            var parameters = new DialogParameters<SelectRaceDialog>
+            var parameters = new DialogParameters<SelectionDialog>
             {
-                { x => x.Races, _races }
+                {
+                    x => x.Items, 
+                    _series.Select(s => new SelectionDialogViewModel {Key = s.Id, DisplayValue = s.Title}).ToList()
+                }
             };
-
-            var dialogReference = await DialogService.ShowAsync<SelectRaceDialog>("Select race", parameters);
+            
+            var dialogReference = await DialogService.ShowAsync<SelectionDialog>("Select series", parameters);
 
             var result = await dialogReference.Result;
 
@@ -69,7 +54,70 @@ namespace BroadcastTools.RaceInfo.Components.Pages
 
             if (result.Data is int selectedId)
             {
-                _selectedRace = _races.FirstOrDefault(r => r.Id == selectedId);
+                await OnSerieSelected(selectedId, true);
+            }
+
+            await InvokeAsync(StateHasChanged);
+            RefreshDropContainer();
+        }
+
+        private async Task OnSerieSelected(int selectedId, bool forceRefresh = false)
+        {
+            _selectedSerie = await _seriesProcessor.GetSerieAsync(selectedId);
+            var newDropItems = _selectedSerie.Participants.Select((p, i) => new DriverDropItemViewModel
+            {
+                Id = p.DriverId,
+                Name = p.Name,
+                DriverNumber = p.DriverNumber,
+                FlagCode = p.FlagCode,
+                LeaguePosition = p.Position,
+                LeaguePoints = p.Points,
+                LiveTeam = p.Team,
+                TeamColor = p.Team?.Color ?? "black",
+                IsReserveDriver = p.Team?.Id == null,
+                Index = i
+            }).ToList();
+            
+            if (forceRefresh)
+            {
+                _driverDropItems = newDropItems;
+            }
+            else
+            {
+                _driverDropItems.RemoveAll(d => !newDropItems.Select(n => n.Id).Contains(d.Id));
+                _driverDropItems.AddRange(newDropItems.Where(d => !_driverDropItems.Select(n => n.Id).Contains(d.Id)).ToList());
+
+                foreach (var driverDropItem in _driverDropItems)
+                {
+                    var matchingItem = newDropItems.SingleOrDefault(s => s.Id == driverDropItem.Id);
+                    
+                    if (matchingItem == null) continue;
+
+                    driverDropItem.LeaguePosition = matchingItem.LeaguePosition;
+                    driverDropItem.LeaguePoints = matchingItem.LeaguePoints;
+                }
+            }
+        }
+
+        private async Task SelectRace()
+        {
+            var parameters = new DialogParameters<SelectionDialog>
+            {
+                {
+                    x => x.Items, 
+                    _selectedSerie.Races.Select(r => new SelectionDialogViewModel { Key = r.Id, DisplayValue = r.Title }).ToList()
+                }
+            };
+
+            var dialogReference = await DialogService.ShowAsync<SelectionDialog>("Select race", parameters);
+
+            var result = await dialogReference.Result;
+
+            if (result?.Canceled ?? true) return;
+
+            if (result.Data is int selectedId)
+            {
+                _selectedRace = _selectedSerie.Races.FirstOrDefault(r => r.Id == selectedId);
             }
 
             StateHasChanged();
@@ -86,18 +134,19 @@ namespace BroadcastTools.RaceInfo.Components.Pages
             };
 
             var driverResults = new List<DriverRaceResult>();
+            var finishedDrivers = _driverDropItems.Count(d => d.Column == DriverStateColumn.Driving);
 
-            foreach (var driver in _drivers)
+            foreach (var driver in _selectedSerie.Participants)
             {
-                var driverVM = _driverDropItems.FirstOrDefault(d => d.Id == driver.Id);
+                var driverVM = _driverDropItems.FirstOrDefault(d => d.Id == driver.DriverId);
 
                 if (driverVM == null || driverVM.Column == null || driverVM.Column == DriverStateColumn.NotPresent) continue;
 
                 var newDriverResult = new DriverRaceResult
                 {
-                    DriverId = driver.Id,
+                    DriverId = driver.DriverId,
                     TeamId = driverVM.LiveTeam?.Id,
-                    Position = driverVM.Column == DriverStateColumn.Dnf ? -1 : driverVM.Position,
+                    Position = driverVM.Position + (driverVM.Column == DriverStateColumn.Dnf ? finishedDrivers : 0),
                     Status = driverVM.Column
                 };
 
@@ -106,19 +155,11 @@ namespace BroadcastTools.RaceInfo.Components.Pages
 
             raceResult.DriverResults = driverResults;
 
-            _drivers = await _resultProcessor.ApplyResults(raceResult);
-
-            foreach (var driverVM in _driverDropItems)
-            {
-                var relatedDriver = _drivers.FirstOrDefault(d => d.Id == driverVM.Id);
-
-                if (relatedDriver == null) continue;
-
-                driverVM.LeaguePosition = relatedDriver.Position;
-                driverVM.LeaguePoints = relatedDriver.Points;
-            }
-
-            _teams = await _teamProcessor.GetTeams();
+            var updateSuccess = await _resultProcessor.ApplyResults(raceResult);
+            
+            if (!updateSuccess) return;
+            
+            await OnSerieSelected(_selectedSerie.Id);
 
             await InvokeAsync(StateHasChanged);
             RefreshDropContainer();
@@ -126,16 +167,16 @@ namespace BroadcastTools.RaceInfo.Components.Pages
 
         private async Task EditDriver(int? id)
         {
-            var parameters = new DialogParameters<SelectTeamDialog>();
+            var parameters = new DialogParameters<SelectionDialog>();
 
-            var driver = _drivers.FirstOrDefault(x => x.Id == id);
+            var driver = _selectedSerie.Participants.FirstOrDefault(x => x.DriverId == id);
             var selectedDriverVM = _driverDropItems.FirstOrDefault(d => d.Id == id);
 
             if (driver == null) return;
 
-            parameters.Add(x => x.Teams, _teams);
+            parameters.Add(x => x.Items, _selectedSerie.Teams.Select(t => new SelectionDialogViewModel { Key = t.Id, DisplayValue = t.Name }).ToList());
 
-            var dialogReference = await DialogService.ShowAsync<SelectTeamDialog>("Edit team", parameters);
+            var dialogReference = await DialogService.ShowAsync<SelectionDialog>("Edit team", parameters);
 
             var result = await dialogReference.Result;
             
@@ -143,7 +184,7 @@ namespace BroadcastTools.RaceInfo.Components.Pages
 
             if (result.Data is int selectedId)
             {
-                var team = _teams.FirstOrDefault(x => x.Id == selectedId);
+                var team = _selectedSerie.Teams.FirstOrDefault(x => x.Id == selectedId);
 
                 if (selectedDriverVM == null) return;
 
@@ -170,32 +211,52 @@ namespace BroadcastTools.RaceInfo.Components.Pages
 
         private async Task Send(BroadcastPopupItem popUpType, int? driverId = null)
         {
-            if (hubConnection is not null && IsConnected)
+            if (hubConnection is not null)
             {
+                if (!IsConnected)
+                {
+                    await hubConnection.StartAsync();
+
+                    if (!IsConnected)
+                    {
+                        return;
+                    }
+                }
+                
                 var result = new RaceInfoSignalModel
                 {
+                    SeriesName = _selectedSerie?.Title,
                     PopUpType = popUpType,
                     FastestLapDriverId = _fastestLapDriver,
                     ActiveDriverId = driverId,
                     Race = _selectedRace,
-                    Teams = _teams
+                    Races = _selectedSerie?.Races ?? [],
+                    Teams = _selectedSerie?.Teams ?? [],
+                    Results = _selectedSerie?.Participants.Select(p => new DriverResults()
+                    {
+                        DriverId = p.DriverId,
+                        Results = p.Results,
+                    }).ToList() ?? [],
                 };
 
-                foreach (var driver in _drivers.ToList()) 
+                if (_selectedSerie != null)
                 {
-                    var selectedDriverVM = _driverDropItems.FirstOrDefault(d => d.Id == driver.Id);
-
-                    if (selectedDriverVM == null) continue;
-
-                    result.Drivers.Add(new SingleDriverViewModel
+                    foreach (var entry in _selectedSerie.Participants.ToList()) 
                     {
-                        Driver = driver,
-                        LiveTeam = selectedDriverVM?.LiveTeam,
-                        Position = selectedDriverVM?.Position + (selectedDriverVM.Column == DriverStateColumn.Dnf ? _driverDropItems.Count(c => c.Column == DriverStateColumn.Driving) : 0),
-                        IsDnf = selectedDriverVM?.Column == DriverStateColumn.Dnf,
-                        IsDriving = selectedDriverVM?.Column == DriverStateColumn.Driving,
-                        IsReserveDriver = selectedDriverVM.IsReserveDriver
-                    });
+                        var selectedDriverVM = _driverDropItems.FirstOrDefault(d => d.Id == entry.DriverId);
+
+                        if (selectedDriverVM == null) continue;
+
+                        result.Drivers.Add(new SingleDriverViewModel
+                        {
+                            Driver = entry,
+                            LiveTeam = selectedDriverVM?.LiveTeam,
+                            Position = selectedDriverVM?.Position + (selectedDriverVM.Column == DriverStateColumn.Dnf ? _driverDropItems.Count(c => c.Column == DriverStateColumn.Driving) : 0),
+                            IsDnf = selectedDriverVM?.Column == DriverStateColumn.Dnf,
+                            IsDriving = selectedDriverVM?.Column == DriverStateColumn.Driving,
+                            IsReserveDriver = selectedDriverVM.IsReserveDriver,
+                        });
+                    }
                 }
 
                 await hubConnection.SendAsync("SendMessage", result);

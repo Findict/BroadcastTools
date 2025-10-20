@@ -4,7 +4,7 @@ namespace BroadcastTools.RaceInfo.ViewModels
 {
     public class SingleDriverViewModel
     {
-        public Driver? Driver { get; set; }
+        public SerieDriver? Driver { get; set; }
 
         public Team? LiveTeam { get; set; }
 

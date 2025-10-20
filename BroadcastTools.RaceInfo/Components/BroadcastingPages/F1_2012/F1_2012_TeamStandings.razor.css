@@ -1,0 +1,63 @@
+﻿.heading-element {
+    font-size: 1.75rem;
+}
+
+.results-table-header {
+    display: grid;
+    margin-bottom: 2rem;
+    grid-column-gap: 2rem;
+    grid-template-columns: 1fr auto;
+}
+
+.standings-table {
+    display: grid;
+    grid-template-columns: 3.5rem 24rem 5rem;
+    grid-template-rows: repeat(10, 2.5rem);
+    grid-column-gap: 2rem;
+}
+
+.team-position {
+    text-align: center;
+    font-size: 1.5rem;
+}
+
+.team-name-item {
+    display: grid;
+    grid-template-columns: 1.5rem 1fr auto;
+    align-items: center;
+    grid-column-gap: 0.75rem;
+    padding: 0 1.25rem 0 2px !important;
+}
+
+.team-color-indicator {
+    height: 2.375rem;
+    transform: skew(-30deg);
+    border-radius: 4px 0 0 4px;
+}
+
+.reserve-driver-marker::before {
+    background: black;
+    width: 2.5rem;
+    content: '';
+    z-index: -1;
+    display: block;
+    position: absolute;
+    height: 2.375rem;
+    top: 2px;
+    transform: skew(-30deg);
+    border-radius: 0 4px 4px 0;
+}
+
+.reserve-driver-marker {
+    text-align: center;
+}
+
+.race-points {
+    text-align: end;
+    font-size: 1.5rem;
+}
+
+.fastest-lap-element {
+    top: 1rem;
+    height: 2.5rem;
+}

@@ -28,6 +28,5 @@ namespace BroadcastTools.RaceInfo.ViewModels
         public int Index { get; set; }
 
         public int Position => Index + 1;
-
     }
 }

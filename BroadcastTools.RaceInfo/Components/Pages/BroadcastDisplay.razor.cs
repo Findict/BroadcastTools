@@ -1,6 +1,7 @@
 ﻿using BroadcastTools.RaceInfo.Constants;
 using BroadcastTools.RaceInfo.SignalR.Models;
 using BroadcastTools.RaceInfo.ViewModels;
+using Microsoft.AspNetCore.Components;
 using Microsoft.AspNetCore.SignalR.Client;
 
 namespace BroadcastTools.RaceInfo.Components.Pages
@@ -9,6 +10,8 @@ namespace BroadcastTools.RaceInfo.Components.Pages
     {
         private HubConnection? hubConnection;
 
+        [Parameter] public string Style { get; set; }
+        
         public BroadcastPageViewModel? ViewModel { get; set; }
 
         protected override async Task OnInitializedAsync()
@@ -50,13 +53,17 @@ namespace BroadcastTools.RaceInfo.Components.Pages
         {
             return popUpItem switch
             {
-                BroadcastPopupItem.SingleDriver => ViewModel.SingleDriverElement,
-                BroadcastPopupItem.Standings => ViewModel.StandingsElement,
-                BroadcastPopupItem.Results => ViewModel.RaceResultsElement,
-                BroadcastPopupItem.StartingGrid => ViewModel.StartingGridElement,
-                BroadcastPopupItem.RaceTeams => ViewModel.TeamDriversElement,
-                BroadcastPopupItem.TeamStandings => ViewModel.TeamsStandingsElement,
-                BroadcastPopupItem.RaceWinner => ViewModel.RaceWinnerElement,
+                BroadcastPopupItem.SingleDriver => ViewModel?.SingleDriverElement,
+                BroadcastPopupItem.Standings => ViewModel?.StandingsElement,
+                BroadcastPopupItem.Results => ViewModel?.RaceResultsElement,
+                BroadcastPopupItem.StartingGrid => ViewModel?.StartingGridElement,
+                BroadcastPopupItem.RaceTeams => ViewModel?.TeamDriversElement,
+                BroadcastPopupItem.TeamStandings => ViewModel?.TeamsStandingsElement,
+                BroadcastPopupItem.DriverScoringTable => ViewModel?.DriverScoringTableElement,
+                BroadcastPopupItem.RaceWinner => ViewModel?.RaceWinnerElement,
+                BroadcastPopupItem.SafetyCar => ViewModel?.SafetyCarElement,
+                BroadcastPopupItem.Calendar => ViewModel?.CalendarElement,
+                BroadcastPopupItem.PressConference => ViewModel?.PressConferenceElement,
                 _ => null,
             };
         }

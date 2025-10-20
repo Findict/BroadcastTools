@@ -1,0 +1,46 @@
+﻿@using BroadcastTools.RaceInfo.Constants
+
+<div class="scoring-table-container">
+    @{
+        var standingsIndex = ComponentElement?.ActivePageIndex;
+
+        if (standingsIndex != null && standingsIndex >= 0 && Races != null && Drivers != null && DriverResults != null)
+        {
+            var drivers = Drivers.Where(d => d.RacesDone > 0 || d.Team != null).OrderBy(dr => dr.Position)
+            .Skip(standingsIndex * ComponentElement?.MaxPageSize ?? 0)
+            .Take(ComponentElement?.MaxPageSize ?? 0);
+
+            <div class="d-grid scoring-table">
+                <div></div>
+                <div></div>
+                <div></div>
+                @foreach (var race in Races) {
+                    <div class="text-center">
+                        <div class="fi fi-@race.FlagCode flag-large"></div>
+                    </div>
+                }
+                <div></div>
+
+                @foreach (var driver in drivers)
+                {
+                    var driverResults = DriverResults.FirstOrDefault(dr => dr.DriverId == driver.DriverId);
+
+                    <div class="driver-position-square dp-medium">
+                        <div class="driver-position">@driver.Position</div>
+                    </div>
+                    <div class="element-backdrop">@driver.Name</div>
+                    <div class="fi fi-@driver.FlagCode flag-large"></div>
+                    @foreach (var race in Races)
+                    {
+                        var result = driverResults?.Results.FirstOrDefault(dr => dr.RaceId == race.Id);
+                        var showAsDnf = result?.Status == DriverStateColumn.Dnf && result?.Points == 0;
+
+                        <div class="element-backdrop text-center @((result?.FastestLap ?? false) ? "fastest-lap" : "")">@(showAsDnf ? "DNF" : result?.Position.ToString() ?? "")</div>
+                    }
+                    <div class="element-backdrop text-end">@driver.Points</div>
+                }
+            </div>
+        }
+    }
+
+</div>

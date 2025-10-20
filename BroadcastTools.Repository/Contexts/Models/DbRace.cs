@@ -6,14 +6,25 @@ namespace BroadcastTools.Repository.Contexts.Models
     internal class DbRace
     {
         public int Id { get; set; }
+        
+        public int? SeriesId { get; set; }
 
-        public int RoundNumber { get; set; }
+        public int? RoundNumber { get; set; }
 
-        public required string Title { get; set; }
+        public string Title { get; set; }
 
-        public int Laps { get; set; }
+        public int? Laps { get; set; }
 
-        public int ScoringTable { get; set; }
+        public int? ScoringTableId { get; set; }
+
         public string? FlagCode { get; set; }
+
+        public DateTime? StartTime { get; set; }
+
+        public DbSeries? Series { get; set; }
+        
+        public DbScoringTable? ScoringTable { get; set; }
+        
+        public List<DbDriverResult>? Results { get; set; }
     }
 }

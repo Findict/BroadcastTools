@@ -1,0 +1,24 @@
+﻿<div class="ri-central-rectangle">
+    <div class="standings-table-header">
+        <div class="logo-ssr" style="width: 6rem; height:6rem; grid-row: 1 / span 2" />
+        <div style="grid-row: 1; grid-column: 2;">SEMI SLICK RACING</div>
+        <div style="grid-row: 2; grid-column: 2;">GRAND PRIX CLASSICS - SEASON 5</div>
+    </div>
+    <div class="d-grid calendar-table">
+        @if(Races != null) {
+            foreach (var race in Races)
+            {
+                <div class="driver-position-square dp-medium" style="@(CurrentRaceId == race.Id ? "background: #00ffff;" : string.Empty)">
+                    <div class="driver-position">@race.RoundNumber</div>
+                </div>
+                <div>@race.Title</div>
+                <div class="fi fi-@race.FlagCode flag-medium" />
+                <div>@(race.StartTime?.ToString("dd MMMM yyyy"))</div>
+                <div class="text-end">@(race.StartTime?.ToString("HH:mm"))</div>
+            }
+        }
+    </div>
+    <div class="mt-2 text-end" style="color: #bbbbbb; font-size: 1.2rem;">
+        All times shown are CE(S)T
+    </div>
+</div>

@@ -1,0 +1,27 @@
+﻿@using BroadcastTools.RaceInfo.ViewModels
+@inject IDialogService DialogService
+
+<MudDialog>
+    <DialogContent>
+        <MudTextField @bind-Value="Title" Label="Title"/>
+        <MudNumericField placeholder="Number" min="0" max="999" @bind-Value="RoundNumber"  Label="Round number"/>
+        <MudNumericField placeholder="Number" min="0" max="999" @bind-Value="Laps" Label="Laps" />
+        <MudTextField MaxLength="2" @bind-Value="FlagCode" Label="Flag code" />
+        <MudSelect @bind-Value="SelectedScoringTable" Items="@ScoringTables" Label="Scoring table">
+            <MudSelectItem T="SelectionDialogViewModel" Value="null">Non-scoring race</MudSelectItem>
+            @foreach (var item in ScoringTables)
+            {
+                <MudSelectItem Value="item">@(item?.DisplayValue)</MudSelectItem>
+            }
+        </MudSelect>
+        <div class="d-flex">
+            <MudDatePicker @bind-Date="StartingDate" Editable="true" Label="Date"/>
+            <MudTimePicker @bind-Time="StartingTime" Editable="true" Label="Starting time"/>
+        </div>
+
+    </DialogContent>
+    <DialogActions>
+        <MudButton OnClick="Cancel">Cancel</MudButton>
+        <MudButton Color="Color.Primary" OnClick="Submit">Ok</MudButton>
+    </DialogActions>
+</MudDialog>

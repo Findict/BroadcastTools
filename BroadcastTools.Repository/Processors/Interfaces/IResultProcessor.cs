@@ -5,6 +5,6 @@ namespace BroadcastTools.Repository.Processors.Interfaces
 {
     public interface IResultProcessor
     {
-        Task<List<Driver>> ApplyResults(RaceResults results);
+        Task<bool> ApplyResults(RaceResults results);
     }
 }

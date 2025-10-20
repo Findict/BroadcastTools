@@ -8,6 +8,10 @@
         StartingGrid,
         RaceTeams,
         TeamStandings,
-        RaceWinner
+        RaceWinner,
+        SafetyCar,
+        Calendar,
+        DriverScoringTable,
+        PressConference
     }
 }

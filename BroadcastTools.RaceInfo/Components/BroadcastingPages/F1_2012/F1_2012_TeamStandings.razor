@@ -1,0 +1,32 @@
+﻿<div class="results-container">
+    <div class="results-table-header">
+        <div class="skew-bg light-gradient-bg heading-element" style="grid-row: 1; grid-column: 1; left: 0.875rem;">@(ViewModel?.Race?.Title.ToUpper())</div>
+        <div class="skew-bg dark-gradient-bg heading-element" style="grid-row: 2; grid-column: 1; right: 0.875rem">TEAM STANDINGS, AFTER @(ViewModel?.Race?.RoundNumber) ROUNDS</div>
+        <div class="logo-ssr" style="width: 6rem; height:6rem; grid-row: 1 / span 2"></div>
+    </div>
+
+    @{
+        var teamStandingsIndex = ViewModel?.TeamsStandingsElement.ActivePageIndex ?? 0;
+        if (teamStandingsIndex >= 0)
+        {
+            var teams = ViewModel.Teams.OrderBy(t => t.Position)
+                .Skip(teamStandingsIndex * ViewModel.TeamsStandingsElement.MaxPageSize)
+                .Take(ViewModel.TeamsStandingsElement.MaxPageSize);
+
+            <div class="standings-table @(ViewModel?.TeamsStandingsElement.ActivePageIndex == teamStandingsIndex ? string.Empty : "d-none")">
+                @foreach (var team in teams)
+                {
+                    <div class="skew-bg medium-gradient-bg team-position">@team.Position</div>
+
+                    <div class="skew-bg blue-tint-gradient-bg team-name-item">
+                        <div class="team-color-indicator" style="background: @(team.Color);"></div>
+                        <div>@(team?.Name?.ToUpper())</div>
+                        <div class="fi fi-@team?.FlagCode flag-medium"></div>
+                    </div>
+                    
+                    <div class="skew-bg dark-gradient-bg race-points">@team?.Points</div>
+                }
+            </div>
+        }
+    }
+</div>

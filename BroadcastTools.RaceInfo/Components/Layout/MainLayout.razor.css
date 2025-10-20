@@ -6,12 +6,12 @@
 
 main {
     flex: 1;
-    background: black;
+    background: #000020;
     color: white;
 }
 
 .sidebar {
-    background-image: linear-gradient(180deg, rgb(5, 15, 85) 0%, #3a0647 70%);
+    background: black;
 }
 
 .top-row {

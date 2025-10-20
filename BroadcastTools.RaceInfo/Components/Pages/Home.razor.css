@@ -36,6 +36,12 @@
     flex-grow: 1;
 }
 
+.driver-team-name {
+    padding-left: 0.5rem;
+    font-size: 0.85rem;
+    color: #bbbbbb;
+}
+
 .driver-item-flag {
     height: 1.5rem;
     width: 2rem;

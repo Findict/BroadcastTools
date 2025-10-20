@@ -1,6 +1,4 @@
-﻿using BroadcastTools.Repository.Processors.Interfaces;
-
-namespace BroadcastTools.Repository.Models.Create
+﻿namespace BroadcastTools.Repository.Models.Create
 {
     public class RaceResults
     {
