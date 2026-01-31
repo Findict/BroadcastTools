@@ -11,6 +11,9 @@ namespace BroadcastTools.RaceInfo.Components.BroadcastingPages
         [Parameter]
         public int? CurrentRaceId { get; set; }
 
+        [Parameter]
+        public string SeriesName { get; set; }
+
         public RaceCalendar()
         {
         }

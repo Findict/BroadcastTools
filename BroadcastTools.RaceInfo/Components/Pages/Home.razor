@@ -11,37 +11,42 @@
 @implements IAsyncDisposable
 
 <PageTitle>Home</PageTitle>
-
+    
 <div class="dashboard-header-row">
-    <div style="flex-grow: 1;">
+    <MudChip T="string" Color="Color.Dark" style="flex-grow: 5;">
+        <span class="race-label">Series:</span> @_selectedSerie?.Title
+    </MudChip>
+    <MudChip T="string" Color="Color.Dark" style="flex-grow: 1;">
         <span class="race-label">Round:</span> @_selectedRace?.RoundNumber
-    </div>
-    <div style="flex-grow: 4;">
-        <span class="race-label">Race:</span> @_selectedRace?.Title <span class="fi fi-@_selectedRace?.FlagCode driver-item-flag"/>
-    </div>
-    <div style="flex-grow: 1;">
+    </MudChip>
+    <MudChip T="string" Color="Color.Dark" style="flex-grow: 5;">
+        <span class="race-label">Race: </span> @_selectedRace?.Title
+    </MudChip>
+    <div class="fi fi-@_selectedRace?.FlagCode driver-item-flag dashboard-header-item"></div>
+    <MudChip T="string" Color="Color.Dark" style="flex-grow: 1;">
         <span class="race-label">Laps:</span> @_selectedRace?.Laps
-    </div>
-    <MudIconButton Size="Size.Medium" Style="color: white;" Icon="@Icons.Material.Filled.Apps" @onclick="() => SelectSeries()" />
-    <MudIconButton Size="Size.Medium" Style="color: white;" Icon="@Icons.Material.Filled.Flag" Disabled="@(_selectedSerie?.Id == null)" @onclick="() => SelectRace()" />
+    </MudChip>
+    <MudIconButton Size="Size.Medium" Style="color: white;" Icon="@Icons.Material.Filled.Apps" @onclick="() => SelectSeries()"/>
+    <MudIconButton Size="Size.Medium" Style="color: white;" Icon="@Icons.Material.Filled.Flag" Disabled="@(_selectedSerie?.Id == null)" @onclick="() => SelectRace()"/>
 </div>
 <div class="dashboard-header-row">
-    <MudButton class="mr-2" Color="Color.Primary" Variant="Variant.Filled" @onclick="() => Send(BroadcastPopupItem.PressConference)">Press Conference</MudButton>
-    <MudButton class="mr-2" Color="Color.Primary" Variant="Variant.Filled" @onclick="() => Send(BroadcastPopupItem.Calendar)">Calendar</MudButton>
-    <MudButton class="mr-2" Color="Color.Primary" Variant="Variant.Filled" @onclick="() => Send(BroadcastPopupItem.RaceTeams)">Race teams</MudButton>
-    <MudButton class="mr-2" Color="Color.Primary" Variant="Variant.Filled" @onclick="() => Send(BroadcastPopupItem.StartingGrid)">Starting grid</MudButton>
-    <MudButton class="mr-2" Color="Color.Primary" Variant="Variant.Filled" @onclick="() => Send(BroadcastPopupItem.RaceWinner)">Race winner</MudButton>
-    <MudButton class="mr-2" Color="Color.Primary" Variant="Variant.Filled" @onclick="() => Send(BroadcastPopupItem.Results)">Race results</MudButton>
-    <MudButton class="mr-2" Color="Color.Primary" Variant="Variant.Filled" @onclick="() => Send(BroadcastPopupItem.Standings)">Driver standings</MudButton>
-    <MudButton class="mr-2" Color="Color.Primary" Variant="Variant.Filled" @onclick="() => Send(BroadcastPopupItem.TeamStandings)">Team standings</MudButton>
-    <MudButton class="mr-8" Color="Color.Primary" Variant="Variant.Filled" @onclick="() => Send(BroadcastPopupItem.DriverScoringTable)">Scoring table</MudButton>
-    <MudButton class="mr-2" Color="Color.Secondary" Variant="Variant.Outlined" @onclick="() => Send(BroadcastPopupItem.SafetyCar)">Safety car</MudButton>
+    <MudButton StartIcon="@Icons.Material.Filled.Mic" class="mr-2" Color="Color.Primary" Variant="Variant.Filled" @onclick="() => Send(BroadcastPopupItem.PressConference)">Press Conference</MudButton>
+    <MudButton StartIcon="@Icons.Material.Filled.CalendarMonth" class="mr-2" Color="Color.Primary" Variant="Variant.Filled" @onclick="() => Send(BroadcastPopupItem.Calendar)">Calendar</MudButton>
+    <MudButton StartIcon="@Icons.Material.Filled.People" class="mr-2" Color="Color.Primary" Variant="Variant.Filled" @onclick="() => Send(BroadcastPopupItem.RaceTeams)">Race teams</MudButton>
+    <MudButton StartIcon="@Icons.Material.Filled.Grid3x3" class="mr-2" Color="Color.Primary" Variant="Variant.Filled" @onclick="() => Send(BroadcastPopupItem.StartingGrid)">Starting grid</MudButton>
+    <MudButton StartIcon="@Icons.Material.Filled.Leaderboard" class="mr-2" Color="Color.Primary" Variant="Variant.Filled" @onclick="() => Send(BroadcastPopupItem.Standings)">Driver standings</MudButton>
+    <MudButton StartIcon="@Icons.Material.Filled.Leaderboard" class="mr-2" Color="Color.Primary" Variant="Variant.Filled" @onclick="() => Send(BroadcastPopupItem.TeamStandings)">Team standings</MudButton>
+    <MudButton StartIcon="@Icons.Material.Filled.TableChart" class="mr-8" Color="Color.Primary" Variant="Variant.Filled" @onclick="() => Send(BroadcastPopupItem.DriverScoringTable)">Scoring table</MudButton>
 </div>
 
 <hr />
 
 <div class="dashboard-header-row mb-2">
-    <MudButton Color="Color.Primary" Variant="Variant.Filled" @onclick="() => SubmitResults()" Disabled="@(_selectedRace?.Id == null || _fastestLapDriver == null)">Submit results</MudButton>
+    <MudButton StartIcon="@Icons.Material.Filled.MilitaryTech" class="mr-2" Color="Color.Primary" Variant="Variant.Filled" @onclick="() => Send(BroadcastPopupItem.RaceWinner)">Race winner</MudButton>
+    <MudButton StartIcon="@Icons.Material.Filled.Flag" class="mr-2" Color="Color.Primary" Variant="Variant.Filled" @onclick="() => Send(BroadcastPopupItem.Results)">Race results</MudButton>
+    <MudButton StartIcon="@Icons.Material.Filled.EmojiEvents" class="mr-2" Color="Color.Primary" Variant="Variant.Filled" @onclick="() => Send(BroadcastPopupItem.ChampionshipWinner)">Declare champion</MudButton>
+    <MudButton StartIcon="@Icons.Material.Filled.CarCrash" class="mr-2" Color="Color.Secondary" Variant="Variant.Outlined" @onclick="() => Send(BroadcastPopupItem.SafetyCar)">Safety car</MudButton>
+    <MudButton Color="Color.Tertiary" Variant="Variant.Filled" @onclick="() => SubmitResults()" Disabled="@(_selectedRace?.Id == null || _fastestLapDriver == null)">Submit results</MudButton>
 </div>
 
 <MudDropContainer T="DriverDropItemViewModel" @ref="_dropContainer" Items="@_driverDropItems" ItemsSelector="@((item,column) => item.Column == column)" ItemDropped="ItemMoved" Class="d-flex flex-row">

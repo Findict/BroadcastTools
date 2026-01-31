@@ -4,8 +4,10 @@
     {
         public int RaceId { get; set; }
 
-        public int Position { get; set; }
+        public int? TeamId { get; set; }
 
+        public int Position { get; set; }
+        
         public int Points { get; set; }
 
         public bool FastestLap { get; set; }

@@ -84,6 +84,7 @@ public class SeriesProcessor : ISeriesProcessor
                 Results = e.Driver.Results.Where(res => res.Race.SeriesId == id).Select(r => new DriverResult
                 {
                     RaceId = r.RaceId,
+                    TeamId = r.TeamId,
                     FastestLap = r.HadFastestLap,
                     Position = r.Position,
                     Points = r.Race.ScoringTable?.Scorings?.FirstOrDefault(s => s.Position == r.Position)?.Points ?? 0 

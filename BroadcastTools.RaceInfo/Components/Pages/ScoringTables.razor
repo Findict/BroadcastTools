@@ -1,0 +1,27 @@
+﻿@page "/ScoringTables"
+@using BroadcastTools.RaceInfo.ViewModels
+
+@code {
+    private Task EditScoringTable(object id)
+    {
+        throw new NotImplementedException();
+    }
+}
+@inject ScoringTablesPageViewModel ViewModel;
+@inject NavigationManager Navigation;
+<div class="col-8">
+    <div class="row">
+        <h3 class="col">Drivers</h3>
+
+        <MudIconButton class="col align-self-end" Size="Size.Medium" Style="color: white; width: 48px; height: 48px;" Icon="@Icons.Material.Filled.Add" @onclick="() => ViewModel.AddScoringTable()"/>
+    </div>
+    
+    <div class="drivers-container">
+        @foreach (var scoringTable in ViewModel.ScoringTableItems)
+        {
+            <div class="driver-item" @onclick="() => scoringTable.EditScoringTable()">
+                <div>@scoringTable.Name</div>
+            </div>
+        }
+    </div>
+</div>

@@ -61,6 +61,7 @@ namespace BroadcastTools.RaceInfo.Components.Pages
                 BroadcastPopupItem.TeamStandings => ViewModel?.TeamsStandingsElement,
                 BroadcastPopupItem.DriverScoringTable => ViewModel?.DriverScoringTableElement,
                 BroadcastPopupItem.RaceWinner => ViewModel?.RaceWinnerElement,
+                BroadcastPopupItem.ChampionshipWinner => ViewModel?.ChampionshipWinnerElement,
                 BroadcastPopupItem.SafetyCar => ViewModel?.SafetyCarElement,
                 BroadcastPopupItem.Calendar => ViewModel?.CalendarElement,
                 BroadcastPopupItem.PressConference => ViewModel?.PressConferenceElement,

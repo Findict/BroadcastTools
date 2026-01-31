@@ -1,9 +1,27 @@
 ﻿body {
 }
 
+.race-label {
+    font-weight: bold;
+    padding-right: 4px;
+}
+
 .dashboard-header-row {
     display: flex;
     align-items: center;
+}
+
+.driver-item-flag.dashboard-header-item{
+    height: 2rem;
+    width: 2.666666rem;
+    margin: 0 4px;
+    border-radius: 0.75rem;
+}
+
+.dashboard-header-buttons {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
 }
 
 .driver-item {

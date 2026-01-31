@@ -303,8 +303,9 @@
 
         <div class="@ViewModel?.CalendarElement?.CssClass">
             <RaceCalendar
-                Races="ViewModel?.Races"
-                CurrentRaceId="ViewModel?.Race?.Id"/>
+                SeriesName="@ViewModel?.SeriesName"
+                Races="@ViewModel?.Races"
+                CurrentRaceId="@ViewModel?.Race?.Id"/>
         </div>
 
         <div class="ri-small-popup @ViewModel?.SafetyCarElement?.CssClass">
@@ -332,6 +333,12 @@
             <F1_2012_RaceWinner
                 WinningDriver="@ViewModel?.Drivers?.FirstOrDefault(d => d.Position == 1 && d.IsDriving)"/>
         </div>
+        
+        <div ChampionshipWinner class="ri-driver-pos-1 @ViewModel?.ChampionshipWinnerElement.CssClass">
+            <F1_2012_ChampionshipWinner
+                WinningDriver="@ViewModel?.Drivers?.FirstOrDefault(d => d.Driver?.Position == 1)"
+                SeriesName="@ViewModel?.SeriesName"/>
+        </div>
 
         <div TeamDriversSummary class="ri-global-center @ViewModel?.TeamDriversElement?.CssClass">
             <F1_2012_TeamDriversSummary
@@ -358,12 +365,9 @@
                 ViewModel="@ViewModel"/>
         </div>
 
-        <div ScoringTable class="@ViewModel?.DriverScoringTableElement?.CssClass">
+        <div ScoringTable class="ri-global-center @ViewModel?.DriverScoringTableElement?.CssClass">
             <F1_2012_DriverScoringTable
-                Races="ViewModel?.Races"
-                Drivers="ViewModel?.Drivers?.Select(d => d.Driver).ToList()"
-                DriverResults="ViewModel?.DriverResults"
-                ComponentElement="@ViewModel?.DriverScoringTableElement"/>
+                ViewModel="@ViewModel"/>
         </div>
 
         <div RaceCalendar class="ri-global-center @ViewModel?.CalendarElement?.CssClass">

@@ -9,6 +9,7 @@
         RaceTeams,
         TeamStandings,
         RaceWinner,
+        ChampionshipWinner,
         SafetyCar,
         Calendar,
         DriverScoringTable,

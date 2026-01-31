@@ -64,6 +64,7 @@ namespace BroadcastTools.RaceInfo.Components.Pages
         private async Task OnSerieSelected(int selectedId, bool forceRefresh = false)
         {
             _selectedSerie = await _seriesProcessor.GetSerieAsync(selectedId);
+            _selectedRace = null;
             var newDropItems = _selectedSerie.Participants.Select((p, i) => new DriverDropItemViewModel
             {
                 Id = p.DriverId,
@@ -97,6 +98,17 @@ namespace BroadcastTools.RaceInfo.Components.Pages
                     driverDropItem.LeaguePoints = matchingItem.LeaguePoints;
                 }
             }
+            
+            var nextRace = _selectedSerie.Races
+                .OrderBy(r => r.StartTime)
+                .FirstOrDefault(r => r.StartTime >= DateTime.Now.AddHours(-12));
+
+            if (nextRace != null)
+            {
+                _selectedRace = nextRace;
+            }
+            
+            StateHasChanged();
         }
 
         private async Task SelectRace()
@@ -117,10 +129,39 @@ namespace BroadcastTools.RaceInfo.Components.Pages
 
             if (result.Data is int selectedId)
             {
+                
                 _selectedRace = _selectedSerie.Races.FirstOrDefault(r => r.Id == selectedId);
+                var results = _selectedSerie.Participants.SelectMany(p =>
+                    p.Results.Where(r => r.RaceId == selectedId)
+                        .Select(r => new { p.DriverId, r.TeamId, r.Position, r.Status, r.FastestLap }))
+                    .ToList();
+                
+                _fastestLapDriver = results.FirstOrDefault(r => r.FastestLap)?.DriverId;
+                
+                _driverDropItems = _driverDropItems
+                    .OrderBy(s => results.FirstOrDefault(d => d.DriverId == s.Id)?.Position)
+                    .ThenBy(s => s.LeaguePosition)
+                    .ToList();
+                
+                _driverDropItems.ForEach(d => d.Column = DriverStateColumn.NotPresent);
+                
+                foreach (var driverResult in results)
+                {
+                    var element = _driverDropItems.FirstOrDefault(d => d.Id == driverResult.DriverId);
+                    
+                    if (element == null) continue;
+
+                    await OnDriverTeamSelected(driverResult.DriverId, driverResult.TeamId);
+                    element.Column = driverResult.Status;
+                    element.Index = driverResult.Status == DriverStateColumn.Dnf ?
+                        driverResult.Position - 1 - results.Count(r => r.Status == DriverStateColumn.Driving) :
+                        driverResult.Position - 1;
+                }
             }
 
             StateHasChanged();
+            
+            _dropContainer?.Refresh();
         }
 
         private async Task SubmitResults()
@@ -170,7 +211,6 @@ namespace BroadcastTools.RaceInfo.Components.Pages
             var parameters = new DialogParameters<SelectionDialog>();
 
             var driver = _selectedSerie.Participants.FirstOrDefault(x => x.DriverId == id);
-            var selectedDriverVM = _driverDropItems.FirstOrDefault(d => d.Id == id);
 
             if (driver == null) return;
 
@@ -182,25 +222,30 @@ namespace BroadcastTools.RaceInfo.Components.Pages
             
             if (result?.Canceled ?? true) return;
 
-            if (result.Data is int selectedId)
+            await OnDriverTeamSelected(id.Value, result.Data as int?);
+        }
+
+        private async Task OnDriverTeamSelected(int driverId, int? teamId)
+        {
+            var selectedDriverVm = _driverDropItems.FirstOrDefault(d => d.Id == driverId);
+            
+            if (selectedDriverVm == null) return;
+            
+            if (teamId == null)
             {
-                var team = _selectedSerie.Teams.FirstOrDefault(x => x.Id == selectedId);
-
-                if (selectedDriverVM == null) return;
-
-                selectedDriverVM.LiveTeam = team;
+                selectedDriverVm.LiveTeam = null;
             }
-            else if (result.Data == null)
+            else
             {
-                selectedDriverVM.LiveTeam = null;
+                var team = _selectedSerie.Teams.FirstOrDefault(x => x.Id == teamId);
 
-                if (selectedDriverVM == null) return;
+                selectedDriverVm.LiveTeam = team;
             }
 
             await InvokeAsync(StateHasChanged);
             RefreshDropContainer();
         }
-
+        
         private async Task SetFLDriver(int id)
         {
             _fastestLapDriver = id;

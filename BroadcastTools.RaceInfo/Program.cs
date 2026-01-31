@@ -7,6 +7,7 @@ using BroadcastTools.Repository.Processors.Interfaces;
 using Microsoft.AspNetCore.ResponseCompression;
 using Microsoft.EntityFrameworkCore;
 using MudBlazor.Services;
+using QuestPDF.Infrastructure;
 
 namespace BroadcastTools.RaceInfo
 {
@@ -44,10 +45,11 @@ namespace BroadcastTools.RaceInfo
             builder.Services.AddScoped<IScoringTableProcessor, ScoringTableProcessor>();
             
             builder.Services.AddTransient<DriversPageViewModel>();
+            builder.Services.AddTransient<ScoringTablesPageViewModel>();
             builder.Services.AddTransient<SeriesPageViewModel>();
 
             builder.Services.AddMudServices();
-            builder.Services.AddSignalR();
+            builder.Services.AddSignalR(o => { o.MaximumReceiveMessageSize = 102400000; });
             builder.Services.AddDbContext<DriverInfoDbContext>(options => options.UseSqlite($"Data Source={dbLocation};"));
 
             builder.Services.AddResponseCompression(opts =>
@@ -57,6 +59,8 @@ namespace BroadcastTools.RaceInfo
             });
 
             var app = builder.Build();
+            
+            QuestPDF.Settings.License = LicenseType.Community;
 
             // Configure the HTTP request pipeline.
             if (!app.Environment.IsDevelopment())

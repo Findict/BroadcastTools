@@ -1,0 +1,36 @@
+﻿@page "/Thumbnails"
+
+<div class="dashboard-header-row">
+    <MudChip T="string" Color="Color.Dark" style="flex-grow: 5;">
+        <span class="race-label">Series:</span> @_selectedSerie?.Title
+    </MudChip>
+    <MudChip T="string" Color="Color.Dark" style="flex-grow: 1;">
+        <span class="race-label">Round:</span> @_selectedRace?.RoundNumber
+    </MudChip>
+    <MudChip T="string" Color="Color.Dark" style="flex-grow: 5;">
+        <span class="race-label">Race: </span> @_selectedRace?.Title
+    </MudChip>
+    <div class="fi fi-@_selectedRace?.FlagCode driver-item-flag dashboard-header-item"></div>
+    <MudChip T="string" Color="Color.Dark" style="flex-grow: 1;">
+        <span class="race-label">Laps:</span> @_selectedRace?.Laps
+    </MudChip>
+    <MudIconButton Size="Size.Medium" Style="color: white;" Icon="@Icons.Material.Filled.Apps" @onclick="() => SelectSeries()"/>
+    <MudIconButton Size="Size.Medium" Style="color: white;" Icon="@Icons.Material.Filled.Flag" Disabled="@(_selectedSerie?.Id == null)" @onclick="() => SelectRace()"/>
+</div>
+
+<InputFile type="image" OnChange="OnFileUploaded" accept=".png, .jpg">Upload...</InputFile>
+<MudButton @onclick="OnGenerateClicked">Generate</MudButton>
+
+<script>
+  window.downloadFileFromStream = async (fileName, contentStreamReference) => {
+    const arrayBuffer = await contentStreamReference.arrayBuffer();
+    const blob = new Blob([arrayBuffer]);
+    const url = URL.createObjectURL(blob);
+    const anchorElement = document.createElement('a');
+    anchorElement.href = url;
+    anchorElement.download = fileName ?? '';
+    anchorElement.click();
+    anchorElement.remove();
+    URL.revokeObjectURL(url);
+  }
+</script>
