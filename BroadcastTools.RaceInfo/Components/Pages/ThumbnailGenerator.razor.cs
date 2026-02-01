@@ -1,4 +1,5 @@
 ﻿using BroadcastTools.RaceInfo.Components.Views;
+using BroadcastTools.RaceInfo.Extensions;
 using BroadcastTools.RaceInfo.ViewModels;
 using BroadcastTools.Repository.Models.Output;
 using BroadcastTools.Repository.Processors.Interfaces;
@@ -111,6 +112,7 @@ public partial class ThumbnailGenerator : ComponentBase
     private async Task OnGenerateClicked()
     {
         var flagImage = Path.Combine(Environment.CurrentDirectory, $"wwwroot\\flags\\4x3\\{_selectedRace?.FlagCode}.svg");
+        var logoImage = Path.Combine(Environment.CurrentDirectory, "wwwroot\\assets\\SSR_Round_Logo.png");
         
         var document = Document.Create(container =>
         {
@@ -126,85 +128,79 @@ public partial class ThumbnailGenerator : ComponentBase
 
                 page.Content().Column(col =>
                 {
-                    col.Item().Height(128).Row(row => 
-                    {
-                        row.ConstantItem(1280)
-                            .Background(Color.FromARGB(100, 0, 0, 0))
-                            .PaddingVertical(10)
-                            .PaddingLeft(20)
-                            .AlignMiddle()
-                            .Text(_selectedSerie.Title)
-                            .Bold()
-                            .FontColor(Color.FromRGB(255, 255, 255))
-                            .FontSize(64);
-                    });
-                    
-                    col.Item().Height(336);
-                    
                     col.Item()
-                        .Height(128)
+                        .Unconstrained()
                         .Width(1280)
-                        .AlignBottom()
-                        .Row(row => 
-                        {
-                            row.ConstantItem(256)
-                                .Background(Color.FromRGB(217, 195, 0))
-                                .Height(256)
-                                .AlignMiddle()
-                                .AlignCenter()
-                                .Text($"{_selectedRace?.RoundNumber}")
-                                .FontColor(Color.FromRGB(0, 0, 0))
-                                .Bold()
-                                .FontSize(150);
-                            
-                            row.ConstantItem(1024)
-                                .Height(96)
-                                .AlignBottom()
-                                .Background(Color.FromARGB(100, 0, 0, 0))
-                                .Row(subrow =>
-                                {
-                                    subrow.RelativeItem()
-                                        .AlignMiddle()
-                                        .PaddingVertical(10)
-                                        .PaddingLeft(20)
-                                        .Text($"{_selectedRace?.Title}")
-                                        .FontColor(Color.FromRGB(255, 255, 255))
-                                        .FontSize(48);
-                        
-                                    subrow.AutoItem()
-                                        .AlignMiddle()
-                                        .Height(60)
-                                        .CornerRadius(12)
-                                        .Border(4, Color.FromRGB(0, 0, 0))
-                                        .Svg(flagImage)
-                                        .FitHeight();
+                        .Background(Color.FromARGB(186, 0, 0, 0))
+                        .PaddingVertical(10)
+                        .PaddingLeft(20)
+                        .AlignMiddle()
+                        .Text(_selectedSerie?.Title)
+                        .Bold()
+                        .FontColor(Color.FromRGB(255, 255, 255))
+                        .FontSize(64);
 
-                                    subrow.ConstantItem(32);
-                                });
-                        });
+                    col.Item()
+                        .Unconstrained()
+                        .Width(256)
+                        .Height(256)
+                        .TranslateX(1016)
+                        .TranslateY(8)
+                        .Image(logoImage)
+                        .FitHeight();
+
+                    col.AddUnconstrainedItem(c => c.Background(Color.FromRGB(217, 195, 0))
+                        .AlignMiddle()
+                        .AlignCenter()
+                        .Text(_selectedRace?.RoundNumber.ToString())
+                        .FontColor(Color.FromRGB(0, 0, 0))
+                        .Bold()
+                        .FontFamily("Arial")
+                        .FontSize(212),
+                        width: 256, height: 256, translateY: 464);
+
+                    col.AddUnconstrainedItem(c => c.Background(Color.FromARGB(186, 0, 0, 0))
+                        .AlignMiddle()
+                        .PaddingVertical(10)
+                        .PaddingLeft(20)
+                        .Text(_selectedRace?.Title)
+                        .FontColor(Color.FromRGB(255, 255, 255))
+                        .Bold()
+                        .FontSize(64),
+                        width: 1024, height: 128, translateX: 256, translateY: 592);
+
+                    col.Item()
+                        .Unconstrained()
+                        .TranslateX(1141)
+                        .TranslateY(611)
+                        .Height(90)
+                        .CornerRadius(12)
+                        .Border(4, Color.FromRGB(0, 0, 0))
+                        .Svg(flagImage)
+                        .FitHeight();
                 });
             });
-        }); 
-        
-        // await document.ShowInCompanionAsync();
-        
+        });
+
+        //await document.ShowInCompanionAsync();
+
         var settings = new ImageGenerationSettings();
-        
+
         settings.ImageFormat = ImageFormat.Png;
         settings.ImageCompressionQuality = ImageCompressionQuality.Best;
         settings.RasterDpi = 72;
-        
+
         var images = document.GenerateImages(settings);
-        
+
         var imageToDownload = images.FirstOrDefault();
-        
+
         if (imageToDownload is null) return;
-        
+
         var fileStream = new MemoryStream(imageToDownload);
         var fileName = "thumbnail.png";
-        
+
         using var streamRef = new DotNetStreamReference(stream: fileStream);
-        
+
         await JS.InvokeVoidAsync("downloadFileFromStream", fileName, streamRef);
     }
 
