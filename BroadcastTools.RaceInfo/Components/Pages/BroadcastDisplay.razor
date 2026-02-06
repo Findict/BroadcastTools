@@ -131,7 +131,7 @@
                 var gridDrivers = ViewModel?.Drivers?
                     .Where(dr => dr.IsDriving)
                     .OrderBy(dr => dr.Position)
-                    .Skip(gridIndex ?? 0 * ViewModel?.StartingGridElement?.MaxPageSize ?? 1)
+                    .Skip((gridIndex ?? 0) * (ViewModel?.StartingGridElement?.MaxPageSize ?? 1))
                     .Take(ViewModel?.StartingGridElement?.MaxPageSize ?? 1).Select((x, i) => new { Value = x, Index = i }).ToList();
                 <div class="starting-grid-layout">
                     @if (gridDrivers != null)
