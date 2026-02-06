@@ -9,7 +9,7 @@
 
 <div class="master-div @Style">
     <PageTitle>Broadcasting</PageTitle>
-        
+
     @if (Style == BroadcastStyles.F1_1992)
     {
         <div class="ri-bottom-bar @ViewModel?.SingleDriverElement.CssClass">
@@ -128,12 +128,13 @@
             </div>
             @{
                 var gridIndex = ViewModel?.StartingGridElement?.ActivePageIndex;
+                var maxPageSize = ViewModel?.StartingGridElement?.MaxPageSize;
                 var gridDrivers = ViewModel?.Drivers?
                     .Where(dr => dr.IsDriving)
                     .OrderBy(dr => dr.Position)
-                    .Skip((gridIndex ?? 0) * (ViewModel?.StartingGridElement?.MaxPageSize ?? 1))
-                    .Take(ViewModel?.StartingGridElement?.MaxPageSize ?? 1).Select((x, i) => new { Value = x, Index = i }).ToList();
-                <div class="starting-grid-layout">
+                    .Select((x, i) => new { Value = x, Index = i }).ToList();
+                var translationDistance = 7 * 6.5;
+                <div class="starting-grid-layout" style="max-height: @(3.5 * maxPageSize + 2.5)rem">
                     @if (gridDrivers != null)
                     {
                         foreach (var gridDriver in gridDrivers)
@@ -141,7 +142,7 @@
                             var item = gridDriver.Value;
                             var i = gridDriver.Index;
 
-                            <div class="starting-grid-driver" style="grid-row: @(i + 1) / span 2; grid-column: @(i % 2 + 1);">
+                            <div class="starting-grid-driver" style="grid-row: @(i + 1 + (i / maxPageSize)) / span 2; grid-column: @(i % 2 + 1); translate: 0 -@(translationDistance * gridIndex)rem">
                                 <div class="driver-position-square" style="grid-row: 1 / span 2; grid-column: 1;">
                                     <div class="driver-position">@item.Position</div>
                                 </div>

@@ -97,6 +97,14 @@ namespace BroadcastTools.RaceInfo.ViewModels
                 NotActivated = false;
                 await broadcastDisplay.UpdateView();
             }
+
+            if (IsActive == false)
+            {
+                await Task.Delay(2000);
+                NotActivated = true;
+                ActivePageIndex = 0;
+                await broadcastDisplay.UpdateView();
+            }
         }
     }
 }
