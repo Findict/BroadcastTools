@@ -3,7 +3,7 @@ using BroadcastTools.Repository.Models.Output;
 using Microsoft.AspNetCore.Components;
 
 
-namespace BroadcastTools.RaceInfo.Components.BroadcastingPages
+namespace BroadcastTools.RaceInfo.Components.BroadcastingPages.F1_1992
 {
     public partial class DriverScoringTable
     {

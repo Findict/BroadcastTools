@@ -244,12 +244,6 @@
         filter: drop-shadow(0 0 1.5px black);
     }
     
-    .driver-position-square {
-        display: flex;
-        background-color: var(--driver-position-bg);
-        justify-content: center;
-    }
-    
     .dp-large {
         width: 6rem;
         height: 6rem;
@@ -266,6 +260,12 @@
     
     .dp-medium > .driver-position {
         font-size: 2.3rem;
+    }
+    
+    .driver-position-square {
+        display: flex;
+        background-color: var(--driver-position-bg);
+        justify-content: center;
     }
     
     .driver-position {

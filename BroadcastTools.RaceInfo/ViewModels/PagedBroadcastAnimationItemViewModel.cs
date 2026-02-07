@@ -77,6 +77,8 @@ namespace BroadcastTools.RaceInfo.ViewModels
 
         private async Task RunManualToggle(BroadcastDisplay broadcastDisplay)
         {
+            NotActivated = false;
+
             if (IsActive)
             {
                 if (ActivePageIndex == PageCount - 1)
@@ -87,23 +89,25 @@ namespace BroadcastTools.RaceInfo.ViewModels
                 {
                     ActivePageIndex++;
                 }
-
-                await broadcastDisplay.UpdateView();
             }
             else
             {
                 ActivePageIndex = 0;
                 IsActive = true;
-                NotActivated = false;
-                await broadcastDisplay.UpdateView();
             }
+
+            await broadcastDisplay.UpdateView();
 
             if (IsActive == false)
             {
                 await Task.Delay(2000);
-                NotActivated = true;
-                ActivePageIndex = 0;
-                await broadcastDisplay.UpdateView();
+
+                if (IsActive == false)
+                {
+                    NotActivated = true;
+                    ActivePageIndex = 0;
+                    await broadcastDisplay.UpdateView();
+                }
             }
         }
     }
