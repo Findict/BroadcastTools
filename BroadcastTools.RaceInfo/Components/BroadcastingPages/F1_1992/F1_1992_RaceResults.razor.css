@@ -1,0 +1,83 @@
+﻿* {
+    --line-height: 3rem;
+    --line-gap: 0.5rem;
+    white-space: nowrap;
+}
+
+.standings-header {
+    display: grid;
+    grid-template-columns: 6.5rem 1fr;
+    grid-template-rows: repeat(2, 2.75rem);
+    grid-gap: 0.5rem;
+    font-size: 2rem;
+    margin: 0rem 0rem 2rem 0rem;
+    filter: drop-shadow(0 0 2.5px black);
+}
+
+.standings-table-header {
+    color: lightgrey;
+}
+
+.standings-table {
+    font-size: 1.8rem;
+    width: 100%;
+    grid-template-columns: var(--line-height) 1fr 3.5rem 1fr 6rem;
+    gap: var(--line-gap) 0.5rem;
+    transition: translate 0.5s linear;
+    align-items: center;
+}
+
+    .standings-table > div:not(:first-child):not(:nth-child(5n+3)) {
+        filter: drop-shadow(0 0 2.5px black);
+    }
+
+    .standings-table > div:nth-child(5n) {
+        display: flex;
+        justify-content: end;
+    }
+
+    .standings-table > .flag-medium {
+        height: 2.1rem;
+        width: 2.8rem;
+        border-radius: 4px;
+        filter: drop-shadow(0 0 1.5px black);
+        align-self: center;
+    }
+
+.ri-row {
+    display: flex;
+    align-items: center;
+    gap: 0.5vw;
+}
+
+.team-color-indicator {
+    height: 100%;
+    width: 0.5rem;
+    border-radius: 0.25rem;
+    filter: drop-shadow(0 0 2.5px black);
+}
+
+.driver-position-square {
+    width: var(--line-height);
+    height: var(--line-height);
+    display: flex;
+    background-color: var(--driver-position-bg);
+    justify-content: center;
+}
+
+.driver-position {
+    position: relative;
+    color: black;
+    font-family: Arial;
+    font-weight: bold;
+    align-self: center;
+}
+
+.dp-medium > .driver-position {
+    font-size: 2.3rem;
+}
+
+.fastest-lap-icon {
+    color: fuchsia;
+    margin-right: 8px;
+}

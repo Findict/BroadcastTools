@@ -118,7 +118,8 @@
                             }
                         }
                     }
-                </div>}
+                </div>
+            }
         </div>
 
         <div class="ri-central-rectangle @ViewModel?.StartingGridElement?.CssClass" style="top: 10vh;">
@@ -167,7 +168,12 @@
         </div>
 
         <div class="ri-central-rectangle @ViewModel?.RaceResultsElement?.CssClass">
-            <div class="standings-table-header">
+            <F1_1992_RaceResults
+                RaceResultsElement="ViewModel?.RaceResultsElement"
+                Race="ViewModel?.Race"
+                Drivers="ViewModel?.Drivers"
+                FastestLapDriverId="ViewModel?.FastestLapDriverId" />
+            @* <div class="standings-table-header">
                 <div class="logo-ssr" style="width: 6rem; height:6rem; grid-row: 1 / span 2"></div>
                 <div style="grid-row: 1; grid-column: 2;">@(ViewModel?.Race?.Title.ToUpper())</div>
                 <div style="grid-row: 2; grid-column: 2;">ROUND @(ViewModel?.Race?.RoundNumber), AFTER @(ViewModel?.Race?.Laps) LAPS</div>
@@ -208,11 +214,11 @@
             }
             <div class="fastest-lap-label">
                 <span>FASTEST LAP:</span> @ViewModel?.Drivers?.FirstOrDefault(d => d.Driver?.DriverId == ViewModel.FastestLapDriverId)?.Driver?.Name?.ToUpper()
-            </div>
+            </div> *@
         </div>
 
         <div class="ri-central-rectangle @ViewModel?.StandingsElement?.CssClass">
-            <DriverStandings 
+            <F1_1992_DriverStandings
                 Race="ViewModel?.Race"
                 Drivers="ViewModel?.Drivers"
                 StandingsElement="ViewModel?.StandingsElement"/>
@@ -260,7 +266,7 @@
         </div>
 
         <div class="@ViewModel?.DriverScoringTableElement?.CssClass">
-            <DriverScoringTable
+            <F1_1992_DriverScoringTable
                 Races="ViewModel?.Races"
                 Drivers="ViewModel?.Drivers?.Select(d => d.Driver).ToList()"
                 DriverResults="ViewModel?.DriverResults"
@@ -268,7 +274,7 @@
         </div>
 
         <div class="@ViewModel?.CalendarElement?.CssClass">
-            <RaceCalendar
+            <F1_1992_RaceCalendar
                 SeriesName="@ViewModel?.SeriesName"
                 Races="@ViewModel?.Races"
                 CurrentRaceId="@ViewModel?.Race?.Id"/>

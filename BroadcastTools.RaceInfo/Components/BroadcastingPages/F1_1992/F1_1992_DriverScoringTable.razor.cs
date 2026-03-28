@@ -5,7 +5,7 @@ using Microsoft.AspNetCore.Components;
 
 namespace BroadcastTools.RaceInfo.Components.BroadcastingPages.F1_1992
 {
-    public partial class DriverScoringTable
+    public partial class F1_1992_DriverScoringTable
     {
         [Parameter]
         public List<Race>? Races { get; set; }
@@ -19,7 +19,7 @@ namespace BroadcastTools.RaceInfo.Components.BroadcastingPages.F1_1992
         [Parameter]
         public PagedBroadcastAnimationItemViewModel? ComponentElement { get; set; }
 
-        public DriverScoringTable()
+        public F1_1992_DriverScoringTable()
         {
         }
     }

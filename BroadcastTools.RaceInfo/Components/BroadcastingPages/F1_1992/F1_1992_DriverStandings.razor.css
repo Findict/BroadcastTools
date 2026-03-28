@@ -24,6 +24,7 @@
     grid-template-columns: var(--line-height) 1fr 3.5rem 1fr 6rem;
     gap: var(--line-gap) 0.5rem;
     transition: translate 0.5s linear;
+    align-items: center;
 }
 
 .standings-table > div:not(:first-child):not(:nth-child(5n+3)) {

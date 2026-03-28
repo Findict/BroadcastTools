@@ -17,6 +17,7 @@ namespace BroadcastTools.RaceInfo.Components.Pages
         private int? _fastestLapDriver;
         private Race? _selectedRace;
         private SerieDetails _selectedSerie;
+        private int? _selectedDriver = null;
 
         private HubConnection? hubConnection;
         private List<DriverDropItemViewModel> _driverDropItems = new();
@@ -256,6 +257,12 @@ namespace BroadcastTools.RaceInfo.Components.Pages
 
         private async Task Send(BroadcastPopupItem popUpType, int? driverId = null)
         {
+            _selectedDriver = driverId;
+            await Send(popUpType);
+        }
+
+        private async Task Send(BroadcastPopupItem popUpType)
+        {
             if (hubConnection is not null)
             {
                 if (!IsConnected)
@@ -273,7 +280,7 @@ namespace BroadcastTools.RaceInfo.Components.Pages
                     SeriesName = _selectedSerie?.Title,
                     PopUpType = popUpType,
                     FastestLapDriverId = _fastestLapDriver,
-                    ActiveDriverId = driverId,
+                    ActiveDriverId = _selectedDriver,
                     Race = _selectedRace,
                     Races = _selectedSerie?.Races ?? [],
                     Teams = _selectedSerie?.Teams ?? [],

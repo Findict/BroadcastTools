@@ -2,7 +2,7 @@
 
 namespace BroadcastTools.RaceInfo.ViewModels
 {
-    internal interface IAnimationItemViewModel
+    public interface IAnimationItemViewModel
     {
         bool LockWhenActive { get; }
 

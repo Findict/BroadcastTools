@@ -1,0 +1,59 @@
+﻿@using BroadcastTools.RaceInfo.Constants
+
+<div class="driver-standings-container @(!(RaceResultsElement?.NotActivated ?? false) ? string.Empty : "d-none")">
+    @if (Race?.RoundNumber != null)
+    {
+        <div class="standings-header">
+            <div class="logo-ssr" style="width: 6rem; height:6rem; grid-row: 1 / span 2"></div>
+            <div style="grid-row: 1; grid-column: 2;">@(Race?.Title.ToUpper())</div>
+            <div style="grid-row: 2; grid-column: 2;">ROUND @(Race?.RoundNumber), AFTER @(Race?.Laps) LAPS</div>
+        </div>
+    }
+
+    @{
+        var raceResultIndex = RaceResultsElement?.ActivePageIndex;
+        if (raceResultIndex >= 0)
+        {
+            var maxPageSize = RaceResultsElement?.MaxPageSize ?? 1;
+            var drivers = Drivers?.Where(d => d.Driver?.RacesDone > 0 || d.Driver?.Team != null).OrderBy(dr => dr.Driver?.Position).ToList();
+
+            var resultsDrivers = Drivers?
+            .Where(dr => dr.IsDriving || dr.IsDnf)
+            .OrderBy(dr => dr.Position);
+
+            <div class="d-grid standings-table standings-table-header">
+                <div></div>
+                <div>DRIVER</div>
+                <div></div>
+                <div>TEAM</div>
+                <div>POINTS</div>
+            </div>
+
+            <div class="overflow-hidden" style="height: calc((@maxPageSize - 1) * (var(--line-height) + var(--line-gap)) + var(--line-height))">
+                <div class="d-grid standings-table" style="translate: 0 calc(@(-raceResultIndex) * (@maxPageSize * (var(--line-height) + var(--line-gap))))">
+                    @foreach (var driver in resultsDrivers)
+                    {
+                        var isFastestLapDriver = FastestLapDriverId == driver?.Driver?.DriverId;
+                        <div class="driver-position-square dp-medium" style="@(driver.IsDnf ? "background: black;" : "")">
+                            <div class="driver-position" style="@(driver.IsDnf ? "color: white;" : "")">@driver.Position</div>
+                        </div>
+                        <div class="ri-row justify-content-between">
+                            @driver.Driver?.Name?.ToUpper()
+                            @if (isFastestLapDriver)
+                            {
+                                <i class="bi bi-stopwatch-fill fastest-lap-icon"></i>
+                            }
+                        </div>
+                        <div class="fi fi-@driver.Driver?.FlagCode flag-medium"></div>
+                        <div class="ri-row">
+                            <div class="team-color-indicator" style="background: @(driver?.LiveTeam?.Color ?? "white"); height: 2rem; filter: none;"></div>
+                            <div class="team-name" style="filter: none;">@(driver?.LiveTeam?.Name?.ToUpper() ?? "RESERVE DRIVER")</div>
+                        </div>
+                        <div class="driver-points">+@((Race?.ScoringTable?.Table?.FirstOrDefault(s => s.Position == driver?.Position)?.Points ?? 0) + (isFastestLapDriver ? (Race?.ScoringTable?.FastestLapPoints ?? 0) : 0))</div>
+                    }
+                </div>
+            </div>
+        }
+    }
+
+</div>

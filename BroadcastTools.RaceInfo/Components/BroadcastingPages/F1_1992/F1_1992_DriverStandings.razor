@@ -25,7 +25,7 @@
             </div>
 
             <div class="overflow-hidden" style="height: calc((@maxPageSize - 1) * (var(--line-height) + var(--line-gap)) + var(--line-height))">
-                <div class="d-grid standings-table" style="translate: 0 calc(@(-standingsIndex) * ((@maxPageSize - 1) * (var(--line-height) + var(--line-gap)) + var(--line-height)))">
+                <div class="d-grid standings-table" style="translate: 0 calc(@(-standingsIndex) * (@maxPageSize * (var(--line-height) + var(--line-gap))))">
                     @foreach (var driver in drivers)
                     {
                         <div class="driver-position-square dp-medium">
