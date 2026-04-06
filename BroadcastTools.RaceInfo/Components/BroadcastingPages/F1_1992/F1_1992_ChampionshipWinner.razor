@@ -1,0 +1,29 @@
+﻿<div class="single-driver-info-container">
+    <div class="winner-banner-container">
+        <div class="winner-banner-content"></div>
+        <div class="winner-banner-text">@SeriesName Champion</div>
+    </div>
+
+    <div class="fi fi-@WinningDriver?.Driver?.FlagCode flag-big fade-right"></div>
+    <div class="fi fi-@WinningDriver?.Driver?.FlagCode flag-big fade-left"></div>
+
+    <div class="ri-bottom-bar-content">
+        <div class="ri-row">
+            <div class="driver-name">@WinningDriver?.Driver?.Name?.ToUpper()</div>
+            @if (WinningDriver?.Driver?.DriverNumber != null)
+            {
+                <div class="driver-number-circle"><span class="driver-number">@WinningDriver?.Driver?.DriverNumber</span></div>
+            }
+            <div class="fi fi-@WinningDriver?.Driver?.FlagCode flag-medium"></div>
+        </div>
+
+        <div class="ri-row">
+            <div class="team-color-indicator" style="background: @(WinningDriver?.Driver?.Team?.Color ?? "white"); height: 2rem; filter: none;"></div>
+            <div class="team-name">@(WinningDriver?.LiveTeam?.Name?.ToUpper() ?? "RESERVE DRIVER")</div>
+            @if (WinningDriver?.IsReserveDriver ?? false)
+            {
+                <div class="reserve-driver-marker"><span>R</span></div>
+            }
+        </div>
+    </div>
+</div>
