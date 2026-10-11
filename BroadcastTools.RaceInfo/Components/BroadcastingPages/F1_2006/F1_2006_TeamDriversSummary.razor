@@ -1,0 +1,43 @@
+﻿<div class="team-drivers-container">
+    <div class="team-drivers-table-header">
+        <div class="skew-bg light-gradient-bg heading-element" style="grid-row: 1; grid-column: 1; left: 0.875rem;">SEMI SLICK RACING</div>
+        <div class="skew-bg dark-gradient-bg heading-element" style="grid-row: 2; grid-column: 1; right: 0.875rem">@(ViewModel?.Race?.Title.ToUpper())</div>
+        <div class="logo-ssr" style="width: 6rem; height:6rem; grid-row: 1 / span 2"></div>
+    </div>
+    
+    @{
+        var pageIndex = ViewModel?.TeamDriversElement.ActivePageIndex;
+        if (pageIndex >= 0)
+        {
+            var teams = ViewModel?.Teams?
+                .Where(t => ViewModel?.Drivers?.Any(d => d.IsDriving && d.LiveTeam?.Id == t.Id) ?? false)
+                .Skip(pageIndex.Value * ViewModel.TeamDriversElement.MaxPageSize)
+                .Take(ViewModel.TeamDriversElement.MaxPageSize).ToList() ?? [];
+
+            <div class="team-drivers-table @(ViewModel?.TeamDriversElement.ActivePageIndex == pageIndex ? string.Empty : "d-none")">
+                @foreach (var team in teams)
+                {
+                    var drivers = ViewModel?.Drivers?.Where(d => d.LiveTeam?.Id == team.Id && d.IsDriving) ?? [];
+                    <div class="team-drivers-item">
+                        <div class="skew-bg blue-tint-gradient-bg team-element">
+                            <div class="team-color-indicator" style="background: @(team.Color);"></div>
+                            <div>@team.Name</div>
+                            <div class="fi fi-@team.FlagCode flag-medium"></div>
+                        </div>
+                        @foreach (var driver in drivers)
+                        {
+                            <div class="skew-bg dark-gradient-bg driver-element">
+                                <div>@driver?.Driver?.Name?.ToUpper()</div>
+                                <div class="fi fi-@driver?.Driver?.FlagCode flag-medium"></div>
+                                @if (driver?.IsReserveDriver ?? false)
+                                {
+                                    <div class="reserve-driver-marker">R</div>
+                                }
+                            </div>
+                        }
+                    </div>
+                }
+            </div>
+        }
+    }
+</div>

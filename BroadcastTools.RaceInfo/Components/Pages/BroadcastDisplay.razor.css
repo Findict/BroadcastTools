@@ -320,6 +320,32 @@
     }
 }
 
+.f1_2006 {
+    .ri-driver-pos-1 {
+        position: absolute;
+        bottom: 10vh;
+        left: 15vw;
+    }
+
+    .ri-small-popup {
+        position: absolute;
+        width: 20vw;
+        top: 5vh;
+        left: 40vw;
+    }
+
+    .ri-global-center {
+        position: absolute;
+        width: 100vw;
+        height: 100vh;
+        top: 0;
+        left: 0;
+        display: flex;
+        justify-content: center;
+        align-items: center;
+    }
+}
+
 .f1_2012 {
     .ri-driver-pos-1 {
         position: absolute;

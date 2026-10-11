@@ -1,0 +1,27 @@
+﻿@using BroadcastTools.RaceInfo.Components.BroadcastingPages.F1_2006.Components
+
+<div class="single-driver-info-container">
+    @if (ActiveDriver != null && (ActiveDriver.IsDriving || ActiveDriver.IsDnf))
+    {
+        var positionClass = ActiveDriver.IsDnf ? "part-bg-black" 
+            : ActiveDriver.Position == 1 ? 
+                "part-bg-red" :
+                "part-bg-gray";
+        positionClass += " part-centered";
+        <F1_2006_Box class="@positionClass">@ActiveDriver?.Position</F1_2006_Box>
+    }
+    <F1_2006_Box class="part-bg-white part-text" GridRow="1" GridCol="2">@ActiveDriver?.Driver?.Name</F1_2006_Box>
+    <F1_2006_FlagBox Flag="@ActiveDriver?.Driver?.FlagCode" GridRow="1" GridCol="3"></F1_2006_FlagBox>
+    @if (ActiveDriver?.IsReserveDriver ?? false)
+    {
+        <F1_2006_Box class="part-bg-black part-centered part-italic" GridRow="1" GridCol="4">R</F1_2006_Box>
+    }
+
+    <F1_2006_Box class="part-bg-gray part-text" GridRow="2" GridCol="2">@ActiveDriver?.LiveTeam?.Name</F1_2006_Box>
+    <F1_2006_TeamLogoBox Team="@ActiveDriver?.LiveTeam" GridRow="2" GridCol="3"></F1_2006_TeamLogoBox>
+    @if (ActiveDriver?.LiveTeam?.CarSpec != null)
+    {
+        var specStyle = $"background: {ActiveDriver?.LiveTeam?.CarSpec?.Color}; color: white;";
+        <F1_2006_Box class="part-italic part-centered" style="@specStyle" GridRow="2" GridCol="4">@ActiveDriver?.LiveTeam?.CarSpec?.Short</F1_2006_Box>
+    }
+</div>

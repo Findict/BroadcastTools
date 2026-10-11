@@ -1,0 +1,40 @@
+﻿<div class="press-conference-container">
+    <div class="press-conference-header">
+        <div class="skew-bg light-gradient-bg heading-element" style="grid-row: 1; grid-column: 1; left: 0.875rem;">SEMI SLICK RACING - PRESS CONFERENCE</div>
+        <div class="skew-bg dark-gradient-bg heading-element" style="grid-row: 2; grid-column: 1; right: 0.875rem">@Race?.Title</div>
+        <div class="logo-ssr" style="width: 6rem; height:6rem; grid-row: 1 / span 2"></div>
+    </div>
+
+    <div class="press-conference-drivers">
+        @if (Drivers != null)
+        {
+            @foreach (var driver in Drivers)
+            {
+                var showPosition = driver?.Driver?.RacesDone > 0;
+                
+                <div class="single-driver-info-container">
+                    <div class="skew-bg dark-gradient-bg driver-name" style="@(showPosition ? string.Empty : "grid-column: 1 / 2 span")">
+                        <div>@driver?.Driver?.Name?.ToUpper()</div>
+                        <div class="fi fi-@driver?.Driver?.FlagCode flag-medium"></div>
+                    </div>
+
+                    <div class="skew-bg blue-tint-gradient-bg team-name" style="@(showPosition ? string.Empty : "grid-column: 1 / 2 span")">
+                        <div class="team-color-indicator" style="background: @(driver?.LiveTeam?.Color ?? "black");"></div>
+                        <div>@(driver?.LiveTeam?.Name ?? "Reserve Driver")</div>
+                        @if (driver?.IsReserveDriver ?? false)
+                        {
+                            <div class="reserve-driver-marker">R</div>
+                        }
+                    </div>
+
+                    @if (showPosition)
+                    {
+                        <div class="skew-bg medium-gradient-bg driver-position">
+                            @driver?.Driver?.Position
+                        </div>
+                    }
+                </div>
+            }
+        }
+    </div>
+</div>

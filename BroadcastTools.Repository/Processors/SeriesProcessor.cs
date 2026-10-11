@@ -1,5 +1,4 @@
-﻿using System.Reflection.Metadata;
-using BroadcastTools.Repository.Contexts;
+﻿using BroadcastTools.Repository.Contexts;
 using BroadcastTools.Repository.Contexts.Models;
 using BroadcastTools.Repository.Models.Create;
 using BroadcastTools.Repository.Models.Edit;
@@ -35,13 +34,21 @@ public class SeriesProcessor : ISeriesProcessor
                 .ThenInclude(s => s.Driver)
                 .ThenInclude(s => s.Results)
                 .ThenInclude(s => s.Race)
-                .ThenInclude(r => r.ScoringTable)
-                .ThenInclude(s => s.Scorings)
-            .Include(s => s.Entries).ThenInclude(s => s.Team)
+            .Include(s => s.Entries).ThenInclude(s => s.Team).ThenInclude(t => t.CarSpec)
             .Include(s => s.Races)
             .Include(s => s.Teams)
             .FirstOrDefaultAsync(s => s.Id == id);
 
+        var scoringTableIds = localSeries.Races.Select(r => r.ScoringTableId).ToList();
+        var scoringTables = await _dbContext.ScoringTables.Include(s => s.Scorings)
+            .Where(s => scoringTableIds.Contains(s.Id))
+            .ToListAsync();
+
+        foreach (var race in localSeries.Races)
+        {
+            race.ScoringTable = scoringTables.FirstOrDefault(s => s.Id == race.ScoringTableId);
+        }
+        
         var calculatedResultsDictionary = localSeries.Entries.ToDictionary(e => e.DriverId,
             e => new
             {
@@ -228,7 +235,9 @@ public class SeriesProcessor : ISeriesProcessor
 
     public async Task<SeriesDriverResult> GetSeriesDriver(int seriesId, int driverId)
     {
-        var dbItem = await _dbContext.SeriesEntry.Include(e => e.Driver).Include(e => e.Team)
+        var dbItem = await _dbContext.SeriesEntry
+            .Include(e => e.Driver)
+            .Include(e => e.Team).ThenInclude(t => t.CarSpec)
             .FirstOrDefaultAsync(d => d.SeriesId == seriesId && d.DriverId == driverId);
 
         return new SeriesDriverResult()

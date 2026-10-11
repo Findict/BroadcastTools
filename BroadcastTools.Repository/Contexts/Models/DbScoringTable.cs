@@ -11,7 +11,7 @@ internal class DbScoringTable
 
     public string Name { get; set; }
 
-    public List<DbScoring> Scorings { get; set; }
+    public List<DbScoring>? Scorings { get; set; }
 
-    public List<DbRace> Races { get; set; }
+    public List<DbRace>? Races { get; set; }
 }

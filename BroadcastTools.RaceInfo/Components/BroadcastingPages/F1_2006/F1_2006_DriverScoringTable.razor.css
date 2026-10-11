@@ -1,0 +1,116 @@
+﻿.heading-element {
+    font-size: 1.75rem;
+}
+
+.results-table-header {
+    display: grid;
+    margin-bottom: 2rem;
+    grid-column-gap: 2rem;
+    grid-template-columns: 1fr auto;
+}
+
+.standings-table {
+    display: grid;
+    grid-template-rows: repeat(10, 2.5rem);
+}
+
+.driver-name-item {
+    display: grid;
+    align-items: center;
+    padding-left: 2px !important;
+    grid-template-columns: 2.5rem 1rem 1fr auto;
+    margin-right: 2rem !important;
+}
+
+.driver-position::before {
+    background-image: linear-gradient(#666,#222);
+    width: 2.5rem;
+    content: '';
+    z-index: -1;
+    display: block;
+    position: absolute;
+    height: 2.375rem;
+    top: 2px;
+    transform: skew(-30deg);
+    border-radius: 4px 0 0 4px;
+}
+
+.dnf.driver-position::before {
+    background-image: linear-gradient(#800,#400);
+}
+
+.driver-position {
+    text-align: center;
+    font-size: 1.5rem;
+}
+
+.driver-name {
+    padding-left: 0.75rem;
+}
+
+.team-name-item {
+    display: grid;
+    grid-template-columns: 1.5rem 1fr 2.5rem;
+    align-items: center;
+    grid-column-gap: 0.75rem;
+    padding: 0 2px !important;
+}
+
+.team-color-indicator {
+    height: 2.375rem;
+    transform: skew(-30deg);
+}
+
+.reserve-driver-marker::before {
+    background: black;
+    width: 2.5rem;
+    content: '';
+    z-index: -1;
+    display: block;
+    position: absolute;
+    height: 2.375rem;
+    top: 2px;
+    transform: skew(-30deg);
+    border-radius: 0 4px 4px 0;
+}
+
+.reserve-driver-marker {
+    text-align: center;
+}
+
+.driver-result::before {
+    background-image: linear-gradient(#333,#000);
+}
+
+.dnf.driver-result::before {
+    background-image: linear-gradient(#800,#400);
+}
+
+.pos-1.driver-result::before {
+    background-image: linear-gradient(#980,#430);
+}
+
+.pos-2.driver-result::before {
+    background-image: linear-gradient(#888,#444);
+}
+
+.pos-3.driver-result::before {
+    background-image: linear-gradient(#850,#420);
+}
+
+.driver-result {
+    color: white;
+    text-align: center;
+    font-size: 1.2rem;
+}
+
+.race-points {
+    text-align: end;
+    font-size: 1.5rem;
+    margin-left: 2rem !important;
+}
+
+.fastest-lap-element {
+    top: 1rem;
+    height: 2.5rem;
+}

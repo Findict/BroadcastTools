@@ -21,6 +21,27 @@
 <Routes @rendermode="InteractiveServer" />
     <script src="_content/MudBlazor/MudBlazor.min.js"></script>
     <script src="_framework/blazor.web.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/html2canvas@1.4.1/dist/html2canvas.min.js"></script>
+
+    <script>
+        window.downloadComponentAsImage = async function (elementId, fileName) {
+            const element = document.getElementById(elementId);
+            if (!element) return;
+
+            // Convert the element to a canvas
+
+            html2canvas(element).then(canvas => {
+                // Convert canvas to a PNG Data URL
+                const imgData = canvas.toDataURL("image/png");
+    
+                // Trigger an automatic browser download
+                const link = document.createElement("a");
+                link.href = imgData;
+                link.download = fileName || "component.png";
+                link.click();
+            });
+        }
+    </script>
 </body>
 
 </html>

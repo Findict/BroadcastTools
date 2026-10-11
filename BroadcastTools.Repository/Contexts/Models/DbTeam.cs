@@ -9,6 +9,8 @@ namespace BroadcastTools.Repository.Contexts.Models
         
         public int SeriesId { get; set; }
 
+        public int? CarSpecId { get; set; }
+
         public string? Name { get; set; }
 
         public string? FlagCode { get; set; }
@@ -20,5 +22,7 @@ namespace BroadcastTools.Repository.Contexts.Models
         public List<DbDriverResult>? DriverResults { get; set; }
         
         public DbSeries Series { get; set; }
+
+        public DbCarSpec? CarSpec { get; set; }
     }
 }

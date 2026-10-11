@@ -1,4 +1,5 @@
-﻿using Microsoft.EntityFrameworkCore;
+﻿using System.ComponentModel.DataAnnotations.Schema;
+using Microsoft.EntityFrameworkCore;
 
 namespace BroadcastTools.Repository.Contexts.Models
 {
@@ -23,6 +24,7 @@ namespace BroadcastTools.Repository.Contexts.Models
 
         public DbSeries? Series { get; set; }
         
+        [ForeignKey(nameof(ScoringTableId))]
         public DbScoringTable? ScoringTable { get; set; }
         
         public List<DbDriverResult>? Results { get; set; }

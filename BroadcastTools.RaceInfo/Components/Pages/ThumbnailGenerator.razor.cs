@@ -20,7 +20,7 @@ public partial class ThumbnailGenerator : ComponentBase
     private int? _fastestLapDriver;
     private Race? _selectedRace;
     private SerieDetails _selectedSerie;
-    private byte[] uploadedImage;
+    private string uploadedImage;
 
     
     [Inject]
@@ -109,6 +109,12 @@ public partial class ThumbnailGenerator : ComponentBase
         StateHasChanged();
     }
 
+    private async Task ExportAsImage()
+    {
+        // Pass the target div ID and the preferred file name
+        await JS.InvokeVoidAsync("downloadComponentAsImage", "capture-target", "my-component.png");
+    }
+    
     private async Task OnGenerateClicked()
     {
         var flagImage = Path.Combine(Environment.CurrentDirectory, $"wwwroot\\flags\\4x3\\{_selectedRace?.FlagCode}.svg");
@@ -218,8 +224,10 @@ public partial class ThumbnailGenerator : ComponentBase
             {
                 ms.Write(buffer, 0, read);
             }
+            
+            var base64String = Convert.ToBase64String(ms.ToArray());
 
-            uploadedImage = ms.ToArray();
+            uploadedImage = $"data:image/png;base64,{base64String}";
 
         }
     }

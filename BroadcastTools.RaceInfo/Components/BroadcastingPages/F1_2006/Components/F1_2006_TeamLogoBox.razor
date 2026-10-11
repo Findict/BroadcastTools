@@ -1,0 +1,12 @@
+﻿@{
+    var teamColorStyle = $"background: {Team?.Color};";
+    var teamLogoStyle = $"background-image: url(\"../assets/teams/t-{Team?.Id}.png\");";
+
+    <F1_2006_Box
+        GridRow="@GridRow"
+        GridCol="@GridCol"
+        Style="@teamColorStyle"
+        ContentClass="part-team-image"
+        ContentStyle="@teamLogoStyle">
+    </F1_2006_Box>
+}

@@ -21,13 +21,7 @@
   </ItemGroup>
 
   <ItemGroup>
-    <Folder Include="wwwroot\assets\" />
-  </ItemGroup>
-
-  <ItemGroup>
-    <Content Update="Components\BroadcastingPages\F1_1992\F1_1992_ChampionshipWinner.razor">
-      <ExcludeFromSingleFile>true</ExcludeFromSingleFile>
-    </Content>
+    <Folder Include="wwwroot\assets\teams\" />
   </ItemGroup>
 
 </Project>

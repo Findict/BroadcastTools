@@ -76,11 +76,22 @@ namespace BroadcastTools.Repository.Contexts
                     .HasForeignKey(s => s.DriverId);
             });
 
+            modelBuilder.Entity<DbRace>(entity =>
+            {
+                entity.HasOne(r => r.ScoringTable)
+                    .WithMany(s => s.Races)
+                    .HasForeignKey(r => r.ScoringTableId);
+            });
+
             modelBuilder.Entity<DbTeam>(entity =>
             {
                 entity.HasOne(t => t.Series)
                     .WithMany(s => s.Teams)
                     .HasForeignKey(t => t.SeriesId);
+
+                entity.HasOne(t => t.CarSpec)
+                    .WithMany(s => s.Teams)
+                    .HasForeignKey(t => t.CarSpecId);
             });
             
             modelBuilder.Entity<DbScoring>(entity =>

@@ -1,6 +1,6 @@
 ﻿@using BroadcastTools.RaceInfo.Components.Pages
 @using BroadcastTools.RaceInfo.ViewModels
-@using BroadcastTools.Repository.Models.Output
+@using BroadcastTools.Repository.Models
 @inject IDialogService DialogService
 
 <MudDialog>
@@ -12,7 +12,7 @@
             }
         </MudSelect>
 
-        <MudNumericField placeholder="Number" min="0" max="999" @bind-value="DriverNumber" />
+        <MudNumericField placeholder="Number" min="0" max="999" @bind-value="DriverNumber" T="Int32" />
         
         <MudSelect @bind-Value="SelectedTeam" Items="@Teams" Placeholder="Team">
             <MudSelectItem T="SelectionDialogViewModel" Value="null">Reserve driver</MudSelectItem>

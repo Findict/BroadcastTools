@@ -12,6 +12,7 @@ namespace BroadcastTools.Repository.Models.Output
             Name = dbTeam.Name;
             Color = dbTeam.Color;
             FlagCode = dbTeam.FlagCode;
+            CarSpec = dbTeam.CarSpec == null ? null : new CarSpec(dbTeam.CarSpec);
         }
         
         public int Id { get; set; }
@@ -21,9 +22,13 @@ namespace BroadcastTools.Repository.Models.Output
         public string? Color { get; set; }
 
         public string? FlagCode { get; set; }
+        
+        public string? Logo { get; set; }
 
         public int? Position { get; set; }
         
         public int? Points { get; set; }
+
+        public CarSpec? CarSpec { get; set; }
     }
 }

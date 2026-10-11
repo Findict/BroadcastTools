@@ -1,0 +1,6 @@
+﻿<div 
+    class="part @Class" 
+    style="display: grid; grid-row: @(GridRow.ToString() ?? "auto"); grid-column: @(GridCol.ToString() ?? "auto"); @Style">
+    <div class="part-content @ContentClass" style=" @ContentStyle">@ChildContent</div>
+    <div class="part-overlay" style="grid-row: 1; grid-column: 1;"></div>
+</div>

@@ -1,8 +1,8 @@
 ﻿@page "/BroadcastDisplay/{Style}"
 @layout FullScreenLayout
 @inject NavigationManager Navigation
-@using BroadcastTools.RaceInfo.Components.BroadcastingPages
 @using BroadcastTools.RaceInfo.Components.BroadcastingPages.F1_1992
+@using BroadcastTools.RaceInfo.Components.BroadcastingPages.F1_2006
 @using BroadcastTools.RaceInfo.Components.BroadcastingPages.F1_2012
 @using BroadcastTools.RaceInfo.Components.Layout
 @using BroadcastTools.RaceInfo.Constants
@@ -315,6 +315,62 @@
 
         <div SafetyCar class="ri-small-popup @ViewModel?.SafetyCarElement?.CssClass">
             <F1_2012_SafetyCar />
+        </div>
+    }
+
+    @if (Style == BroadcastStyles.F1_2006)
+    {
+        <div SingleDriverInfo class="ri-driver-pos-1 @ViewModel?.SingleDriverElement.CssClass">
+            <F1_2006_SingleDriverInfo ActiveDriver="@ViewModel?.ActiveDriver" />
+        </div>
+
+        <div SingleDriverInfo class="ri-global-center @ViewModel?.PressConferenceElement.CssClass">
+            <F1_2006_PressConference SeriesName="@ViewModel?.SeriesName"
+                                     Race="@ViewModel?.Race"
+                                     Drivers="@(ViewModel?.Drivers?.OrderBy(d => d.Position).Where(d => d.IsDriving).Take(5).ToList() ?? [])" />
+        </div>
+
+        <div RaceWinner class="ri-driver-pos-1 @ViewModel?.RaceWinnerElement.CssClass">
+            <F1_2006_RaceWinner WinningDriver="@ViewModel?.Drivers?.FirstOrDefault(d => d.Position == 1 && d.IsDriving)" />
+        </div>
+
+        <div ChampionshipWinner class="ri-driver-pos-1 @ViewModel?.ChampionshipWinnerElement.CssClass">
+            <F1_2006_ChampionshipWinner WinningDriver="@ViewModel?.Drivers?.FirstOrDefault(d => d.Driver?.Position == 1)"
+                                        SeriesName="@ViewModel?.SeriesName" />
+        </div>
+
+        <div TeamDriversSummary class="ri-global-center @ViewModel?.TeamDriversElement?.CssClass">
+            <F1_2006_TeamDriversSummary ViewModel="@ViewModel" />
+        </div>
+
+        <div StartingGrid class="ri-global-center @ViewModel?.StartingGridElement?.CssClass">
+            <F1_2006_StartingGrid ViewModel="@ViewModel" />
+        </div>
+
+        <div RaceResults class="ri-global-center @ViewModel?.RaceResultsElement?.CssClass">
+            <F1_2006_RaceResults ViewModel="@ViewModel" />
+        </div>
+
+        <div Standings class="ri-global-center @ViewModel?.StandingsElement?.CssClass">
+            <F1_2006_Standings ViewModel="@ViewModel" />
+        </div>
+
+        <div TeamStandings class="ri-global-center @ViewModel?.TeamsStandingsElement?.CssClass">
+            <F1_2006_TeamStandings ViewModel="@ViewModel" />
+        </div>
+
+        <div ScoringTable class="ri-global-center @ViewModel?.DriverScoringTableElement?.CssClass">
+            <F1_2006_DriverScoringTable ViewModel="@ViewModel" />
+        </div>
+
+        <div RaceCalendar class="ri-global-center @ViewModel?.CalendarElement?.CssClass">
+            <F1_2006_RaceCalendar Races="ViewModel?.Races"
+                                  CurrentRaceId="ViewModel?.Race?.Id"
+                                  SeriesName="@ViewModel?.SeriesName" />
+        </div>
+
+        <div SafetyCar class="ri-small-popup @ViewModel?.SafetyCarElement?.CssClass">
+            <F1_2006_SafetyCar />
         </div>
     }
 </div>

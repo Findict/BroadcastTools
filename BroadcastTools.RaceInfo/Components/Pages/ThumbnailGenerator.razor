@@ -20,6 +20,11 @@
 
 <InputFile type="image" OnChange="OnFileUploaded" accept=".png, .jpg">Upload...</InputFile>
 <MudButton @onclick="OnGenerateClicked">Generate</MudButton>
+<MudButton @onclick="ExportAsImage">Generate2</MudButton>
+
+<div id="capture-target" style="width:300px; height:300px;">
+    <img src="@uploadedImage" alt=""/>
+</div>
 
 <script>
   window.downloadFileFromStream = async (fileName, contentStreamReference) => {

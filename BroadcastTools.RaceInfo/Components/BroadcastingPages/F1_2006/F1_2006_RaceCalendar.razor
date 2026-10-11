@@ -1,0 +1,32 @@
+﻿@using BroadcastTools.RaceInfo.Components.BroadcastingPages.F1_2006.Components
+<div class="calendar-container">
+    <div class="standings-table-header">
+        <F1_2006_Box class="part-bg-white part-text" style="grid-row: 1; grid-column: 1;">
+            Semi Slick Racing
+        </F1_2006_Box>
+        <F1_2006_Box class="part-bg-gray part-text" style="grid-row: 2; grid-column: 1;">@SeriesName</F1_2006_Box>
+        <div class="logo-ssr" style="width: 6rem; height:6rem; grid-row: 1 / span 2"></div>
+    </div>
+    <div class="calendar-table" style="grid-template-rows: repeat(@(Races?.Count), 3rem);">
+        @if (Races != null)
+        {
+            foreach (var race in Races)
+            {
+                var raceNumberClass = $"{(CurrentRaceId == race.Id ? "part-bg-red" : "part-bg-gray")} part-centered";
+                var textFieldsClass = $"{(CurrentRaceId == race.Id ? "part-bg-white" : "part-bg-gray")} part-text";
+                <F1_2006_Box GridCol="1" class="@raceNumberClass">@race.RoundNumber</F1_2006_Box>
+
+                <F1_2006_Box GridCol="3" class="@textFieldsClass">@race.Title</F1_2006_Box>
+                <F1_2006_FlagBox GridCol="4" Flag="@race.FlagCode"></F1_2006_FlagBox>
+
+                <F1_2006_Box GridCol="6" class="@($"{textFieldsClass} part-right-aligned")">
+                    @(race.StartTime?.ToString("dd MMMM yyyy")) @(race.StartTime?.ToString("HH:mm"))
+                </F1_2006_Box>
+            }
+
+        }
+    </div>
+    <F1_2006_Box class="mt-4 part-bg-white part-text part-right-aligned">
+        All times shown are CE(S)T
+    </F1_2006_Box>
+</div>

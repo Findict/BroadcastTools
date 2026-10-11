@@ -1,0 +1,43 @@
+﻿@using BroadcastTools.RaceInfo.Components.BroadcastingPages.F1_2006.Components
+<div class="results-container">
+    <div class="results-table-header">
+        <F1_2006_Box class="part-bg-white part-text" style="grid-row: 1; grid-column: 1;">
+            SSR Grand Prix Classics Season 8 @ViewModel?.Race?.Title
+        </F1_2006_Box>
+        <F1_2006_Box class="part-bg-gray part-text" style="grid-row: 2; grid-column: 1;">Team Standings, after @(ViewModel?.Race?.Laps) Laps</F1_2006_Box>
+        <div class="logo-ssr" style="width: 6rem; height:6rem; grid-row: 1 / span 2"></div>
+    </div>
+
+    @{
+        var teamStandingsIndex = ViewModel?.TeamsStandingsElement.ActivePageIndex ?? 0;
+        if (teamStandingsIndex >= 0)
+        {
+            var maxPageSize = ViewModel?.TeamsStandingsElement?.MaxPageSize ?? 1;
+            var teams = ViewModel.Teams.OrderBy(t => t.Position)
+                .Skip(teamStandingsIndex * ViewModel.TeamsStandingsElement.MaxPageSize);
+
+            <div class="overflow-hidden" style="height: calc((@maxPageSize - 1) * (var(--line-height) + var(--line-gap)) + var(--line-height))">
+                <div class="d-grid standings-table" style="translate: 0 calc(@(-teamStandingsIndex) * (@maxPageSize * (var(--line-height) + var(--line-gap))))">
+                    @foreach (var team in teams)
+                    {
+                        var positionClass = team.Position == 1 ? "part-bg-red" : "part-bg-gray";
+                        positionClass += " part-centered";
+                        <F1_2006_Box class="@positionClass" GridCol="1">@team?.Position</F1_2006_Box>
+                        <F1_2006_TeamLogoBox Team="@team" GridCol="3"></F1_2006_TeamLogoBox>
+                        <F1_2006_Box class="part-bg-gray part-text" GridCol="4">@team?.Name</F1_2006_Box>
+                        <F1_2006_FlagBox Flag="@team?.FlagCode" GridCol="5"></F1_2006_FlagBox>
+                        @if (team?.CarSpec != null)
+                        {
+                            var specStyle = $"background: {team?.CarSpec?.Color}; color: white;";
+                            <F1_2006_Box class="part-italic part-centered" style="@specStyle" GridCol="6">@team?.CarSpec?.Short</F1_2006_Box>
+                        }
+                    
+                        <F1_2006_Box class="part-bg-white part-centered" GridCol="8">
+                            @team?.Points
+                        </F1_2006_Box>
+                    }
+                </div>
+            </div>
+        }
+    }
+</div>

@@ -20,7 +20,9 @@ namespace BroadcastTools.Repository.Processors
 
         public async Task<Team?> GetTeam(int id)
         {
-            var dbResult = await _dbContext.Teams.FirstOrDefaultAsync(x => x.Id == id);
+            var dbResult = await _dbContext.Teams
+                .Include(t => t.CarSpec)
+                .FirstOrDefaultAsync(x => x.Id == id);
 
             if (dbResult == null) return null;
 
@@ -29,7 +31,9 @@ namespace BroadcastTools.Repository.Processors
 
         public async Task<List<Team>> GetTeams()
         {
-            var dbResult = await _dbContext.Teams.ToListAsync();
+            var dbResult = await _dbContext.Teams
+                .Include(t => t.CarSpec)
+                .ToListAsync();
             
             return dbResult.Select(r => new Team(r)).ToList();
         }
