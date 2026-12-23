@@ -48,27 +48,40 @@ public class SeriesProcessor : ISeriesProcessor
         {
             race.ScoringTable = scoringTables.FirstOrDefault(s => s.Id == race.ScoringTableId);
         }
+
+        var racesCompleted = localSeries.Entries.SelectMany(e =>
+            e.Driver.Results.Where(res => res.Race.SeriesId == id)).DistinctBy(r => r.RaceId).Count();
+
+        var maxRacesCounted = localSeries.Races.Count - localSeries.DroppedRaces;
         
         var calculatedResultsDictionary = localSeries.Entries.ToDictionary(e => e.DriverId,
-            e => new
+            e =>
             {
-                Points = e.Driver.Results.Where(res => res.Race.SeriesId == id).Sum(res => 
-                            res.Race?.ScoringTable?.Scorings
-                                .FirstOrDefault(s => s.Position == res.Position)?.Points ?? 0) +
-                            e.Driver.Results.Where(res => res.Race.SeriesId == id && res.HadFastestLap)
-                                .Sum(res => res.Race.ScoringTable?.FastestLapPoints) ?? 0,
-                CountbackString = GetCountbackString(e.Driver.Results.Where(res => res.Race.SeriesId == id).Select(r => r.Position))
+                var driverRaceResults = e.Driver.Results.Where(res => res.Race.SeriesId == id).ToList();
+                var droppedRaces = Math.Max(driverRaceResults.Count - racesCompleted + localSeries.DroppedRaces, 0);
+                var countedRaces = Math.Min(e.Driver.Results.Count, maxRacesCounted);
+                var racePoints = driverRaceResults.Select(res => (res.Race?.ScoringTable?.Scorings?
+                    .FirstOrDefault(s => s.Position == res.Position)?.Points ?? 0) +
+                    (res.HadFastestLap ? res.Race?.ScoringTable?.FastestLapPoints ?? 0 : 0)).ToList() ?? [];
+
+                return new
+                {
+                    Points = racePoints.Take(countedRaces).Sum(),
+                    CountbackString =
+                        GetCountbackString(driverRaceResults.Select(r => r.Position)),
+                    DroppedPoints = droppedRaces == 0 ? 0 : racePoints?.OrderBy(r => r).Take(droppedRaces).Sum(),
+                };
             });
         
         var calculatedTeamResultsDictionary = localSeries.Teams.ToDictionary(t => t.Id,
             t => new
             {
                 Points = localSeries.Entries.SelectMany(e => e.Driver.Results.Where(res => res.Race.SeriesId == id && res.TeamId == t.Id)).Sum(res => 
-                        res.Race?.ScoringTable?.Scorings
+                        res.Race?.ScoringTable?.Scorings?
                             .FirstOrDefault(s => s.Position == res.Position)?.Points ?? 0) +
                     localSeries.Entries.SelectMany(e => e.Driver.Results.Where(res => res.Race.SeriesId == id && res.TeamId == t.Id && res.HadFastestLap))
                         .Sum(res => res.Race.ScoringTable?.FastestLapPoints) ?? 0,
-                CountbackString = GetCountbackString(localSeries.Entries.SelectMany(e => e.Driver.Results.Where(res => res.Race.SeriesId == id && res.TeamId == t.Id)).Select(r => r.Position))
+                CountbackString = GetCountbackString(localSeries.Entries.SelectMany(e => e.Driver.Results.Where(res => res.Race.SeriesId == id && res.TeamId == t.Id)).Select(r => r.Position)),
             });
 
         return new SerieDetails()
@@ -76,37 +89,57 @@ public class SeriesProcessor : ISeriesProcessor
             Id = localSeries.Id,
             ShortName = localSeries.ShortName,
             Title = localSeries.Title,
-            Participants = localSeries.Entries.Select(e => new SerieDriver()
-            {
-                DriverId = e.DriverId,
-                Name = e.Driver.Name,
-                DriverNumber = e.DriverNumber,
-                FlagCode = e.Driver.FlagCode,
-                Team = e.Team != null ? new Team(e.Team) : null,
-                RacesDone = e.Driver.Results.Count(res => res.Race.SeriesId == id),
-                Points = calculatedResultsDictionary[e.DriverId].Points,
-                Position = calculatedResultsDictionary.Count(cr => cr.Value.Points > calculatedResultsDictionary[e.DriverId].Points) +
-                           calculatedResultsDictionary.Count(cr => cr.Value.Points == calculatedResultsDictionary[e.DriverId].Points &&
-                                                                   String.Compare(cr.Value.CountbackString, calculatedResultsDictionary[e.DriverId].CountbackString, StringComparison.Ordinal) == -1) + 1,
-                Results = e.Driver.Results.Where(res => res.Race.SeriesId == id).Select(r => new DriverResult
+            Participants =
+            [
+                .. localSeries.Entries.Select(e => new SerieDriver
                 {
-                    RaceId = r.RaceId,
-                    TeamId = r.TeamId,
-                    FastestLap = r.HadFastestLap,
-                    Position = r.Position,
-                    Points = r.Race.ScoringTable?.Scorings?.FirstOrDefault(s => s.Position == r.Position)?.Points ?? 0 
-                        + (r.HadFastestLap ? r.Race.ScoringTable?.FastestLapPoints ?? 0 : 0),
-                    Status = r.Status,
-                }).ToList(),
-            }).OrderBy(p => p.Position).ToList(),
-            Teams = localSeries.Teams.Select(t => new Team(t)
-            {
-                Points = calculatedTeamResultsDictionary[t.Id].Points,
-                Position = calculatedTeamResultsDictionary.Count(cr => cr.Value.Points > calculatedTeamResultsDictionary[t.Id].Points) +
-                           calculatedTeamResultsDictionary.Count(cr => cr.Value.Points == calculatedTeamResultsDictionary[t.Id].Points &&
-                                                                       String.Compare(cr.Value.CountbackString, calculatedTeamResultsDictionary[t.Id].CountbackString, StringComparison.Ordinal) == -1) + 1,
-            }).ToList(),
-            Races = localSeries.Races.Select(r => new Race(r)).ToList(),
+                    DriverId = e.DriverId,
+                    Name = e.Driver.Name,
+                    DriverNumber = e.DriverNumber,
+                    FlagCode = e.Driver.FlagCode,
+                    Team = e.Team != null ? new Team(e.Team) : null,
+                    RacesDone = e.Driver.Results.Count(res => res.Race.SeriesId == id),
+                    Points = calculatedResultsDictionary[e.DriverId].Points,
+                    DroppedPoints = calculatedResultsDictionary[e.DriverId].DroppedPoints ?? 0,
+                    Position = calculatedResultsDictionary.Count(cr =>
+                                   cr.Value.Points > calculatedResultsDictionary[e.DriverId].Points) +
+                               calculatedResultsDictionary.Count(cr =>
+                                   cr.Value.Points == calculatedResultsDictionary[e.DriverId].Points &&
+                                   String.Compare(cr.Value.CountbackString,
+                                       calculatedResultsDictionary[e.DriverId].CountbackString,
+                                       StringComparison.Ordinal) == -1) + 1,
+                    Results =
+                    [
+                        .. e.Driver.Results.Where(res => res.Race.SeriesId == id).Select(r => new DriverResult
+                        {
+                            RaceId = r.RaceId,
+                            TeamId = r.TeamId,
+                            FastestLap = r.HadFastestLap,
+                            Position = r.Position,
+                            Points = r.Race.ScoringTable?.Scorings?.FirstOrDefault(s => s.Position == r.Position)
+                                         ?.Points ??
+                                     0
+                                     + (r.HadFastestLap ? r.Race.ScoringTable?.FastestLapPoints ?? 0 : 0),
+                            Status = r.Status,
+                        })
+                    ],
+                }).OrderBy(p => p.Position)
+            ],
+            Teams =
+            [
+                .. localSeries.Teams.Select(t => new Team(t)
+                {
+                    Points = calculatedTeamResultsDictionary[t.Id].Points,
+                    Position = calculatedTeamResultsDictionary.Count(cr =>
+                                   cr.Value.Points > calculatedTeamResultsDictionary[t.Id].Points) +
+                               calculatedTeamResultsDictionary.Count(cr =>
+                                   cr.Value.Points == calculatedTeamResultsDictionary[t.Id].Points &&
+                                   String.Compare(cr.Value.CountbackString,
+                                       calculatedTeamResultsDictionary[t.Id].CountbackString,
+                                       StringComparison.Ordinal) == -1) + 1,
+                })
+            ],
+            Races = [.. localSeries.Races.Select(r => new Race(r))],
         };
     }
 

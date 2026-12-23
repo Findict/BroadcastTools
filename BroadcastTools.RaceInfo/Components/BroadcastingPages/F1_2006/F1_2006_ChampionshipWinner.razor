@@ -1,24 +1,28 @@
-﻿<div class="single-driver-info-container">
-    <div class="skew-bg dark-gradient-bg series-name">
-        <div class="series-name-text">@SeriesName?.ToUpper()</div>
-    </div>
-    
-    <div class="winner-banner-container">
-        <div class="winner-banner-text">CHAMPION</div>
+﻿@using BroadcastTools.RaceInfo.Components.BroadcastingPages.F1_2006.Components
+
+<div style="width: 35rem">
+    <F1_2006_Box style="color: white; background: goldenrod;" class="part-overlay-content">
         <div class="winner-banner-content"></div>
-    </div>
+        <div class="pl-3">@SeriesName</div>
+    </F1_2006_Box>
+    <F1_2006_Box style="color: white; background: goldenrod;" class="part-overlay-content">
+        <div class="winner-banner-content"></div>
+        <div class="pl-3">CHAMPION</div>
+    </F1_2006_Box>
+</div>
+<div class="single-driver-info-container">
+    <F1_2006_Box class="part-bg-white part-text" GridRow="1" GridCol="1">@WinningDriver?.Driver?.Name</F1_2006_Box>
+    <F1_2006_FlagBox Flag="@WinningDriver?.Driver?.FlagCode" GridRow="1" GridCol="2"></F1_2006_FlagBox>
+    @if (WinningDriver?.IsReserveDriver ?? false)
+    {
+        <F1_2006_Box class="part-bg-black part-centered part-italic" GridRow="1" GridCol="3">R</F1_2006_Box>
+    }
 
-    <div class="skew-bg dark-gradient-bg driver-name">
-        <div>@WinningDriver?.Driver?.Name?.ToUpper()</div>
-        <div class="fi fi-@WinningDriver?.Driver?.FlagCode flag-medium"></div>
-    </div>
-
-    <div class="skew-bg blue-tint-gradient-bg team-name">
-        <div class="team-color-indicator" style="background: @(WinningDriver?.LiveTeam?.Color ?? "black");"></div>
-        <div>@(WinningDriver?.LiveTeam?.Name ?? "Reserve Driver")</div>
-        @if (WinningDriver?.IsReserveDriver ?? false)
-        {
-            <div class="reserve-driver-marker">R</div>
-        }
-    </div>
+    <F1_2006_Box class="part-bg-gray part-text" GridRow="2" GridCol="1">@WinningDriver?.LiveTeam?.Name</F1_2006_Box>
+    <F1_2006_TeamLogoBox Team="@WinningDriver?.LiveTeam" GridRow="2" GridCol="2"></F1_2006_TeamLogoBox>
+    @if (WinningDriver?.LiveTeam?.CarSpec != null)
+    {
+        var specStyle = $"background: {WinningDriver?.LiveTeam?.CarSpec?.Color}; color: white;";
+        <F1_2006_Box class="part-italic part-centered" style="@specStyle" GridRow="2" GridCol="3">@WinningDriver?.LiveTeam?.CarSpec?.Short</F1_2006_Box>
+    }
 </div>

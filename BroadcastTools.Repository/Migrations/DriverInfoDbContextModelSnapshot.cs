@@ -34,7 +34,7 @@ namespace BroadcastTools.Repository.Migrations
 
                     b.HasKey("Id");
 
-                    b.ToTable("DbCarSpec", (string)null);
+                    b.ToTable("DbCarSpec");
                 });
 
             modelBuilder.Entity("BroadcastTools.Repository.Contexts.Models.DbDriver", b =>
@@ -54,7 +54,7 @@ namespace BroadcastTools.Repository.Migrations
 
                     b.HasKey("Id");
 
-                    b.ToTable("Drivers", (string)null);
+                    b.ToTable("Drivers");
                 });
 
             modelBuilder.Entity("BroadcastTools.Repository.Contexts.Models.DbDriverResult", b =>
@@ -84,7 +84,7 @@ namespace BroadcastTools.Repository.Migrations
 
                     b.HasIndex("TeamId");
 
-                    b.ToTable("DriverResults", (string)null);
+                    b.ToTable("DriverResults");
                 });
 
             modelBuilder.Entity("BroadcastTools.Repository.Contexts.Models.DbRace", b =>
@@ -121,7 +121,7 @@ namespace BroadcastTools.Repository.Migrations
 
                     b.HasIndex("SeriesId");
 
-                    b.ToTable("Races", (string)null);
+                    b.ToTable("Races");
                 });
 
             modelBuilder.Entity("BroadcastTools.Repository.Contexts.Models.DbScoring", b =>
@@ -137,7 +137,7 @@ namespace BroadcastTools.Repository.Migrations
 
                     b.HasKey("TableId", "Position");
 
-                    b.ToTable("Scoring", (string)null);
+                    b.ToTable("Scoring");
                 });
 
             modelBuilder.Entity("BroadcastTools.Repository.Contexts.Models.DbScoringTable", b =>
@@ -155,13 +155,16 @@ namespace BroadcastTools.Repository.Migrations
 
                     b.HasKey("Id");
 
-                    b.ToTable("ScoringTables", (string)null);
+                    b.ToTable("ScoringTables");
                 });
 
             modelBuilder.Entity("BroadcastTools.Repository.Contexts.Models.DbSeries", b =>
                 {
                     b.Property<int>("Id")
                         .ValueGeneratedOnAdd()
+                        .HasColumnType("INTEGER");
+
+                    b.Property<int>("DroppedRaces")
                         .HasColumnType("INTEGER");
 
                     b.Property<string>("ShortName")
@@ -172,7 +175,7 @@ namespace BroadcastTools.Repository.Migrations
 
                     b.HasKey("Id");
 
-                    b.ToTable("Series", (string)null);
+                    b.ToTable("Series");
                 });
 
             modelBuilder.Entity("BroadcastTools.Repository.Contexts.Models.DbSeriesEntry", b =>
@@ -195,7 +198,7 @@ namespace BroadcastTools.Repository.Migrations
 
                     b.HasIndex("TeamId");
 
-                    b.ToTable("SeriesEntry", (string)null);
+                    b.ToTable("SeriesEntry");
                 });
 
             modelBuilder.Entity("BroadcastTools.Repository.Contexts.Models.DbTeam", b =>
@@ -225,7 +228,7 @@ namespace BroadcastTools.Repository.Migrations
 
                     b.HasIndex("SeriesId");
 
-                    b.ToTable("Teams", (string)null);
+                    b.ToTable("Teams");
                 });
 
             modelBuilder.Entity("BroadcastTools.Repository.Contexts.Models.DbDriverResult", b =>

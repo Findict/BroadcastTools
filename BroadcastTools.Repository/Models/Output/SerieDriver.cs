@@ -11,6 +11,8 @@ public class SerieDriver
     public int Position { get; set; }
     
     public int Points { get; set; }
+    
+    public int DroppedPoints { get; set; }
 
     public string? FlagCode { get; set; }
 
