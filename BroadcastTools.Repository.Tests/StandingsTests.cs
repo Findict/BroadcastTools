@@ -1,0 +1,84 @@
+using BroadcastTools.Repository.Models.Output;
+
+namespace BroadcastTools.Repository.Tests;
+
+public class StandingsTests
+{
+    private static SerieDriver Driver(SerieDetails series, int id) => series.Participants.Single(p => p.DriverId == id);
+
+    [Fact]
+    public async Task DroppedRaces_CountsBestResults_NotFirstResults()
+    {
+        using var fixture = new SeriesFixture(races: 3, droppedRaces: 1);
+        await fixture.Submit(1, [2, 3, 4, 1]);
+        await fixture.Submit(2, [1, 2, 3, 4]);
+        await fixture.Submit(3, [1, 2, 3, 4]);
+
+        var series = await fixture.Load();
+
+        Assert.Equal(20, Driver(series, 1).Points);
+        Assert.Equal(3, Driver(series, 1).DroppedPoints);
+        Assert.Equal(1, Driver(series, 1).Position);
+        Assert.Equal(16, Driver(series, 2).Points);
+        Assert.Equal(2, Driver(series, 2).Position);
+    }
+
+    [Fact]
+    public async Task DroppedRaces_MissedRaceUsesUpTheDrop()
+    {
+        using var fixture = new SeriesFixture(races: 3, droppedRaces: 1);
+        await fixture.Submit(1, [2, 3, 4]);
+        await fixture.Submit(2, [2, 1, 3, 4]);
+        await fixture.Submit(3, [1, 2, 3, 4]);
+
+        var driver = Driver(await fixture.Load(), 1);
+
+        Assert.Equal(16, driver.Points);
+        Assert.Equal(0, driver.DroppedPoints);
+    }
+
+    [Fact]
+    public async Task Countback_MoreWinsRanksFirst_ForDriversAndTeams()
+    {
+        using var fixture = new SeriesFixture(races: 5);
+
+        // Driver 1: two wins (20 points). Driver 2: five third places (20 points).
+        for (var race = 1; race <= 2; race++) fixture.AddResult(race, driverId: 1, position: 1);
+        for (var race = 1; race <= 5; race++) fixture.AddResult(race, driverId: 2, position: 3);
+
+        var series = await fixture.Load();
+
+        Assert.Equal(Driver(series, 1).Points, Driver(series, 2).Points);
+        Assert.Equal(1, Driver(series, 1).Position);
+        Assert.Equal(2, Driver(series, 2).Position);
+        Assert.Equal(1, series.Teams.Single(t => t.Id == 1).Position);
+        Assert.Equal(2, series.Teams.Single(t => t.Id == 2).Position);
+    }
+
+    [Fact]
+    public async Task Countback_IdenticalRecordsShareAPosition()
+    {
+        using var fixture = new SeriesFixture(races: 2);
+        await fixture.Submit(1, [1, 2]);
+        await fixture.Submit(2, [2, 1]);
+
+        var series = await fixture.Load();
+
+        Assert.Equal(1, Driver(series, 1).Position);
+        Assert.Equal(1, Driver(series, 2).Position);
+    }
+
+    [Fact]
+    public async Task FastestLapBonus_IsPartOfRacePointsAndTotals()
+    {
+        using var fixture = new SeriesFixture(races: 1);
+        await fixture.Submit(1, [1, 2, 3, 4], fastestLap: 1);
+
+        var series = await fixture.Load();
+
+        Assert.Equal(11, Driver(series, 1).Results.Single().Points);
+        Assert.Equal(11, Driver(series, 1).Points);
+        Assert.Equal(11, series.Teams.Single(t => t.Id == 1).Points);
+        Assert.Equal(6, Driver(series, 2).Results.Single().Points);
+    }
+}
