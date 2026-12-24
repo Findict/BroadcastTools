@@ -49,6 +49,9 @@ namespace BroadcastTools.RaceInfo
             builder.Services.AddTransient<SeriesPageViewModel>();
 
             builder.Services.AddSingleton<PreloadStore>();
+            builder.Services.AddSingleton(services => new SettingsStore(
+                Path.Combine(Path.GetDirectoryName(dbLocation)!, "Settings.json"),
+                services.GetRequiredService<ILogger<SettingsStore>>()));
 
             builder.Services.AddMudServices();
             builder.Services.AddSignalR(o => { o.MaximumReceiveMessageSize = 102400000; });

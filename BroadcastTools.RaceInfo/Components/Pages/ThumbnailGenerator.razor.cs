@@ -31,6 +31,9 @@ public partial class ThumbnailGenerator : ComponentBase
     private ISeriesProcessor SeriesProcessor { get; set; } = default!;
 
     [Inject]
+    private SettingsStore Settings { get; set; } = default!;
+
+    [Inject]
     private IJSRuntime JS { get; set; } = default!;
 
     private Dictionary<string, object> TemplateParameters => new()
@@ -47,6 +50,10 @@ public partial class ThumbnailGenerator : ComponentBase
     protected override async Task OnInitializedAsync()
     {
         _series = await SeriesProcessor.GetSeriesAsync();
+
+        var rememberedSerie = _series.FirstOrDefault(s => s.Id == Settings.SelectedSeriesId);
+
+        if (rememberedSerie != null) await LoadSeries(rememberedSerie.Id);
     }
 
     private async Task SelectSeries()
@@ -55,7 +62,13 @@ public partial class ThumbnailGenerator : ComponentBase
 
         if (selectedId == null) return;
 
-        _selectedSerie = await SeriesProcessor.GetSerieAsync(selectedId);
+        Settings.SelectedSeriesId = selectedId;
+        await LoadSeries(selectedId.Value);
+    }
+
+    private async Task LoadSeries(int id)
+    {
+        _selectedSerie = await SeriesProcessor.GetSerieAsync(id);
         _selectedRace = _selectedSerie.Races
             .OrderBy(r => r.StartTime)
             .FirstOrDefault(r => r.StartTime >= DateTime.Now.AddHours(-12));

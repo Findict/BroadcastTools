@@ -21,22 +21,39 @@ namespace BroadcastTools.RaceInfo.Components.Pages
         private int? _selectedDriver = null;
 
         private HubConnection? hubConnection;
+        private bool _disposed;
         private List<DriverDropItemViewModel> _driverDropItems = new();
         private MudDropContainer<DriverDropItemViewModel>? _dropContainer;
 
         [Inject]
         private ISeriesProcessor _seriesProcessor { get; set; }
 
+        [Inject]
+        private SettingsStore Settings { get; set; } = default!;
+
         protected override async Task OnInitializedAsync()
         {
             _series = await _seriesProcessor.GetSeriesAsync();
+
+            var rememberedSerie = _series.FirstOrDefault(s => s.Id == Settings.SelectedSeriesId);
+
+            if (rememberedSerie != null)
+            {
+                await OnSerieSelected(rememberedSerie.Id, true);
+                RefreshDropContainer();
+            }
+
+            if (_disposed) return;
 
             hubConnection = new HubConnectionBuilder()
                 .WithUrl(Navigation.ToAbsoluteUri("/raceinfo"))
                 .WithAutomaticReconnect(new EndlessRetryPolicy())
                 .Build();
 
-            await hubConnection.StartAsync();
+            await RunUnlessClosed(() => hubConnection.StartAsync());
+
+            // The page is also rendered once before it is live, and the overlays only need this once.
+            if (rememberedSerie != null && RendererInfo.IsInteractive) await Preload();
         }
 
         private async Task SelectSeries()
@@ -57,6 +74,7 @@ namespace BroadcastTools.RaceInfo.Components.Pages
 
             if (result.Data is int selectedId)
             {
+                Settings.SelectedSeriesId = selectedId;
                 await OnSerieSelected(selectedId, true);
                 await Preload();
             }
@@ -272,23 +290,38 @@ namespace BroadcastTools.RaceInfo.Components.Pages
 
         private async Task Send(BroadcastPopupItem popUpType)
         {
-            if (await EnsureConnected())
+            await RunUnlessClosed(async () =>
             {
-                await hubConnection!.SendAsync("SendMessage", CreateSignal(popUpType));
-            }
+                if (await EnsureConnected()) await hubConnection!.SendAsync("SendMessage", CreateSignal(popUpType));
+            });
         }
 
         /// <summary>Lets the overlays draw everything once, invisibly, so the first fade-in runs smoothly.</summary>
         private async Task Preload()
         {
-            if (!await EnsureConnected()) return;
-
             var signal = CreateSignal(BroadcastPopupItem.Standings);
 
             // Nobody has been placed on the grid yet, but their graphics should be drawn too.
             foreach (var driver in signal.Drivers) driver.IsDriving = true;
 
-            await hubConnection!.SendAsync("Preload", signal);
+            await RunUnlessClosed(async () =>
+            {
+                if (await EnsureConnected()) await hubConnection!.SendAsync("Preload", signal);
+            });
+        }
+
+        /// <summary>Leaving the page closes the connection, which makes whatever still uses it fail. Nobody is waiting for that anymore.</summary>
+        private async Task RunUnlessClosed(Func<Task> action)
+        {
+            if (_disposed) return;
+
+            try
+            {
+                await action();
+            }
+            catch (Exception) when (_disposed)
+            {
+            }
         }
 
         private async Task<bool> EnsureConnected()
@@ -379,6 +412,8 @@ namespace BroadcastTools.RaceInfo.Components.Pages
 
         public async ValueTask DisposeAsync()
         {
+            _disposed = true;
+
             if (hubConnection is not null)
             {
                 await hubConnection.DisposeAsync();
