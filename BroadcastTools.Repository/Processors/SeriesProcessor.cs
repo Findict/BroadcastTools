@@ -59,17 +59,14 @@ public class SeriesProcessor : ISeriesProcessor
             {
                 var driverRaceResults = e.Driver.Results.Where(res => res.Race.SeriesId == id).ToList();
                 var droppedRaces = Math.Max(driverRaceResults.Count - racesCompleted + localSeries.DroppedRaces, 0);
-                var countedRaces = Math.Min(e.Driver.Results.Count, maxRacesCounted);
-                var racePoints = driverRaceResults.Select(res => (res.Race?.ScoringTable?.Scorings?
-                    .FirstOrDefault(s => s.Position == res.Position)?.Points ?? 0) +
-                    (res.HadFastestLap ? res.Race?.ScoringTable?.FastestLapPoints ?? 0 : 0)).ToList() ?? [];
+                var racePoints = driverRaceResults.Select(GetRacePoints).ToList();
 
                 return new
                 {
-                    Points = racePoints.Take(countedRaces).Sum(),
+                    Points = racePoints.OrderByDescending(p => p).Take(maxRacesCounted).Sum(),
                     CountbackString =
                         GetCountbackString(driverRaceResults.Select(r => r.Position)),
-                    DroppedPoints = droppedRaces == 0 ? 0 : racePoints?.OrderBy(r => r).Take(droppedRaces).Sum(),
+                    DroppedPoints = droppedRaces == 0 ? 0 : racePoints.OrderBy(r => r).Take(droppedRaces).Sum(),
                 };
             });
         
@@ -100,14 +97,14 @@ public class SeriesProcessor : ISeriesProcessor
                     Team = e.Team != null ? new Team(e.Team) : null,
                     RacesDone = e.Driver.Results.Count(res => res.Race.SeriesId == id),
                     Points = calculatedResultsDictionary[e.DriverId].Points,
-                    DroppedPoints = calculatedResultsDictionary[e.DriverId].DroppedPoints ?? 0,
+                    DroppedPoints = calculatedResultsDictionary[e.DriverId].DroppedPoints,
                     Position = calculatedResultsDictionary.Count(cr =>
                                    cr.Value.Points > calculatedResultsDictionary[e.DriverId].Points) +
                                calculatedResultsDictionary.Count(cr =>
                                    cr.Value.Points == calculatedResultsDictionary[e.DriverId].Points &&
                                    String.Compare(cr.Value.CountbackString,
                                        calculatedResultsDictionary[e.DriverId].CountbackString,
-                                       StringComparison.Ordinal) == -1) + 1,
+                                       StringComparison.Ordinal) < 0) + 1,
                     Results =
                     [
                         .. e.Driver.Results.Where(res => res.Race.SeriesId == id).Select(r => new DriverResult
@@ -116,10 +113,7 @@ public class SeriesProcessor : ISeriesProcessor
                             TeamId = r.TeamId,
                             FastestLap = r.HadFastestLap,
                             Position = r.Position,
-                            Points = r.Race.ScoringTable?.Scorings?.FirstOrDefault(s => s.Position == r.Position)
-                                         ?.Points ??
-                                     0
-                                     + (r.HadFastestLap ? r.Race.ScoringTable?.FastestLapPoints ?? 0 : 0),
+                            Points = GetRacePoints(r),
                             Status = r.Status,
                         })
                     ],
@@ -136,7 +130,7 @@ public class SeriesProcessor : ISeriesProcessor
                                    cr.Value.Points == calculatedTeamResultsDictionary[t.Id].Points &&
                                    String.Compare(cr.Value.CountbackString,
                                        calculatedTeamResultsDictionary[t.Id].CountbackString,
-                                       StringComparison.Ordinal) == -1) + 1,
+                                       StringComparison.Ordinal) < 0) + 1,
                 })
             ],
             Races = [.. localSeries.Races.Select(r => new Race(r))],
@@ -200,6 +194,7 @@ public class SeriesProcessor : ISeriesProcessor
         existingRace.Laps = seriesRaceForm.Laps;
         existingRace.FlagCode = seriesRaceForm.FlagCode;
         existingRace.ScoringTableId = seriesRaceForm.ScoringTableId;
+        existingRace.StartTime = seriesRaceForm.StartTime;
 
         await _dbContext.SaveChangesAsync();
         
@@ -281,6 +276,15 @@ public class SeriesProcessor : ISeriesProcessor
             DriverNumber = dbItem.DriverNumber,
             Team = dbItem.Team != null ? new Team(dbItem.Team) : null,
         };
+    }
+
+    private static int GetRacePoints(DbDriverResult result)
+    {
+        var scoringTable = result.Race?.ScoringTable;
+        var positionPoints = scoringTable?.Scorings?.FirstOrDefault(s => s.Position == result.Position)?.Points ?? 0;
+        var fastestLapPoints = result.HadFastestLap ? scoringTable?.FastestLapPoints ?? 0 : 0;
+
+        return positionPoints + fastestLapPoints;
     }
 
     private string GetCountbackString(IEnumerable<int> positionsRecord)
