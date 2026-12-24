@@ -1,0 +1,39 @@
+@using System.Globalization
+@using BroadcastTools.RaceInfo.ViewModels
+
+<div class="paged-list" style="@ViewportStyle">
+    <div class="paged-list-content" style="@ContentStyle">
+        @if (Element?.ActivePageIndex >= 0)
+        {
+            @ChildContent
+        }
+    </div>
+</div>
+
+@code {
+    /// <summary>The graphic this list belongs to, which decides the visible page.</summary>
+    [Parameter, EditorRequired] public PagedBroadcastAnimationItemViewModel? Element { get; set; }
+
+    /// <summary>All lines, not just those of the current page. Each line must be exactly as high as <see cref="LineHeight"/>.</summary>
+    [Parameter] public RenderFragment? ChildContent { get; set; }
+
+    /// <summary>Height of a line in rem, also available to the content as the CSS variable --line-height.</summary>
+    [Parameter] public double LineHeight { get; set; } = 3;
+
+    /// <summary>Space between lines in rem, also available to the content as the CSS variable --line-gap.</summary>
+    [Parameter] public double LineGap { get; set; }
+
+    /// <summary>Only needed when an item is not exactly one line, like on the staggered starting grid.</summary>
+    [Parameter] public int? LinesPerPage { get; set; }
+
+    private int Lines => LinesPerPage ?? Element?.MaxPageSize ?? 1;
+
+    // A single page takes only the room it needs.
+    private string ViewportStyle => $"--line-height: {Rem(LineHeight)}; --line-gap: {Rem(LineGap)};"
+        + (Element?.PageCount > 1 ? $" height: {Rem(Lines * LineHeight + (Lines - 1) * LineGap)};" : "");
+
+    private string ContentStyle => $"translate: 0 {Rem(-Math.Max(Element?.ActivePageIndex ?? 0, 0) * Lines * (LineHeight + LineGap))};";
+
+    // CSS needs a decimal point, also on computers that use a decimal comma.
+    private static string Rem(double value) => value.ToString("0.###", CultureInfo.InvariantCulture) + "rem";
+}

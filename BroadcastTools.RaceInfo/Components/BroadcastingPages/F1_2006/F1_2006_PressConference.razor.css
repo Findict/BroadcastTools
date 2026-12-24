@@ -1,18 +1,8 @@
-﻿.heading-element {
-    font-size: 1.75rem;
-}
-
-.single-driver-info-container {
-    display: grid;
-    grid-template-columns: 16rem 5rem;
-    grid-template-rows: 2.5rem 2.5rem;
-}
-
-.press-conference-header {
+﻿.press-conference-header {
     position: absolute;
     top: 10vh;
-    left: 10vw;
-    width: 80vw;
+    left: 15vw;
+    width: 70vw;
     display: grid;
     grid-column-gap: 2rem;
     grid-template-columns: 1fr auto;
@@ -20,60 +10,15 @@
 
 .press-conference-drivers {
     position: absolute;
-    bottom: 15vh;
+    bottom: 12vh;
     left: 0;
     width: 100%;
     display: flex;
-    justify-content: space-around;
+    justify-content: space-evenly;
 }
 
-.driver-name {
-    grid-row: 1;
-    grid-column: 1;
-    left: 0.725rem;
-    display: flex;
-    justify-content: space-between;
-    align-items: center;
-    padding-left: 0.75rem;
-}
-
-.team-name {
-    grid-row: 2;
-    grid-column: 1;
-    right: 0.725rem;
+.press-conference-driver {
     display: grid;
-    grid-template-columns: 1.5rem 1fr 2.5rem;
-    align-items: center;
-    grid-column-gap: 0.75rem;
-    padding: 0 2px !important;
-}
-
-.team-color-indicator {
-    height: 2.375rem;
-    transform: skew(-30deg);
-    border-radius: 4px 0 0 4px;
-}
-
-.reserve-driver-marker::before {
-    background: black;
-    width: 2.5rem;
-    content: '';
-    z-index: -1;
-    display: block;
-    position: absolute;
-    height: 2.375rem;
-    top: 2px;
-    transform: skew(-30deg);
-    border-radius: 0 4px 4px 0;
-}
-
-.reserve-driver-marker {
-    text-align: center;
-}
-
-.driver-position {
-    grid-row: 1 / 2 span;
-    grid-column: 2;
-    text-align: center;
-    font-size: 2.5rem;
+    grid-template-columns: 16rem 3rem 4rem;
+    grid-template-rows: 3rem 3rem;
 }

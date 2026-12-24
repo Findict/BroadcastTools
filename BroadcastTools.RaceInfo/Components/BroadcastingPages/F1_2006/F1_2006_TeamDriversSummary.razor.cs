@@ -1,10 +1,9 @@
 ﻿using BroadcastTools.RaceInfo.ViewModels;
 using Microsoft.AspNetCore.Components;
 
-namespace BroadcastTools.RaceInfo.Components.BroadcastingPages.F1_2006
+namespace BroadcastTools.RaceInfo.Components.BroadcastingPages.F1_2006;
+
+public partial class F1_2006_TeamDriversSummary
 {
-    public partial class F1_2006_TeamDriversSummary
-    {
-        [Parameter] public BroadcastPageViewModel? ViewModel { get; set; }
-    }
+    [Parameter] public BroadcastPageViewModel? ViewModel { get; set; }
 }

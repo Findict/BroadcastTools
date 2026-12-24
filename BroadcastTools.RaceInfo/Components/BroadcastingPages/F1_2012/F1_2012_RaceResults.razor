@@ -5,39 +5,29 @@
         <div class="logo-ssr" style="width: 6rem; height:6rem; grid-row: 1 / span 2"></div>
     </div>
 
-    @{
-        var raceResultIndex = ViewModel?.RaceResultsElement.ActivePageIndex;
-        if (raceResultIndex >= 0)
-        {
-            var resultsDrivers = ViewModel?.Drivers?
-                .Where(dr => dr.IsDriving || dr.IsDnf)
-                .OrderBy(dr => dr.Position)
-                .Skip(raceResultIndex.Value * ViewModel.RaceResultsElement.MaxPageSize)
-                .Take(ViewModel.RaceResultsElement.MaxPageSize);
+    <PagedList Element="@ViewModel?.RaceResultsElement" LineHeight="2.5">
+        <div class="standings-table">
+            @foreach (var driver in ViewModel?.ResultDrivers ?? [])
+            {
+                <div class="skew-bg dark-gradient-bg driver-name-item">
+                    <div class="driver-position @(driver.IsDnf ? "dnf" : string.Empty)">@driver.Position</div>
+                    <div class="driver-name">@driver.Driver?.Name?.ToUpper()</div>
+                    <div class="fi fi-@driver.Driver?.FlagCode flag-medium"></div>
+                </div>
 
-            <div class="standings-table @(ViewModel?.RaceResultsElement.ActivePageIndex == raceResultIndex ? string.Empty : "d-none")">
-                @foreach (var driver in resultsDrivers)
-                {
-                    <div class="skew-bg dark-gradient-bg driver-name-item">
-                        <div class="driver-position @(driver.IsDnf ? "dnf" : string.Empty)">@driver.Position</div>
-                        <div class="driver-name">@driver.Driver?.Name?.ToUpper()</div>
-                        <div class="fi fi-@driver.Driver?.FlagCode flag-medium"></div>
-                    </div>
-
-                    <div class="skew-bg blue-tint-gradient-bg team-name-item">
-                        <div class="team-color-indicator" style="background: @(driver?.LiveTeam?.Color ?? "black");"></div>
-                        <div>@(driver?.LiveTeam?.Name?.ToUpper() ?? "RESERVE DRIVER")</div>
-                        @if (driver?.IsReserveDriver ?? false)
-                        {
-                            <div class="reserve-driver-marker">R</div>
-                        }
-                    </div>
-                    <div class="skew-bg dark-gradient-bg race-points">+@((ViewModel?.Race?.ScoringTable?.Table?.FirstOrDefault(s => s.Position == driver?.Position)?.Points ?? 0) + (ViewModel?.FastestLapDriverId == driver.Driver.DriverId ? (ViewModel?.Race?.ScoringTable?.FastestLapPoints ?? 0) : 0))</div>
-                }
-            </div>
-        }
-    }
+                <div class="skew-bg blue-tint-gradient-bg team-name-item">
+                    <div class="team-color-indicator" style="background: @(driver?.LiveTeam?.Color ?? "black");"></div>
+                    <div>@(driver?.LiveTeam?.Name?.ToUpper() ?? "RESERVE DRIVER")</div>
+                    @if (driver?.IsReserveDriver ?? false)
+                    {
+                        <div class="reserve-driver-marker">R</div>
+                    }
+                </div>
+                <div class="skew-bg dark-gradient-bg race-points">+@ViewModel?.GetRacePoints(driver)</div>
+            }
+        </div>
+    </PagedList>
     <div class="skew-bg dark-gradient-bg fastest-lap-element">
-        FASTEST LAP: @ViewModel?.Drivers?.FirstOrDefault(d => d.Driver?.DriverId == ViewModel.FastestLapDriverId)?.Driver?.Name?.ToUpper()
+        FASTEST LAP: @ViewModel?.FastestLapDriver?.Driver?.Name?.ToUpper()
     </div>
 </div>

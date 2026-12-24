@@ -1,43 +1,40 @@
-﻿<div class="team-drivers-container">
+﻿@using BroadcastTools.RaceInfo.Components.BroadcastingPages.F1_2006.Components
+
+<div class="team-drivers-container">
     <div class="team-drivers-table-header">
-        <div class="skew-bg light-gradient-bg heading-element" style="grid-row: 1; grid-column: 1; left: 0.875rem;">SEMI SLICK RACING</div>
-        <div class="skew-bg dark-gradient-bg heading-element" style="grid-row: 2; grid-column: 1; right: 0.875rem">@(ViewModel?.Race?.Title.ToUpper())</div>
+        <F1_2006_Box Class="part-bg-white part-text" GridRow="1" GridCol="1">@ViewModel?.SeriesName @ViewModel?.Race?.Title</F1_2006_Box>
+        <F1_2006_Box Class="part-bg-gray part-text" GridRow="2" GridCol="1">Teams and Drivers</F1_2006_Box>
         <div class="logo-ssr" style="width: 6rem; height:6rem; grid-row: 1 / span 2"></div>
     </div>
-    
-    @{
-        var pageIndex = ViewModel?.TeamDriversElement.ActivePageIndex;
-        if (pageIndex >= 0)
-        {
-            var teams = ViewModel?.Teams?
-                .Where(t => ViewModel?.Drivers?.Any(d => d.IsDriving && d.LiveTeam?.Id == t.Id) ?? false)
-                .Skip(pageIndex.Value * ViewModel.TeamDriversElement.MaxPageSize)
-                .Take(ViewModel.TeamDriversElement.MaxPageSize).ToList() ?? [];
 
-            <div class="team-drivers-table @(ViewModel?.TeamDriversElement.ActivePageIndex == pageIndex ? string.Empty : "d-none")">
-                @foreach (var team in teams)
-                {
-                    var drivers = ViewModel?.Drivers?.Where(d => d.LiveTeam?.Id == team.Id && d.IsDriving) ?? [];
-                    <div class="team-drivers-item">
-                        <div class="skew-bg blue-tint-gradient-bg team-element">
-                            <div class="team-color-indicator" style="background: @(team.Color);"></div>
-                            <div>@team.Name</div>
-                            <div class="fi fi-@team.FlagCode flag-medium"></div>
-                        </div>
-                        @foreach (var driver in drivers)
+    <PagedList Element="@ViewModel?.TeamDriversElement" LineHeight="6" LineGap="1">
+        <div class="team-drivers-table">
+            @foreach (var (team, drivers) in ViewModel?.RaceTeams ?? [])
+            {
+                <div class="team-drivers-item">
+                    <F1_2006_TeamLogoBox Team="@team" GridRow="1" GridCol="1"/>
+                    <F1_2006_Box Class="part-bg-gray part-text" Style="@(team.CarSpec == null ? "grid-column-end: span 5;" : "grid-column-end: span 4;")" GridRow="1" GridCol="2">@team.Name</F1_2006_Box>
+                    @if (team.CarSpec != null)
+                    {
+                        <F1_2006_Box Class="part-italic part-centered" Style="@($"color: white; background: {team.CarSpec.Color};")" GridRow="1" GridCol="6">@team.CarSpec.Short</F1_2006_Box>
+                    }
+                    <F1_2006_FlagBox Flag="@team.FlagCode" GridRow="1" GridCol="7"/>
+
+                    @foreach (var (i, driver) in drivers.Index())
+                    {
+                        // The first driver starts below the logo, the second one halfway.
+                        var nameColumn = i == 0 ? 1 : 5;
+                        var flagColumn = i == 0 ? 4 : 7;
+                        var nameEnd = driver.IsReserveDriver ? flagColumn - 1 : flagColumn;
+                        <F1_2006_Box Class="part-bg-white part-text" Style="@($"grid-column-end: {nameEnd};")" GridRow="2" GridCol="@nameColumn">@driver.Driver?.Name</F1_2006_Box>
+                        @if (driver.IsReserveDriver)
                         {
-                            <div class="skew-bg dark-gradient-bg driver-element">
-                                <div>@driver?.Driver?.Name?.ToUpper()</div>
-                                <div class="fi fi-@driver?.Driver?.FlagCode flag-medium"></div>
-                                @if (driver?.IsReserveDriver ?? false)
-                                {
-                                    <div class="reserve-driver-marker">R</div>
-                                }
-                            </div>
+                            <F1_2006_Box Class="part-bg-black part-italic part-centered" GridRow="2" GridCol="@(flagColumn - 1)">R</F1_2006_Box>
                         }
-                    </div>
-                }
-            </div>
-        }
-    }
+                        <F1_2006_FlagBox Flag="@driver.Driver?.FlagCode" GridRow="2" GridCol="@flagColumn"/>
+                    }
+                </div>
+            }
+        </div>
+    </PagedList>
 </div>

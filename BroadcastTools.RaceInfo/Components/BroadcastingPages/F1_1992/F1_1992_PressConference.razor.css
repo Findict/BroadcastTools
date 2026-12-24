@@ -1,0 +1,99 @@
+.press-conference-header {
+    position: absolute;
+    top: 8vh;
+    left: 20vw;
+    width: 60vw;
+    display: flex;
+    align-items: center;
+    gap: 1.5rem;
+    padding: 1rem;
+    color: white;
+    background: #000000E0;
+    border-radius: 1rem;
+    font-size: 2.2rem;
+    line-height: 3rem;
+}
+
+.logo-ssr {
+    width: 6rem;
+    height: 6rem;
+}
+
+.race-title, .team-name {
+    color: var(--team-name-fg);
+}
+
+.press-conference-drivers {
+    position: absolute;
+    bottom: 10vh;
+    left: 2vw;
+    width: 96vw;
+    display: flex;
+    justify-content: center;
+    gap: 1vw;
+}
+
+.press-conference-driver {
+    display: flex;
+    width: 18.4vw;
+    overflow: hidden;
+    color: white;
+    background: #000000E0;
+    border-radius: 1rem;
+}
+
+.championship-position {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    flex: 0 0 4.5rem;
+    color: black;
+    background: var(--driver-position-bg);
+    font: bold 2.8rem Arial;
+}
+
+.driver-details {
+    flex: 1;
+    min-width: 0;
+    padding: 0.5rem 0.75rem;
+}
+
+.ri-row {
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+    height: 2.5rem;
+}
+
+.driver-name, .team-name {
+    overflow: hidden;
+    white-space: nowrap;
+    text-overflow: ellipsis;
+    font-size: 1.25rem;
+}
+
+.driver-name {
+    flex: 1;
+}
+
+.team-name {
+    font-size: 1.1rem;
+}
+
+.flag {
+    flex: 0 0 2rem;
+    height: 1.5rem;
+    border-radius: 4px;
+}
+
+.team-color-indicator {
+    flex: 0 0 0.5rem;
+    height: 1.5rem;
+    border-radius: 0.25rem;
+}
+
+.reserve-driver-marker {
+    margin-left: auto;
+    padding: 0 0.5rem;
+    background: black;
+}

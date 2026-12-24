@@ -123,6 +123,12 @@ h1:focus {
 }
 
 .f1_2012 {
+    /* The shapes are drawn 1px outside their line, so leave room for the border of the first and last one. */
+    .paged-list {
+        padding: 1px 0;
+        margin: -1px 0;
+    }
+
     .skew-bg {
         font-family: sans-serif;
         font-weight: bold;

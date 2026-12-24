@@ -1,47 +1,37 @@
 ﻿@using BroadcastTools.RaceInfo.Constants
 
-<div class="driver-standings-container @(!(StandingsElement?.NotActivated ?? false) ? string.Empty : "d-none")">
-    @if (Race?.RoundNumber != null)
+<div class="driver-standings-container @(!(ViewModel?.StandingsElement.NotActivated ?? false) ? string.Empty : "d-none")">
+    @if (ViewModel?.Race?.RoundNumber != null)
     {
         <div class="standings-header">
             <div class="logo-ssr" style="width: 6rem; height:6rem; grid-row: 1 / span 2"></div>
-            <div style="grid-row: 1; grid-column: 2;">STANDINGS AFTER ROUND @(Race?.RoundNumber)</div>
-            <div style="grid-row: 2; grid-column: 2;">@(Race?.Title.ToUpper())</div>
+            <div style="grid-row: 1; grid-column: 2;">STANDINGS AFTER ROUND @(ViewModel?.Race?.RoundNumber)</div>
+            <div style="grid-row: 2; grid-column: 2;">@(ViewModel?.Race?.Title.ToUpper())</div>
         </div>
     }
-    @{
-        var standingsIndex = StandingsElement?.ActivePageIndex ?? 0;
-        var maxPageSize = StandingsElement?.MaxPageSize ?? 1;
-        var drivers = Drivers?.Where(d => d.Driver?.RacesDone > 0 || d.Driver?.Team != null).OrderBy(dr => dr.Driver?.Position).ToList();
-        if (standingsIndex >= 0 && drivers != null)
-        {
+    <div class="d-grid standings-table standings-table-header">
+        <div></div>
+        <div>DRIVER</div>
+        <div></div>
+        <div>TEAM</div>
+        <div>POINTS</div>
+    </div>
 
-            <div class="d-grid standings-table standings-table-header">
-                <div></div>
-                <div>DRIVER</div>
-                <div></div>
-                <div>TEAM</div>
-                <div>POINTS</div>
-            </div>
-
-            <div class="overflow-hidden" style="height: calc((@maxPageSize - 1) * (var(--line-height) + var(--line-gap)) + var(--line-height))">
-                <div class="d-grid standings-table" style="translate: 0 calc(@(-standingsIndex) * (@maxPageSize * (var(--line-height) + var(--line-gap))))">
-                    @foreach (var driver in drivers)
-                    {
-                        <div class="driver-position-square dp-medium">
-                            <div class="driver-position">@driver.Driver?.Position</div>
-                        </div>
-                        <div>@driver.Driver?.Name?.ToUpper()</div>
-                        <div class="fi fi-@driver.Driver?.FlagCode flag-medium"></div>
-                        <div class="ri-row">
-                            <div class="team-color-indicator" style="background: @(driver.Driver?.Team?.Color ?? "white"); height: 2rem; filter: none;"></div>
-                            <div class="team-name" style="filter: none;">@(driver.Driver?.Team?.Name?.ToUpper() ?? "RESERVE DRIVER")</div>
-                        </div>
-                        <div>@driver.Driver?.Points</div>
-                    }
+    <PagedList Element="@ViewModel?.StandingsElement" LineGap="0.5">
+        <div class="d-grid standings-table">
+            @foreach (var driver in ViewModel?.StandingsDrivers ?? [])
+            {
+                <div class="driver-position-square dp-medium">
+                    <div class="driver-position">@driver.Driver?.Position</div>
                 </div>
-            </div>
-        }
-    }
-
+                <div>@driver.Driver?.Name?.ToUpper()</div>
+                <div class="fi fi-@driver.Driver?.FlagCode flag-medium"></div>
+                <div class="ri-row">
+                    <div class="team-color-indicator" style="background: @(driver.Driver?.Team?.Color ?? "white"); height: 2rem; filter: none;"></div>
+                    <div class="team-name" style="filter: none;">@(driver.Driver?.Team?.Name?.ToUpper() ?? "RESERVE DRIVER")</div>
+                </div>
+                <div>@driver.Driver?.Points</div>
+            }
+        </div>
+    </PagedList>
 </div>

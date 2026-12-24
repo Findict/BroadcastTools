@@ -5,31 +5,22 @@
         <div class="logo-ssr" style="width: 6rem; height:6rem; grid-row: 1 / span 2"></div>
     </div>
 
-    @{
-        var standingsIndex = ViewModel?.StandingsElement.ActivePageIndex;
-        if (standingsIndex >= 0)
-        {
-            var resultsDrivers = ViewModel.Drivers?.Where(d => d.Driver?.RacesDone > 0 || d.Driver?.Team != null)
-                .OrderBy(dr => dr.Driver?.Position)
-                .Skip(standingsIndex.Value * ViewModel.StandingsElement.MaxPageSize)
-                .Take(ViewModel.StandingsElement.MaxPageSize);
+    <PagedList Element="@ViewModel?.StandingsElement" LineHeight="2.5">
+        <div class="standings-table">
+            @foreach (var driver in ViewModel?.StandingsDrivers ?? [])
+            {
+                <div class="skew-bg dark-gradient-bg driver-name-item">
+                    <div class="driver-position">@driver.Driver?.Position</div>
+                    <div class="driver-name">@driver.Driver?.Name?.ToUpper()</div>
+                    <div class="fi fi-@driver.Driver?.FlagCode flag-medium"></div>
+                </div>
 
-            <div class="standings-table @(ViewModel?.StandingsElement.ActivePageIndex == standingsIndex ? string.Empty : "d-none")">
-                @foreach (var driver in resultsDrivers)
-                {
-                    <div class="skew-bg dark-gradient-bg driver-name-item">
-                        <div class="driver-position">@driver.Driver?.Position</div>
-                        <div class="driver-name">@driver.Driver?.Name?.ToUpper()</div>
-                        <div class="fi fi-@driver.Driver?.FlagCode flag-medium"></div>
-                    </div>
-
-                    <div class="skew-bg blue-tint-gradient-bg team-name-item">
-                        <div class="team-color-indicator" style="background: @(driver?.Driver?.Team?.Color ?? "black");"></div>
-                        <div>@(driver?.Driver?.Team?.Name?.ToUpper() ?? "RESERVE DRIVER")</div>
-                    </div>
-                    <div class="skew-bg dark-gradient-bg race-points">@driver?.Driver?.Points</div>
-                }
-            </div>
-        }
-    }
+                <div class="skew-bg blue-tint-gradient-bg team-name-item">
+                    <div class="team-color-indicator" style="background: @(driver?.Driver?.Team?.Color ?? "black");"></div>
+                    <div>@(driver?.Driver?.Team?.Name?.ToUpper() ?? "RESERVE DRIVER")</div>
+                </div>
+                <div class="skew-bg dark-gradient-bg race-points">@driver?.Driver?.Points</div>
+            }
+        </div>
+    </PagedList>
 </div>

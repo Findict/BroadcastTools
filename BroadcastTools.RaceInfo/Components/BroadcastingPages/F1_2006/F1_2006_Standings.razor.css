@@ -1,9 +1,4 @@
-﻿* {
-    --line-height: 3rem;
-    --line-gap: 0rem;
-}
-
-.results-table-header {
+﻿.results-table-header {
     display: grid;
     margin-bottom: 2rem;
     grid-column-gap: 2rem;
@@ -13,6 +8,5 @@
 .standings-table {
     display: grid;
     grid-template-columns: 3rem 28rem 3rem 1rem 3rem 20rem 3rem 1rem 5rem 1rem 3rem;
-    grid-template-rows: repeat(10, 3rem);
-    transition: translate 0.8s linear;
+    grid-auto-rows: var(--line-height);
 }

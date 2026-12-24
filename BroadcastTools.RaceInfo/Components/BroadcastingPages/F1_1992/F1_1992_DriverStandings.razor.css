@@ -1,6 +1,4 @@
 ﻿* {
-    --line-height: 3rem;
-    --line-gap: 0.5rem;
     white-space: nowrap;
 }
 
@@ -21,9 +19,9 @@
 .standings-table {
     font-size: 1.8rem;
     width: 100%;
-    grid-template-columns: var(--line-height) 1fr 3.5rem 1fr 6rem;
-    gap: var(--line-gap) 0.5rem;
-    transition: translate 0.5s linear;
+    grid-template-columns: 3rem 1fr 3.5rem 1fr 6rem;
+    grid-auto-rows: 3rem;
+    gap: 0.5rem;
     align-items: center;
 }
 
@@ -58,8 +56,8 @@
 }
 
 .driver-position-square {
-    width: var(--line-height);
-    height: var(--line-height);
+    width: 3rem;
+    height: 3rem;
     display: flex;
     background-color: var(--driver-position-bg);
     justify-content: center;

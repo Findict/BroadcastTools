@@ -14,17 +14,17 @@ namespace BroadcastTools.RaceInfo.ViewModels
         
         public BroadcastAnimationItemViewModel ChampionshipWinnerElement { get; set; } = new(BroadcastAnimationTypes.ManualToggle);
 
-        public PagedBroadcastAnimationItemViewModel StandingsElement { get; set; } = new(BroadcastAnimationTypes.ManualToggle, 12, vm => vm.Drivers?.Where(d => d.Driver.RacesDone > 0 || d.Driver.Team != null).Count() ?? 0);
+        public PagedBroadcastAnimationItemViewModel StandingsElement { get; set; } = new(BroadcastAnimationTypes.ManualToggle, 12, vm => vm.StandingsDrivers.Count);
         
-        public PagedBroadcastAnimationItemViewModel TeamsStandingsElement { get; set; } = new(BroadcastAnimationTypes.ManualToggle, 12, vm => vm.Teams?.Count ?? 0);
+        public PagedBroadcastAnimationItemViewModel TeamsStandingsElement { get; set; } = new(BroadcastAnimationTypes.ManualToggle, 12, vm => vm.StandingsTeams.Count);
         
-        public PagedBroadcastAnimationItemViewModel RaceResultsElement { get; set; } = new(BroadcastAnimationTypes.ManualToggle, 12, vm => vm.Drivers?.Where(d => d.IsDriving || d.IsDnf).Count() ?? 0);
+        public PagedBroadcastAnimationItemViewModel RaceResultsElement { get; set; } = new(BroadcastAnimationTypes.ManualToggle, 12, vm => vm.ResultDrivers.Count);
         
-        public PagedBroadcastAnimationItemViewModel StartingGridElement { get; set; } = new(BroadcastAnimationTypes.ManualToggle, 12, vm => vm.Drivers?.Where(d => d.IsDriving).Count() ?? 0);
+        public PagedBroadcastAnimationItemViewModel StartingGridElement { get; set; } = new(BroadcastAnimationTypes.ManualToggle, 12, vm => vm.GridDrivers.Count);
 
-        public PagedBroadcastAnimationItemViewModel TeamDriversElement { get; set; } = new(BroadcastAnimationTypes.ManualToggle, 6, vm => vm.Teams?.Where(t => vm.Drivers?.Any(d => (d.IsDriving || d.IsDnf) && d.LiveTeam?.Id == t.Id) ?? false).Count() ?? 0);
+        public PagedBroadcastAnimationItemViewModel TeamDriversElement { get; set; } = new(BroadcastAnimationTypes.ManualToggle, 6, vm => vm.RaceTeams.Count);
         
-        public PagedBroadcastAnimationItemViewModel DriverScoringTableElement { get; set; } = new(BroadcastAnimationTypes.ManualToggle, 12, vm => vm.Drivers?.Where(d => d.Driver.RacesDone > 0 || d.Driver.Team != null).Count() ?? 0);
+        public PagedBroadcastAnimationItemViewModel DriverScoringTableElement { get; set; } = new(BroadcastAnimationTypes.ManualToggle, 12, vm => vm.StandingsDrivers.Count);
         
         public BroadcastAnimationItemViewModel CalendarElement { get; set; } = new(BroadcastAnimationTypes.ManualToggle);
 
@@ -45,6 +45,48 @@ namespace BroadcastTools.RaceInfo.ViewModels
         public List<Race> Races { get; set; } = new();
 
         public List<DriverResults> DriverResults { get; set; } = new();
+
+        // What the graphics show, in order. Shared by all styles and used for the number of pages.
+
+        /// <summary>Drivers in the championship: everyone with a seat, and reserves who have raced.</summary>
+        public List<SingleDriverViewModel> StandingsDrivers => Drivers?
+            .Where(d => d.Driver?.RacesDone > 0 || d.Driver?.Team != null)
+            .OrderBy(d => d.Driver?.Position)
+            .ToList() ?? [];
+
+        public List<SingleDriverViewModel> GridDrivers => Drivers?.Where(d => d.IsDriving).OrderBy(d => d.Position).ToList() ?? [];
+
+        public List<SingleDriverViewModel> ResultDrivers => Drivers?.Where(d => d.IsDriving || d.IsDnf).OrderBy(d => d.Position).ToList() ?? [];
+
+        public List<SingleDriverViewModel> PressConferenceDrivers => GridDrivers.Take(5).ToList();
+
+        public List<Team> StandingsTeams => Teams.OrderBy(t => t.Position).ToList();
+
+        /// <summary>Teams taking part in this race. A team with more than two drivers is listed again for the others.</summary>
+        public List<RaceTeamViewModel> RaceTeams => StandingsTeams
+            .SelectMany(t => ResultDrivers.Where(d => d.LiveTeam?.Id == t.Id).Chunk(2).Select(drivers => new RaceTeamViewModel(t, drivers)))
+            .ToList();
+
+        public SingleDriverViewModel? RaceWinner => GridDrivers.FirstOrDefault(d => d.Position == 1);
+
+        public SingleDriverViewModel? Champion => Drivers?.FirstOrDefault(d => d.Driver?.Position == 1);
+
+        public SingleDriverViewModel? FastestLapDriver => Drivers?.FirstOrDefault(HasFastestLap);
+
+        public bool HasFastestLap(SingleDriverViewModel driver) => FastestLapDriverId != null && driver.Driver?.DriverId == FastestLapDriverId;
+
+        /// <summary>Points for the current race, before its results are submitted.</summary>
+        public int GetRacePoints(SingleDriverViewModel driver)
+        {
+            var positionPoints = Race?.ScoringTable?.Table?.FirstOrDefault(s => s.Position == driver.Position)?.Points ?? 0;
+            var fastestLapPoints = HasFastestLap(driver) ? Race?.ScoringTable?.FastestLapPoints ?? 0 : 0;
+
+            return positionPoints + fastestLapPoints;
+        }
+
+        public DriverResult? GetSeasonResult(SingleDriverViewModel driver, Race race) => DriverResults
+            .FirstOrDefault(r => r.DriverId == driver.Driver?.DriverId)?.Results
+            .FirstOrDefault(r => r.RaceId == race.Id);
 
         private IEnumerable<IAnimationItemViewModel> Elements =>
         [

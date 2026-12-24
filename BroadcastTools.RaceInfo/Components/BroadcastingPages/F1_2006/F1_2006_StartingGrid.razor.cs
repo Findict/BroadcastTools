@@ -7,5 +7,7 @@ namespace BroadcastTools.RaceInfo.Components.BroadcastingPages.F1_2006
     {
         [Parameter]
         public BroadcastPageViewModel? ViewModel { get; set; }
+
+        private int PageSize => ViewModel?.StartingGridElement.MaxPageSize ?? 1;
     }
 }

@@ -1,40 +1,30 @@
-﻿<div class="press-conference-container">
-    <div class="press-conference-header">
-        <div class="skew-bg light-gradient-bg heading-element" style="grid-row: 1; grid-column: 1; left: 0.875rem;">SEMI SLICK RACING - PRESS CONFERENCE</div>
-        <div class="skew-bg dark-gradient-bg heading-element" style="grid-row: 2; grid-column: 1; right: 0.875rem">@Race?.Title</div>
-        <div class="logo-ssr" style="width: 6rem; height:6rem; grid-row: 1 / span 2"></div>
-    </div>
+﻿@using BroadcastTools.RaceInfo.Components.BroadcastingPages.F1_2006.Components
 
-    <div class="press-conference-drivers">
-        @if (Drivers != null)
-        {
-            @foreach (var driver in Drivers)
+<div class="press-conference-header">
+    <F1_2006_Box Class="part-bg-white part-text" GridRow="1" GridCol="1">@ViewModel?.SeriesName @ViewModel?.Race?.Title</F1_2006_Box>
+    <F1_2006_Box Class="part-bg-gray part-text" GridRow="2" GridCol="1">Press Conference</F1_2006_Box>
+    <div class="logo-ssr" style="width: 6rem; height:6rem; grid-row: 1 / span 2"></div>
+</div>
+
+<div class="press-conference-drivers">
+    @foreach (var driver in ViewModel?.PressConferenceDrivers ?? [])
+    {
+        <div class="press-conference-driver">
+            <F1_2006_Box Class="part-bg-white part-text" Style="font-size: 1.8rem;" GridRow="1" GridCol="1">@driver.Driver?.Name</F1_2006_Box>
+            <F1_2006_FlagBox Flag="@driver.Driver?.FlagCode" GridRow="1" GridCol="2"/>
+            <F1_2006_Box Class="part-bg-gray part-text" Style="font-size: 1.8rem;" GridRow="2" GridCol="1">@(driver.LiveTeam?.Name ?? "Reserve driver")</F1_2006_Box>
+            @if (driver.LiveTeam != null)
             {
-                var showPosition = driver?.Driver?.RacesDone > 0;
-                
-                <div class="single-driver-info-container">
-                    <div class="skew-bg dark-gradient-bg driver-name" style="@(showPosition ? string.Empty : "grid-column: 1 / 2 span")">
-                        <div>@driver?.Driver?.Name?.ToUpper()</div>
-                        <div class="fi fi-@driver?.Driver?.FlagCode flag-medium"></div>
-                    </div>
-
-                    <div class="skew-bg blue-tint-gradient-bg team-name" style="@(showPosition ? string.Empty : "grid-column: 1 / 2 span")">
-                        <div class="team-color-indicator" style="background: @(driver?.LiveTeam?.Color ?? "black");"></div>
-                        <div>@(driver?.LiveTeam?.Name ?? "Reserve Driver")</div>
-                        @if (driver?.IsReserveDriver ?? false)
-                        {
-                            <div class="reserve-driver-marker">R</div>
-                        }
-                    </div>
-
-                    @if (showPosition)
-                    {
-                        <div class="skew-bg medium-gradient-bg driver-position">
-                            @driver?.Driver?.Position
-                        </div>
-                    }
-                </div>
+                <F1_2006_TeamLogoBox Team="@driver.LiveTeam" GridRow="2" GridCol="2"/>
             }
-        }
-    </div>
+            else
+            {
+                <F1_2006_Box Class="part-bg-black part-centered part-italic" GridRow="2" GridCol="2">R</F1_2006_Box>
+            }
+            @if (driver.Driver?.RacesDone > 0)
+            {
+                <F1_2006_Box Class="@($"{(driver.Driver.Position == 1 ? "part-bg-red" : "part-bg-gray")} part-centered")" Style="grid-row: 1 / span 2; font-size: 3rem; line-height: 6rem;" GridCol="3">@driver.Driver.Position</F1_2006_Box>
+            }
+        </div>
+    }
 </div>

@@ -14,8 +14,18 @@
 .scoring-table {
     font-size: 1.8rem;
     width: 100%;
-    grid-template-columns: 3rem 1fr 4rem 5rem 5rem 5rem 5rem 5rem 5rem 5rem 5rem 5rem;
+    grid-auto-rows: 3rem;
     gap: 0.25rem;
+    white-space: nowrap;
+}
+
+.scoring-table-header {
+    margin-bottom: 0.25rem;
+}
+
+.race-result {
+    text-align: center;
+    padding: 0;
 }
 
 .fastest-lap {
@@ -99,6 +109,7 @@
 .flag-large {
     height: 3rem;
     width: 4rem;
+    max-width: 100%;
     border-radius: 8px;
     filter: drop-shadow(0 0 1.5px black);
 }

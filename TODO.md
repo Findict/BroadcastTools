@@ -2,18 +2,6 @@
 
 In the order we plan to do them.
 
-## Unfinished graphics
-- [ ] 2006 scoring table, press conference and race teams (still copies of the 2012 versions)
-- [ ] 1992 press conference
-- [ ] Remove the unused `F1_2006_GridDriverInfo`
-
-## Shared logic between styles
-- [ ] Move sorting, paging and points calculation out of the individual graphics
-- [ ] Scroll between pages everywhere, instead of swapping the page's contents. Still to convert:
-  - 1992: scoring table, race teams, team standings
-  - 2006: scoring table, race teams
-  - 2012: scoring table, race results, driver standings, starting grid, race teams, team standings
-
 ## Managing data in the app
 - [ ] Back up the database automatically before migrating it (do this before the team icons)
 - [ ] Create and edit scoring tables, including the fastest lap bonus. Changing a table that is in use changes past standings: warn, or edit a copy

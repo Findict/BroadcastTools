@@ -55,7 +55,7 @@
 
         <div ChampionshipWinner class="ri-bottom-bar @ViewModel?.ChampionshipWinnerElement.CssClass">
             <F1_1992_ChampionshipWinner
-                WinningDriver="@ViewModel?.Drivers?.FirstOrDefault(d => d.Driver?.Position == 1)"
+                WinningDriver="@ViewModel?.Champion"
                 SeriesName="@ViewModel?.SeriesName" />
         </div>
 
@@ -68,7 +68,7 @@
                     WINNER
                 </div>
                 @{
-                    var winningDriver = ViewModel?.Drivers?.FirstOrDefault(d => d.Position == 1 && d.IsDriving);
+                    var winningDriver = ViewModel?.RaceWinner;
 
                     if (winningDriver != null)
                     {
@@ -99,45 +99,32 @@
                 <div style="grid-row: 1; grid-column: 2;">@(ViewModel?.Race?.Title.ToUpper())</div>
                 <div style="grid-row: 2; grid-column: 2;">ROUND @(ViewModel?.Race?.RoundNumber), @(ViewModel?.Race?.Laps) LAPS</div>
             </div>
-            @{
-                var driver_teamsIndex = ViewModel?.TeamDriversElement.ActivePageIndex;
-                var driver_teams = ViewModel?.Teams?.Where(t => ViewModel.Drivers?.Any(d => (d.IsDriving || d.IsDnf) && d.LiveTeam?.Id == t.Id) ?? false)
-                    .OrderBy(t => t.Position)
-                    .Skip(driver_teamsIndex.Value * ViewModel.TeamDriversElement.MaxPageSize)
-                    .Take(ViewModel.TeamDriversElement.MaxPageSize);
-                <div>
-                    @if (driver_teams != null)
+            <PagedList Element="@ViewModel?.TeamDriversElement" LineHeight="5.5" LineGap="2">
+                <div class="team-overviews">
+                    @foreach (var (team, drivers) in ViewModel?.RaceTeams ?? [])
                     {
-                        foreach (var driverTeam in driver_teams)
-                        {
-                            var teamDrivers = ViewModel?.Drivers?.Where(d => d.LiveTeam?.Id == driverTeam.Id && (d.IsDriving || d.IsDnf)).Take(2).ToList();
-
-                            if (teamDrivers?.Count > 0)
+                        <div class="team-overview">
+                            <div class="team-color-indicator" style="background: @(team.Color ?? "white"); grid-row: 1 / span 2;"></div>
+                            <div class="ri-row" style="grid-row: 1; grid-column: 2 / span 2;">
+                                <div style="color: var(--team-name-fg);">@team.Name?.ToUpper()</div>
+                                <div class="fi fi-@team.FlagCode flag-medium"></div>
+                            </div>
+                            @foreach (var driver in drivers)
                             {
-                                <div class="team-overview">
-                                    <div class="team-color-indicator" style="background: @(driverTeam.Color ?? "white"); grid-row: 1 / span 2;"></div>
-                                    <div class="ri-row" style="grid-row: 1; grid-column: 2 / span 2;">
-                                        <div style="color: var(--team-name-fg);">@driverTeam.Name?.ToUpper()</div>
-                                        <div class="fi fi-@driverTeam.FlagCode flag-medium"></div>
-                                    </div>
-                                    @foreach (var teamDriver in teamDrivers)
+                                <div class="ri-row" style="grid-row: 2;">
+                                    <div>@driver.Driver?.Name?.ToUpper()</div>
+                                    @if (driver.IsReserveDriver)
                                     {
-                                        <div class="ri-row" style="grid-row: 2;">
-                                            <div>@teamDriver.Driver?.Name?.ToUpper()</div>
-                                            @if (teamDriver?.IsReserveDriver ?? false)
-                                            {
-                                                <div class="reserve-driver-marker"><span>R</span></div>
-                                            }
-                                            <div class="driver-number-circle"><span class="driver-number">@teamDriver.Driver?.DriverNumber</span></div>
-                                            <div class="fi fi-@teamDriver.Driver?.FlagCode flag-medium"></div>
-                                        </div>
+                                        <div class="reserve-driver-marker"><span>R</span></div>
                                     }
+                                    <div class="driver-number-circle"><span class="driver-number">@driver.Driver?.DriverNumber</span></div>
+                                    <div class="fi fi-@driver.Driver?.FlagCode flag-medium"></div>
                                 </div>
                             }
-                        }
+                        </div>
                     }
                 </div>
-            }
+            </PagedList>
         </div>
 
         <div class="ri-central-rectangle @ViewModel?.StartingGridElement?.CssClass" style="top: 10vh;">
@@ -147,57 +134,41 @@
                 <div style="grid-row: 2; grid-column: 2;">ROUND @(ViewModel?.Race?.RoundNumber), @(ViewModel?.Race?.Laps) LAPS</div>
             </div>
             @{
-                var gridIndex = ViewModel?.StartingGridElement?.ActivePageIndex;
-                var maxPageSize = ViewModel?.StartingGridElement?.MaxPageSize;
-                var gridDrivers = ViewModel?.Drivers?
-                    .Where(dr => dr.IsDriving)
-                    .OrderBy(dr => dr.Position)
-                    .Select((x, i) => new { Value = x, Index = i }).ToList();
-                var translationDistance = 7 * 6.5;
-                <div class="starting-grid-layout" style="max-height: @(3.5 * maxPageSize + 2.5)rem">
-                    @if (gridDrivers != null)
+                var gridPageSize = ViewModel?.StartingGridElement.MaxPageSize ?? 1;
+            }
+            <PagedList Element="@ViewModel?.StartingGridElement" LineHeight="2.5" LineGap="1" LinesPerPage="@(gridPageSize + 1)">
+                <div class="starting-grid-layout">
+                    @foreach (var (i, driver) in (ViewModel?.GridDrivers ?? []).Index())
                     {
-                        foreach (var gridDriver in gridDrivers)
-                        {
-                            var item = gridDriver.Value;
-                            var i = gridDriver.Index;
-
-                            <div class="starting-grid-driver" style="grid-row: @(i + 1 + (i / maxPageSize)) / span 2; grid-column: @(i % 2 + 1); translate: 0 -@(translationDistance * gridIndex)rem">
-                                <div class="driver-position-square" style="grid-row: 1 / span 2; grid-column: 1;">
-                                    <div class="driver-position">@item.Position</div>
-                                </div>
-                                <div class="ri-row" style="grid-row: 1; grid-column: 2;">
-                                    <div>@item.Driver?.Name?.ToUpper()</div>
-                                    <div class="driver-number-circle"><span class="driver-number">@item.Driver?.DriverNumber</span></div>
-                                    <div class="fi fi-@item.Driver?.FlagCode flag-medium"></div>
-                                </div>
-                                <div class="ri-row" style="grid-row: 2; grid-column: 2;">
-                                    <div class="team-color-indicator" style="background: @(item.LiveTeam?.Color ?? "white"); height: 2rem;"></div>
-                                    <div class="team-name">@(item.LiveTeam?.Name?.ToUpper() ?? "RESERVE DRIVER")</div>
-                                    @if (item?.IsReserveDriver ?? false)
-                                    {
-                                        <div class="reserve-driver-marker"><span>R</span></div>
-                                    }
-                                </div>
+                        <div class="starting-grid-driver" style="grid-row: @(i + 1 + i / gridPageSize) / span 2; grid-column: @(i % 2 + 1);">
+                            <div class="driver-position-square" style="grid-row: 1 / span 2; grid-column: 1;">
+                                <div class="driver-position">@driver.Position</div>
                             </div>
-                        }
+                            <div class="ri-row" style="grid-row: 1; grid-column: 2;">
+                                <div>@driver.Driver?.Name?.ToUpper()</div>
+                                <div class="driver-number-circle"><span class="driver-number">@driver.Driver?.DriverNumber</span></div>
+                                <div class="fi fi-@driver.Driver?.FlagCode flag-medium"></div>
+                            </div>
+                            <div class="ri-row" style="grid-row: 2; grid-column: 2;">
+                                <div class="team-color-indicator" style="background: @(driver.LiveTeam?.Color ?? "white"); height: 2rem;"></div>
+                                <div class="team-name">@(driver.LiveTeam?.Name?.ToUpper() ?? "RESERVE DRIVER")</div>
+                                @if (driver.IsReserveDriver)
+                                {
+                                    <div class="reserve-driver-marker"><span>R</span></div>
+                                }
+                            </div>
+                        </div>
                     }
-                </div>}
+                </div>
+            </PagedList>
         </div>
 
         <div class="ri-central-rectangle @ViewModel?.RaceResultsElement?.CssClass">
-            <F1_1992_RaceResults
-                RaceResultsElement="ViewModel?.RaceResultsElement"
-                Race="ViewModel?.Race"
-                Drivers="ViewModel?.Drivers"
-                FastestLapDriverId="ViewModel?.FastestLapDriverId" />
+            <F1_1992_RaceResults ViewModel="@ViewModel" />
         </div>
 
         <div class="ri-central-rectangle @ViewModel?.StandingsElement?.CssClass">
-            <F1_1992_DriverStandings
-                Race="ViewModel?.Race"
-                Drivers="ViewModel?.Drivers"
-                StandingsElement="ViewModel?.StandingsElement"/>
+            <F1_1992_DriverStandings ViewModel="@ViewModel" />
         </div>
 
         <div class="ri-central-rectangle @ViewModel?.TeamsStandingsElement?.CssClass" style="width: 50vw; top: 10vh; left: 25vw;">
@@ -209,44 +180,36 @@
                     <div style="grid-row: 2; grid-column: 2;">@(ViewModel?.Race?.Title.ToUpper())</div>
                 </div>
             }
-            @{
-                var teamStandingsIndex = ViewModel.TeamsStandingsElement.ActivePageIndex;
-                if (teamStandingsIndex >= 0)
-                {
-                    var teams = ViewModel.Teams.OrderBy(t => t.Position)
-                        .Skip(teamStandingsIndex * ViewModel.TeamsStandingsElement.MaxPageSize)
-                        .Take(ViewModel.TeamsStandingsElement.MaxPageSize);
+            <div class="d-grid team-standings-table team-standings-table-header">
+                <div></div>
+                <div>TEAM</div>
+                <div></div>
+                <div>POINTS</div>
+            </div>
+            <PagedList Element="@ViewModel?.TeamsStandingsElement" LineGap="0.5">
+                <div class="d-grid team-standings-table">
+                    @foreach (var team in ViewModel?.StandingsTeams ?? [])
+                    {
+                        <div class="driver-position-square dp-medium">
+                            <div class="driver-position">@team.Position</div>
+                        </div>
+                        <div class="ri-row">
+                            <div class="team-color-indicator" style="background: @(team.Color ?? "white"); height: 2rem; filter: none;"></div>
+                            <div class="team-name" style="filter: none;">@team.Name?.ToUpper()</div>
+                        </div>
+                        <div class="fi fi-@team.FlagCode flag-medium"></div>
+                        <div>@team.Points</div>
+                    }
+                </div>
+            </PagedList>
+        </div>
 
-
-                    <div class="d-grid team-standings-table @(ViewModel?.TeamsStandingsElement.ActivePageIndex == teamStandingsIndex ? string.Empty : "d-none")">
-                        <div></div>
-                        <div>TEAM</div>
-                        <div></div>
-                        <div>POINTS</div>
-
-                        @foreach (var team in teams)
-                        {
-                            <div class="driver-position-square dp-medium">
-                                <div class="driver-position">@team?.Position</div>
-                            </div>
-                            <div class="ri-row">
-                                <div class="team-color-indicator" style="background: @(team?.Color ?? "white"); height: 2rem; filter: none;"></div>
-                                <div class="team-name" style="filter: none;">@(team?.Name?.ToUpper() ?? "RESERVE DRIVER")</div>
-                            </div>
-                            <div class="fi fi-@team?.FlagCode flag-medium"></div>
-                            <div>@team?.Points</div>
-                        }
-                    </div>
-                }
-            }
+        <div PressConference class="@ViewModel?.PressConferenceElement.CssClass">
+            <F1_1992_PressConference ViewModel="@ViewModel" />
         </div>
 
         <div class="@ViewModel?.DriverScoringTableElement?.CssClass">
-            <F1_1992_DriverScoringTable
-                Races="ViewModel?.Races"
-                Drivers="ViewModel?.Drivers?.Select(d => d.Driver).ToList()"
-                DriverResults="ViewModel?.DriverResults"
-                ComponentElement="@ViewModel?.DriverScoringTableElement"/>
+            <F1_1992_DriverScoringTable ViewModel="@ViewModel" />
         </div>
 
         <div class="@ViewModel?.CalendarElement?.CssClass">
@@ -270,21 +233,21 @@
                 ActiveDriver="@ViewModel?.ActiveDriver"/>
         </div>
         
-        <div SingleDriverInfo class="ri-global-center @ViewModel?.PressConferenceElement.CssClass">
+        <div PressConference class="ri-global-center @ViewModel?.PressConferenceElement.CssClass">
             <F1_2012_PressConference
                 SeriesName="@ViewModel?.SeriesName"
                 Race="@ViewModel?.Race"
-                Drivers="@(ViewModel?.Drivers?.OrderBy(d => d.Position).Where(d => d.IsDriving).Take(5).ToList() ?? [])"/>
+                Drivers="@ViewModel?.PressConferenceDrivers"/>
         </div>
 
         <div RaceWinner class="ri-driver-pos-1 @ViewModel?.RaceWinnerElement.CssClass">
             <F1_2012_RaceWinner
-                WinningDriver="@ViewModel?.Drivers?.FirstOrDefault(d => d.Position == 1 && d.IsDriving)"/>
+                WinningDriver="@ViewModel?.RaceWinner"/>
         </div>
         
         <div ChampionshipWinner class="ri-driver-pos-1 @ViewModel?.ChampionshipWinnerElement.CssClass">
             <F1_2012_ChampionshipWinner
-                WinningDriver="@ViewModel?.Drivers?.FirstOrDefault(d => d.Driver?.Position == 1)"
+                WinningDriver="@ViewModel?.Champion"
                 SeriesName="@ViewModel?.SeriesName"/>
         </div>
 
@@ -336,18 +299,16 @@
             <F1_2006_SingleDriverInfo ActiveDriver="@ViewModel?.ActiveDriver" />
         </div>
 
-        <div SingleDriverInfo class="ri-global-center @ViewModel?.PressConferenceElement.CssClass">
-            <F1_2006_PressConference SeriesName="@ViewModel?.SeriesName"
-                                     Race="@ViewModel?.Race"
-                                     Drivers="@(ViewModel?.Drivers?.OrderBy(d => d.Position).Where(d => d.IsDriving).Take(5).ToList() ?? [])" />
+        <div PressConference class="ri-global-center @ViewModel?.PressConferenceElement.CssClass">
+            <F1_2006_PressConference ViewModel="@ViewModel" />
         </div>
 
         <div RaceWinner class="ri-driver-pos-1 @ViewModel?.RaceWinnerElement.CssClass">
-            <F1_2006_RaceWinner WinningDriver="@ViewModel?.Drivers?.FirstOrDefault(d => d.Position == 1 && d.IsDriving)" />
+            <F1_2006_RaceWinner WinningDriver="@ViewModel?.RaceWinner" />
         </div>
 
         <div ChampionshipWinner class="ri-driver-pos-1 @ViewModel?.ChampionshipWinnerElement.CssClass">
-            <F1_2006_ChampionshipWinner WinningDriver="@ViewModel?.Drivers?.FirstOrDefault(d => d.Driver?.Position == 1)"
+            <F1_2006_ChampionshipWinner WinningDriver="@ViewModel?.Champion"
                                         SeriesName="@ViewModel?.SeriesName" />
         </div>
 

@@ -1,9 +1,4 @@
-﻿* {
-    --line-height: 3rem;
-    --line-gap: 1rem;
-}
-
-.heading-element {
+﻿.heading-element {
     font-size: 1.75rem;
 }
 
@@ -17,7 +12,7 @@
 .starting-grid-layout {
     display: grid;
     grid-template-columns: auto auto;
-    grid-row-gap: 1rem;
+    grid-auto-rows: var(--line-height);
+    grid-row-gap: var(--line-gap);
     grid-column-gap: 6rem;
-    transition: translate 0.8s linear;
 }

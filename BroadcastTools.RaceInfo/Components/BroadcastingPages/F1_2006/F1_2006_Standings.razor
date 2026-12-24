@@ -8,50 +8,40 @@
         <div class="logo-ssr" style="width: 6rem; height:6rem; grid-row: 1 / span 2"></div>
     </div>
 
-    @{
-        var standingsIndex = ViewModel?.StandingsElement.ActivePageIndex;
-        if (standingsIndex >= 0)
-        {
-            var maxPageSize = ViewModel?.StandingsElement?.MaxPageSize ?? 1;
-            var resultsDrivers = ViewModel?.Drivers?.Where(d => d.Driver?.RacesDone > 0 || d.Driver?.Team != null)
-                .OrderBy(dr => dr.Driver?.Position);
-
-            <div class="overflow-hidden" style="height: calc((@maxPageSize - 1) * (var(--line-height) + var(--line-gap)) + var(--line-height))">
-                <div class="d-grid standings-table" style="translate: 0 calc(@(-standingsIndex) * (@maxPageSize * (var(--line-height) + var(--line-gap))))">
-                    @foreach (var driver in resultsDrivers)
+    <PagedList Element="@ViewModel?.StandingsElement">
+        <div class="standings-table">
+            @foreach (var driver in ViewModel?.StandingsDrivers ?? [])
+            {
+                var positionClass = driver.Driver?.Position == 1 ? 
+                        "part-bg-red" :
+                        "part-bg-gray";
+                positionClass += " part-centered";
+                <F1_2006_Box class="@positionClass" GridCol="1">@driver?.Driver?.Position</F1_2006_Box>
+                <F1_2006_Box class="part-bg-white part-text" GridCol="2">@driver?.Driver?.Name</F1_2006_Box>
+                <F1_2006_FlagBox Flag="@driver?.Driver?.FlagCode" GridCol="3"></F1_2006_FlagBox>
+                @if (driver.IsReserveDriver)
+                {
+                    <F1_2006_Box class="part-bg-black part-italic part-centered" GridCol="5">R</F1_2006_Box>
+                    <F1_2006_Box class="part-bg-gray part-text" GridCol="6" Style="grid-column-end: 8">Reserve driver</F1_2006_Box>
+                }
+                else
+                {
+                    <F1_2006_TeamLogoBox Team="@driver?.Driver?.Team" GridCol="5"></F1_2006_TeamLogoBox>
+                    <F1_2006_Box class="part-bg-gray part-text" GridCol="6">@driver?.Driver?.Team?.Name</F1_2006_Box>
+                    @if (driver?.Driver?.Team?.CarSpec != null)
                     {
-                        var positionClass = driver.Driver?.Position == 1 ? 
-                                "part-bg-red" :
-                                "part-bg-gray";
-                        positionClass += " part-centered";
-                        <F1_2006_Box class="@positionClass" GridCol="1">@driver?.Driver?.Position</F1_2006_Box>
-                        <F1_2006_Box class="part-bg-white part-text" GridCol="2">@driver?.Driver?.Name</F1_2006_Box>
-                        <F1_2006_FlagBox Flag="@driver?.Driver?.FlagCode" GridCol="3"></F1_2006_FlagBox>
-                        @if (driver.IsReserveDriver)
-                        {
-                            <F1_2006_Box class="part-bg-black part-italic part-centered" GridCol="5">R</F1_2006_Box>
-                            <F1_2006_Box class="part-bg-gray part-text" GridCol="6" Style="grid-column-end: 8">Reserve driver</F1_2006_Box>
-                        }
-                        else
-                        {
-                            <F1_2006_TeamLogoBox Team="@driver?.Driver?.Team" GridCol="5"></F1_2006_TeamLogoBox>
-                            <F1_2006_Box class="part-bg-gray part-text" GridCol="6">@driver?.Driver?.Team?.Name</F1_2006_Box>
-                            @if (driver?.Driver?.Team?.CarSpec != null)
-                            {
-                                var specStyle = $"background: {driver?.Driver?.Team?.CarSpec?.Color ?? "black"}; color: white;";
-                                <F1_2006_Box class="part-italic part-centered" style="@specStyle" GridCol="7">@(driver?.Driver?.Team?.CarSpec?.Short ?? "R")</F1_2006_Box>
-                            }
-                        }
-                    
-                        <F1_2006_Box class="part-bg-white part-centered" GridCol="9">
-                            @driver?.Driver?.Points
-                        </F1_2006_Box>
-                        <F1_2006_Box class="part-bg-gray part-centered" GridCol="11">
-                            @(driver?.Driver?.DroppedPoints)
-                        </F1_2006_Box>
+                        var specStyle = $"background: {driver?.Driver?.Team?.CarSpec?.Color ?? "black"}; color: white;";
+                        <F1_2006_Box class="part-italic part-centered" style="@specStyle" GridCol="7">@(driver?.Driver?.Team?.CarSpec?.Short ?? "R")</F1_2006_Box>
                     }
-                </div>
-            </div>
-        }
-    }
+                }
+
+                <F1_2006_Box class="part-bg-white part-centered" GridCol="9">
+                    @driver?.Driver?.Points
+                </F1_2006_Box>
+                <F1_2006_Box class="part-bg-gray part-centered" GridCol="11">
+                    @(driver?.Driver?.DroppedPoints)
+                </F1_2006_Box>
+            }
+        </div>
+    </PagedList>
 </div>

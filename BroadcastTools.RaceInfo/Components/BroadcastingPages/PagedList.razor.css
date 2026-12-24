@@ -1,0 +1,8 @@
+/* Clips only vertically: the slanted 2012 shapes stick out on the sides. */
+.paged-list {
+    overflow-y: clip;
+}
+
+.paged-list-content {
+    transition: translate var(--page-scroll-duration, 0.8s) linear;
+}

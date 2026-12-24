@@ -1,0 +1,33 @@
+<div class="press-conference-header">
+    <div class="logo-ssr"></div>
+    <div>
+        <div>PRESS CONFERENCE</div>
+        <div class="race-title">@ViewModel?.Race?.Title.ToUpper()</div>
+    </div>
+</div>
+
+<div class="press-conference-drivers">
+    @foreach (var driver in ViewModel?.PressConferenceDrivers ?? [])
+    {
+        <div class="press-conference-driver">
+            @if (driver.Driver?.RacesDone > 0)
+            {
+                <div class="championship-position">@driver.Driver.Position</div>
+            }
+            <div class="driver-details">
+                <div class="ri-row">
+                    <div class="driver-name">@driver.Driver?.Name?.ToUpper()</div>
+                    <div class="fi fi-@driver.Driver?.FlagCode flag"></div>
+                </div>
+                <div class="ri-row">
+                    <div class="team-color-indicator" style="background: @(driver.LiveTeam?.Color ?? "white");"></div>
+                    <div class="team-name">@(driver.LiveTeam?.Name?.ToUpper() ?? "RESERVE DRIVER")</div>
+                    @if (driver.IsReserveDriver)
+                    {
+                        <div class="reserve-driver-marker">R</div>
+                    }
+                </div>
+            </div>
+        </div>
+    }
+</div>

@@ -12,7 +12,7 @@
 .starting-grid-layout {
     display: grid;
     grid-template-columns: auto auto;
-    grid-template-rows: repeat(11, 2.5rem);
-    grid-row-gap: 1rem;
+    grid-auto-rows: var(--line-height);
+    grid-row-gap: var(--line-gap);
     grid-column-gap: 6rem;
 }
