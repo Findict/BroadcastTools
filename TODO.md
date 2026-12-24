@@ -2,9 +2,6 @@
 
 In the order we plan to do them.
 
-## Upkeep
-- [ ] Move to .NET 10
-
 ## Unfinished graphics
 - [ ] 2006 scoring table, press conference and race teams (still copies of the 2012 versions)
 - [ ] 1992 press conference
