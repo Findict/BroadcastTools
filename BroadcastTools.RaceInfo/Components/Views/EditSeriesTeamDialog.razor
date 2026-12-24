@@ -7,8 +7,33 @@
         <MudTextField @bind-Value="Name" Label="Title"/>
         <MudTextField MaxLength="2" @bind-Value="FlagCode" Label="Flag code" />
         <MudColorPicker @bind-Text="TeamColor" Editable="true" ShowAlpha="false" Label="Color" />
+
+        <div class="logo-field">
+            <div class="logo-preview" style="background-color: @(TeamColor ?? "black");">
+                @if (LogoUrl != null)
+                {
+                    <img src="@LogoUrl" alt="Icon of @Name" />
+                }
+            </div>
+            <label>
+                Icon
+                <InputFile OnChange="OnLogoPicked" accept="image/*" />
+            </label>
+            @if (LogoUrl != null)
+            {
+                <MudButton Size="Size.Small" OnClick="RemoveLogo">Remove icon</MudButton>
+            }
+        </div>
+        @if (_logoError != null)
+        {
+            <MudAlert Severity="Severity.Error">@_logoError</MudAlert>
+        }
     </DialogContent>
     <DialogActions>
+        @if (TeamId != null)
+        {
+            <MudButton Color="Color.Error" Class="me-auto" OnClick="Delete">Delete</MudButton>
+        }
         <MudButton OnClick="Cancel">Cancel</MudButton>
         <MudButton Color="Color.Primary" OnClick="Submit">Ok</MudButton>
     </DialogActions>

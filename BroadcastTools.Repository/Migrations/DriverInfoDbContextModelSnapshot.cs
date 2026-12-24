@@ -15,7 +15,7 @@ namespace BroadcastTools.Repository.Migrations
         protected override void BuildModel(ModelBuilder modelBuilder)
         {
 #pragma warning disable 612, 618
-            modelBuilder.HasAnnotation("ProductVersion", "9.0.1");
+            modelBuilder.HasAnnotation("ProductVersion", "10.0.16");
 
             modelBuilder.Entity("BroadcastTools.Repository.Contexts.Models.DbCarSpec", b =>
                 {
@@ -216,6 +216,9 @@ namespace BroadcastTools.Repository.Migrations
                     b.Property<string>("FlagCode")
                         .HasColumnType("TEXT");
 
+                    b.Property<string>("LogoVersion")
+                        .HasColumnType("TEXT");
+
                     b.Property<string>("Name")
                         .HasColumnType("TEXT");
 
@@ -229,6 +232,20 @@ namespace BroadcastTools.Repository.Migrations
                     b.HasIndex("SeriesId");
 
                     b.ToTable("Teams");
+                });
+
+            modelBuilder.Entity("BroadcastTools.Repository.Contexts.Models.DbTeamLogo", b =>
+                {
+                    b.Property<int>("TeamId")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<byte[]>("Image")
+                        .IsRequired()
+                        .HasColumnType("BLOB");
+
+                    b.HasKey("TeamId");
+
+                    b.ToTable("TeamLogos");
                 });
 
             modelBuilder.Entity("BroadcastTools.Repository.Contexts.Models.DbDriverResult", b =>
@@ -322,6 +339,15 @@ namespace BroadcastTools.Repository.Migrations
                     b.Navigation("CarSpec");
 
                     b.Navigation("Series");
+                });
+
+            modelBuilder.Entity("BroadcastTools.Repository.Contexts.Models.DbTeamLogo", b =>
+                {
+                    b.HasOne("BroadcastTools.Repository.Contexts.Models.DbTeam", null)
+                        .WithOne()
+                        .HasForeignKey("BroadcastTools.Repository.Contexts.Models.DbTeamLogo", "TeamId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
                 });
 
             modelBuilder.Entity("BroadcastTools.Repository.Contexts.Models.DbCarSpec", b =>

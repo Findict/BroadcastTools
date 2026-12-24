@@ -17,6 +17,9 @@ namespace BroadcastTools.Repository.Contexts.Models
 
         public string? Color { get; set; }
 
+        /// <summary>Changes with every new logo, null when there is none.</summary>
+        public string? LogoVersion { get; set; }
+
         public List<DbSeriesEntry>? Entries { get; set; }
         
         public List<DbDriverResult>? DriverResults { get; set; }

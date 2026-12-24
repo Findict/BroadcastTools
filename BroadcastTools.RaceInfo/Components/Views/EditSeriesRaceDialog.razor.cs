@@ -1,4 +1,5 @@
-﻿using BroadcastTools.RaceInfo.ViewModels;
+﻿using BroadcastTools.RaceInfo.Extensions;
+using BroadcastTools.RaceInfo.ViewModels;
 using BroadcastTools.Repository.Models.Create;
 using BroadcastTools.Repository.Models.Edit;
 using BroadcastTools.Repository.Processors.Interfaces;
@@ -17,6 +18,8 @@ namespace BroadcastTools.RaceInfo.Components.Views
         [Parameter] public int? RaceId { get; set; }
         
         [Inject] private ISeriesProcessor _seriesProcessor { get; set; }
+
+        [Inject] private IResultProcessor ResultProcessor { get; set; } = default!;
         
         [Inject] private IRaceProcessor _raceProcessor { get; set; }
         
@@ -36,7 +39,7 @@ namespace BroadcastTools.RaceInfo.Components.Views
         
         public List<SelectionDialogViewModel> ScoringTables { get; set; } = new();
 
-        public SelectionDialogViewModel SelectedScoringTable { get; set; } = new();
+        public SelectionDialogViewModel? SelectedScoringTable { get; set; }
 
         protected override async Task OnInitializedAsync()
         {
@@ -110,6 +113,19 @@ namespace BroadcastTools.RaceInfo.Components.Views
 
             var success = await _seriesProcessor.AddRace(createModel);
             
+            MudDialog?.Close();
+        }
+
+        private async Task Delete()
+        {
+            var results = await ResultProcessor.CountResults(raceId: RaceId);
+            var consequences = results == 0
+                ? "This race has no results yet. This can't be undone."
+                : $"This also deletes its {results} result(s), which changes the standings. This can't be undone.";
+
+            if (!await DialogService.Confirm($"Delete {Title}?", consequences)) return;
+
+            await _seriesProcessor.DeleteRace(RaceId!.Value);
             MudDialog?.Close();
         }
 

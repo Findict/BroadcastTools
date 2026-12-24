@@ -1,0 +1,34 @@
+<MudDialog>
+    <DialogContent>
+        @if (_usage?.RacesWithResults > 0)
+        {
+            <MudAlert Severity="Severity.Warning" Class="mb-4">
+                Used by @_usage.RacesWithResults race(s) with results in @string.Join(", ", _usage.SeriesWithResults).
+                Saving changes those standings. To leave them as they are, choose "Save as new table" and
+                select that table for the upcoming races.
+            </MudAlert>
+        }
+
+        <MudTextField @bind-Value="_name" Label="Name" Immediate="true" />
+        <MudNumericField @bind-Value="_fastestLapPoints" Min="0" Label="Points for fastest lap" />
+
+        <div class="positions">
+            @for (var i = 0; i < _points.Count; i++)
+            {
+                var index = i;
+                <MudNumericField @key="index" T="int" Value="_points[index]" ValueChanged="@(points => _points[index] = points)" Min="0" Label="@($"P{index + 1}")" />
+            }
+        </div>
+
+        <MudButton Size="Size.Small" StartIcon="@Icons.Material.Filled.Add" OnClick="@(() => _points.Add(0))">Add position</MudButton>
+        <MudButton Size="Size.Small" StartIcon="@Icons.Material.Filled.Remove" OnClick="@(() => _points.RemoveAt(_points.Count - 1))" Disabled="@(_points.Count == 0)">Remove last</MudButton>
+    </DialogContent>
+    <DialogActions>
+        <MudButton OnClick="Cancel">Cancel</MudButton>
+        @if (ScoringTableId != null)
+        {
+            <MudButton OnClick="SaveAsNew" Disabled="@(!IsValid)">Save as new table</MudButton>
+        }
+        <MudButton Color="Color.Primary" OnClick="Save" Disabled="@(!IsValid)">Save</MudButton>
+    </DialogActions>
+</MudDialog>

@@ -16,7 +16,7 @@ namespace BroadcastTools.RaceInfo
         private static readonly string _dbPath = "BroadcastingTools\\RaceInfo\\Broadcasting.db";
         private static readonly string _dbPathBase = Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData); // Environment.GetEnvironmentVariable("OneDrive"); 
 
-        public static void Main(string[] args)
+        public static async Task Main(string[] args)
         {
             // Setup db location
             string dbLocation = Path.Combine(_dbPathBase, _dbPath);
@@ -74,7 +74,12 @@ namespace BroadcastTools.RaceInfo
             using (var scope = app.Services.CreateScope())
             {
                 using var db = scope.ServiceProvider.GetRequiredService<DriverInfoDbContext>();
-                db.Database.Migrate();
+                var appliedMigrations = DatabaseMigrator.BackUpAndMigrate(db);
+
+                if (TeamLogos.NeedImport(appliedMigrations))
+                {
+                    await TeamLogos.ImportFiles(scope.ServiceProvider.GetRequiredService<ITeamProcessor>(), app.Environment.WebRootFileProvider);
+                }
             }
 
             app.UseHttpsRedirection();
@@ -83,11 +88,12 @@ namespace BroadcastTools.RaceInfo
             app.UseAntiforgery();
 
             app.MapHub<RaceInfoHub>("/raceinfo");
+            app.MapTeamLogos();
 
             app.MapRazorComponents<App>()
                 .AddInteractiveServerRenderMode();
 
-            app.Run();
+            await app.RunAsync();
         }
     }
 }

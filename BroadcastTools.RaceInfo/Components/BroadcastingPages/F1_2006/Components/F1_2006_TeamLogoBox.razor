@@ -1,6 +1,7 @@
 ﻿@{
     var teamColorStyle = $"background: {Team?.Color};";
-    var teamLogoStyle = $"background-image: url(\"../assets/teams/t-{Team?.Id}.png\");";
+    var teamLogoUrl = TeamLogos.GetUrl(Team);
+    var teamLogoStyle = teamLogoUrl == null ? "" : $"background-image: url(\"{teamLogoUrl}\");";
 
     <F1_2006_Box
         GridRow="@GridRow"

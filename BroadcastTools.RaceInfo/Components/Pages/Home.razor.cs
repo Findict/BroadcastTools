@@ -204,7 +204,11 @@ namespace BroadcastTools.RaceInfo.Components.Pages
 
             var updateSuccess = await _resultProcessor.ApplyResults(raceResult);
             
-            if (!updateSuccess) return;
+            if (!updateSuccess)
+            {
+                await DialogService.ShowMessageBox("Results not saved", "Make sure at least one driver is placed, and that this race has not been deleted.");
+                return;
+            }
             
             await OnSerieSelected(_selectedSerie.Id);
 

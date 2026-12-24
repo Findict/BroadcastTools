@@ -1,25 +1,17 @@
 ﻿@page "/ScoringTables"
 @using BroadcastTools.RaceInfo.ViewModels
+@inject ScoringTablesPageViewModel ViewModel
 
-@code {
-    private Task EditScoringTable(object id)
-    {
-        throw new NotImplementedException();
-    }
-}
-@inject ScoringTablesPageViewModel ViewModel;
-@inject NavigationManager Navigation;
 <div class="col-8">
     <div class="row">
-        <h3 class="col">Drivers</h3>
-
-        <MudIconButton class="col align-self-end" Size="Size.Medium" Style="color: white; width: 48px; height: 48px;" Icon="@Icons.Material.Filled.Add" @onclick="() => ViewModel.AddScoringTable()"/>
+        <h3 class="col">Scoring tables</h3>
+        <MudIconButton class="col align-self-end" Size="Size.Medium" Style="color: white; width: 48px; height: 48px;" Icon="@Icons.Material.Filled.Add" title="New scoring table" OnClick="() => ViewModel.EditScoringTable(null)"/>
     </div>
-    
+
     <div class="drivers-container">
-        @foreach (var scoringTable in ViewModel.ScoringTableItems)
+        @foreach (var scoringTable in ViewModel.ScoringTables)
         {
-            <div class="driver-item" @onclick="() => scoringTable.EditScoringTable()">
+            <div class="driver-item" @onclick="() => ViewModel.EditScoringTable(scoringTable.Id)">
                 <div>@scoringTable.Name</div>
             </div>
         }

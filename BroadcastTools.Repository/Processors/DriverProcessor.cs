@@ -20,7 +20,7 @@ namespace BroadcastTools.Repository.Processors
 
         public async Task<Driver?> GetDriver(int id)
         {
-            var dbResult = await _dbContext.Drivers.FirstOrDefaultAsync(x => x.Id == id);
+            var dbResult = await _dbContext.Drivers.AsNoTracking().FirstOrDefaultAsync(x => x.Id == id);
 
             if (dbResult == null) return null;
 
@@ -29,7 +29,7 @@ namespace BroadcastTools.Repository.Processors
 
         public async Task<List<Driver>> GetDrivers()
         {
-            var dbResult = await _dbContext.Drivers.ToListAsync();
+            var dbResult = await _dbContext.Drivers.AsNoTracking().ToListAsync();
             
             return dbResult.Select(d => new Driver()
             {
@@ -65,6 +65,17 @@ namespace BroadcastTools.Repository.Processors
             var changes = await _dbContext.SaveChangesAsync();
 
             return changes > 0;
+        }
+
+        public async Task DeleteDriver(int id)
+        {
+            await using var transaction = await _dbContext.Database.BeginTransactionAsync();
+
+            await _dbContext.DriverResults.Where(r => r.DriverId == id).ExecuteDeleteAsync();
+            await _dbContext.SeriesEntry.Where(e => e.DriverId == id).ExecuteDeleteAsync();
+            await _dbContext.Drivers.Where(d => d.Id == id).ExecuteDeleteAsync();
+
+            await transaction.CommitAsync();
         }
 
         private static Driver DriverFromDbObject(DbDriver dbResult) => new Driver

@@ -1,4 +1,5 @@
-﻿using BroadcastTools.RaceInfo.ViewModels;
+﻿using BroadcastTools.RaceInfo.Extensions;
+using BroadcastTools.RaceInfo.ViewModels;
 using BroadcastTools.Repository.Models.Create;
 using BroadcastTools.Repository.Models.Edit;
 using BroadcastTools.Repository.Processors.Interfaces;
@@ -21,6 +22,8 @@ namespace BroadcastTools.RaceInfo.Components.Views
         [Inject] private ITeamProcessor _teamProcessor { get; set; }
         
         [Inject] private ISeriesProcessor _seriesProcessor { get; set; }
+
+        [Inject] private IResultProcessor ResultProcessor { get; set; } = default!;
         
         public List<SelectionDialogViewModel> Drivers { get; set; } = [];
         public List<SelectionDialogViewModel> Teams { get; set; } = [];
@@ -84,6 +87,19 @@ namespace BroadcastTools.RaceInfo.Components.Views
                 TeamId = SelectedTeam?.Key
             };
             await _seriesProcessor.EditSeriesDriver(editModel);
+            MudDialog?.Close();
+        }
+
+        private async Task Remove()
+        {
+            var results = await ResultProcessor.CountResults(driverId: DriverId, seriesId: SeriesId);
+            var consequences = results == 0
+                ? "The driver itself is not deleted, and can be added again."
+                : $"Their {results} race result(s) in this series no longer count for the driver and team standings. Adding the driver again brings them back.";
+
+            if (!await DialogService.Confirm($"Remove {SelectedDriver?.DisplayValue} from this series?", consequences, "Remove")) return;
+
+            await _seriesProcessor.RemoveDriverFromSeries(SeriesId, DriverId!.Value);
             MudDialog?.Close();
         }
 

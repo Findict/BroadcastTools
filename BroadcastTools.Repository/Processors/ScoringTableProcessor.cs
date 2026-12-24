@@ -1,4 +1,5 @@
 ﻿using BroadcastTools.Repository.Contexts;
+using BroadcastTools.Repository.Contexts.Models;
 using BroadcastTools.Repository.Models.Create;
 using BroadcastTools.Repository.Models.Edit;
 using BroadcastTools.Repository.Models.Output;
@@ -27,7 +28,7 @@ public class ScoringTableProcessor : IScoringTableProcessor
 
     public async Task<ScoringTableResult> GetScoringTable(int scoringTableId)
     {
-        var dbResult = await _dbContext.ScoringTables.Include(s => s.Scorings).FirstOrDefaultAsync(t => t.Id == scoringTableId);
+        var dbResult = await _dbContext.ScoringTables.AsNoTracking().Include(s => s.Scorings).FirstOrDefaultAsync(t => t.Id == scoringTableId);
 
         if (dbResult == null) return null;
         
@@ -41,11 +42,54 @@ public class ScoringTableProcessor : IScoringTableProcessor
 
     public async Task<bool> CreateScoringTable(CreateScoringTableModel createModel)
     {
-        throw new NotImplementedException();
+        _dbContext.ScoringTables.Add(new DbScoringTable
+        {
+            Name = createModel.Name,
+            FastestLapPoints = createModel.FastestLapPoints,
+            Scorings = createModel.Points.Select((points, i) => new DbScoring { Position = i + 1, Points = points }).ToList(),
+        });
+
+        return await _dbContext.SaveChangesAsync() > 0;
     }
 
     public async Task<bool> UpdateScoringTable(EditScoringTableModel editModel)
     {
-        throw new NotImplementedException();
+        var table = await _dbContext.ScoringTables.Include(t => t.Scorings).FirstOrDefaultAsync(t => t.Id == editModel.Id);
+
+        if (table?.Scorings == null) return false;
+
+        table.Name = editModel.Name;
+        table.FastestLapPoints = editModel.FastestLapPoints;
+
+        table.Scorings.RemoveAll(s => s.Position > editModel.Points.Count);
+
+        foreach (var (i, points) in editModel.Points.Index())
+        {
+            var scoring = table.Scorings.FirstOrDefault(s => s.Position == i + 1);
+
+            if (scoring != null)
+            {
+                scoring.Points = points;
+            }
+            else
+            {
+                table.Scorings.Add(new DbScoring { Position = i + 1, Points = points });
+            }
+        }
+
+        await _dbContext.SaveChangesAsync();
+
+        return true;
+    }
+
+    public async Task<ScoringTableUsage> GetUsage(int scoringTableId)
+    {
+        var races = await _dbContext.Races
+            .Where(r => r.ScoringTableId == scoringTableId)
+            .Select(r => new { HasResults = r.Results!.Any(), Series = r.Series!.Title })
+            .ToListAsync();
+        var racesWithResults = races.Where(r => r.HasResults).ToList();
+
+        return new ScoringTableUsage(races.Count, racesWithResults.Count, racesWithResults.Select(r => r.Series ?? "").Distinct().ToList());
     }
 }

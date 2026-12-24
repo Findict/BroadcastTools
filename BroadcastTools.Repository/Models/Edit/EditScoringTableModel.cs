@@ -1,6 +1,8 @@
-﻿namespace BroadcastTools.Repository.Models.Edit;
+﻿using BroadcastTools.Repository.Models.Create;
 
-public class EditScoringTableModel
+namespace BroadcastTools.Repository.Models.Edit;
+
+public class EditScoringTableModel : CreateScoringTableModel
 {
-    
+    public int Id { get; set; }
 }

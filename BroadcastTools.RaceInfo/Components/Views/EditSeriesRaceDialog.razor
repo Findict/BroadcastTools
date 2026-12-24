@@ -21,6 +21,10 @@
 
     </DialogContent>
     <DialogActions>
+        @if (RaceId != null)
+        {
+            <MudButton Color="Color.Error" Class="me-auto" OnClick="Delete">Delete</MudButton>
+        }
         <MudButton OnClick="Cancel">Cancel</MudButton>
         <MudButton Color="Color.Primary" OnClick="Submit">Ok</MudButton>
     </DialogActions>

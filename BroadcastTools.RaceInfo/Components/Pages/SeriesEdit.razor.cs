@@ -66,7 +66,7 @@ public partial class SeriesEdit : ComponentBase
     {
         if (Id == null) return;
         
-        var dialogReference = await _dialogService.ShowAsync<EditSeriesRaceDialog>("Add race", new DialogParameters<EditSeriesRaceDialog>
+        var dialogReference = await _dialogService.ShowAsync<EditSeriesRaceDialog>(raceId == null ? "Add race" : "Edit race", new DialogParameters<EditSeriesRaceDialog>
         {
             { x => x.SeriesId, Id.Value },
             { x => x.RaceId, raceId },
@@ -81,7 +81,7 @@ public partial class SeriesEdit : ComponentBase
     {
         if (Id == null) return;
         
-        var dialogReference = await _dialogService.ShowAsync<EditSeriesDriverDialog>("Add driver", new DialogParameters<EditSeriesDriverDialog>
+        var dialogReference = await _dialogService.ShowAsync<EditSeriesDriverDialog>(driverId == null ? "Add driver" : "Edit driver", new DialogParameters<EditSeriesDriverDialog>
         {
             { x => x.SeriesId, Id.Value },
             { x => x.DriverId, driverId },
@@ -97,7 +97,7 @@ public partial class SeriesEdit : ComponentBase
     {
         if (Id == null) return;
         
-        var dialogReference = await _dialogService.ShowAsync<EditSeriesTeamDialog>("Add team", new DialogParameters<EditSeriesTeamDialog>
+        var dialogReference = await _dialogService.ShowAsync<EditSeriesTeamDialog>(teamId == null ? "Add team" : "Edit team", new DialogParameters<EditSeriesTeamDialog>
         {
             { x => x.SeriesId, Id.Value },
             { x => x.TeamId, teamId },

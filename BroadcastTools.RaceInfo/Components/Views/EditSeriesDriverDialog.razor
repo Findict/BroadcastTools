@@ -23,6 +23,10 @@
         </MudSelect>
     </DialogContent>
     <DialogActions>
+        @if (DriverId != null)
+        {
+            <MudButton Color="Color.Error" Class="me-auto" OnClick="Remove">Remove from series</MudButton>
+        }
         <MudButton OnClick="Cancel">Cancel</MudButton>
         <MudButton Color="Color.Primary" OnClick="Submit">Ok</MudButton>
     </DialogActions>

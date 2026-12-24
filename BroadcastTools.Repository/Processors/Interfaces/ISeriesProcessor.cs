@@ -18,10 +18,19 @@ public interface ISeriesProcessor
     
     Task<bool> EditRace(EditSeriesRaceModel seriesRaceForm);
     
-    Task<bool> AddTeam(CreateSeriesTeamModel seriesTeamForm);
+    /// <returns>The id of the new team.</returns>
+    Task<int> AddTeam(CreateSeriesTeamModel seriesTeamForm);
     
     Task<bool> EditTeam(EditSeriesTeamModel seriesTeamForm);
     
+    /// <summary>Deletes a race and its results.</summary>
+    Task DeleteRace(int raceId);
+
+    /// <summary>
+    /// Takes a driver out of a series. Results are kept but no longer count, until the driver is added again.
+    /// </summary>
+    Task RemoveDriverFromSeries(int seriesId, int driverId);
+
     Task<bool> AddDriverToSeries(CreateSeriesDriverModel seriesDriverForm);
     
     Task<bool> EditSeriesDriver(EditSeriesDriverModel seriesDriverForm);

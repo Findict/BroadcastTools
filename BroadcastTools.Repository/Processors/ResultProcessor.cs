@@ -23,16 +23,23 @@ namespace BroadcastTools.Repository.Processors
             // An empty submission is far more likely a mistake than a request to wipe the race.
             if (results.DriverResults == null || results.DriverResults.Count == 0) return false;
 
+            // The control page can be open for hours, so what it submits may have been deleted in the meantime.
+            if (!await _dbContext.Races.AnyAsync(r => r.Id == results.RaceId)) return false;
+
+            var existingDriverIds = await _dbContext.Drivers.Select(d => d.Id).ToHashSetAsync();
+            var existingTeamIds = await _dbContext.Teams.Select(t => (int?)t.Id).ToHashSetAsync();
+
             await RemoveOmittedResults(results.RaceId, results.DriverResults.Select(r => r.DriverId).ToList());
 
-            foreach (var result in results.DriverResults)
+            foreach (var result in results.DriverResults.Where(r => existingDriverIds.Contains(r.DriverId)))
             {
+                var teamId = existingTeamIds.Contains(result.TeamId) ? result.TeamId : null;
                 var existing = _dbContext.DriverResults.AsTracking()
                     .FirstOrDefault(r => r.DriverId == result.DriverId && r.RaceId == results.RaceId);
 
                 if (existing != null)
                 {
-                    existing.TeamId = result.TeamId;
+                    existing.TeamId = teamId;
                     existing.Position = result.Position;
                     existing.HadFastestLap = results.FastestLapDriverId == result.DriverId;
                     existing.Status = result.Status;
@@ -43,7 +50,7 @@ namespace BroadcastTools.Repository.Processors
                     {
                         RaceId = results.RaceId,
                         DriverId = result.DriverId,
-                        TeamId = result.TeamId,
+                        TeamId = teamId,
                         Position = result.Position,
                         HadFastestLap = results.FastestLapDriverId == result.DriverId,
                         Status = result.Status
@@ -53,8 +60,17 @@ namespace BroadcastTools.Repository.Processors
                 }
             }
 
-            return await _dbContext.SaveChangesAsync() > 0;
+            await _dbContext.SaveChangesAsync();
+
+            return true;
         }
+
+        public Task<int> CountResults(int? driverId = null, int? raceId = null, int? teamId = null, int? seriesId = null) =>
+            _dbContext.DriverResults.CountAsync(r =>
+                (driverId == null || r.DriverId == driverId)
+                && (raceId == null || r.RaceId == raceId)
+                && (teamId == null || r.TeamId == teamId)
+                && (seriesId == null || r.Race.SeriesId == seriesId));
 
         /// <summary>
         /// Removes stored results of drivers that are no longer part of the submission. Limited to drivers entered

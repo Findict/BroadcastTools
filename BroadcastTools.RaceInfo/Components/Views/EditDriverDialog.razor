@@ -12,6 +12,10 @@
         </div>
     </DialogContent>
     <DialogActions>
+        @if (DriverId != null)
+        {
+            <MudButton Color="Color.Error" Class="me-auto" OnClick="Delete">Delete</MudButton>
+        }
         <MudButton @onclick="Cancel">Cancel</MudButton>
         <MudButton Color="Color.Primary" @onclick="Submit">Ok</MudButton>
     </DialogActions>

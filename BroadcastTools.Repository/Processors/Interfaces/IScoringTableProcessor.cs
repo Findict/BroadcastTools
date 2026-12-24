@@ -13,4 +13,6 @@ public interface IScoringTableProcessor
     Task<bool> CreateScoringTable(CreateScoringTableModel createModel);
     
     Task<bool> UpdateScoringTable(EditScoringTableModel editModel);
+
+    Task<ScoringTableUsage> GetUsage(int scoringTableId);
 }

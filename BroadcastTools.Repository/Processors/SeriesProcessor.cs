@@ -29,7 +29,9 @@ public class SeriesProcessor : ISeriesProcessor
 
     public async Task<SerieDetails> GetSerieAsync(int? id)
     {
-        var localSeries = await _dbContext.Series
+        // Not tracked, so changes made in another browser tab are always picked up.
+        // Split, because a single query returns every combination of driver, result, race and team.
+        var localSeries = await _dbContext.Series.AsNoTrackingWithIdentityResolution().AsSplitQuery()
             .Include(s => s.Entries)
                 .ThenInclude(s => s.Driver)
                 .ThenInclude(s => s.Results)
@@ -40,7 +42,7 @@ public class SeriesProcessor : ISeriesProcessor
             .FirstOrDefaultAsync(s => s.Id == id);
 
         var scoringTableIds = localSeries.Races.Select(r => r.ScoringTableId).ToList();
-        var scoringTables = await _dbContext.ScoringTables.Include(s => s.Scorings)
+        var scoringTables = await _dbContext.ScoringTables.AsNoTracking().Include(s => s.Scorings)
             .Where(s => scoringTableIds.Contains(s.Id))
             .ToListAsync();
 
@@ -201,9 +203,9 @@ public class SeriesProcessor : ISeriesProcessor
         return true;
     }
 
-    public async Task<bool> AddTeam(CreateSeriesTeamModel seriesTeamForm)
+    public async Task<int> AddTeam(CreateSeriesTeamModel seriesTeamForm)
     {
-        await _dbContext.Teams.AddAsync(new DbTeam
+        var newEntry = await _dbContext.Teams.AddAsync(new DbTeam
         {
             SeriesId = seriesTeamForm.SeriesId,
             Name = seriesTeamForm.Name,
@@ -213,7 +215,7 @@ public class SeriesProcessor : ISeriesProcessor
         
         await _dbContext.SaveChangesAsync();
         
-        return true;
+        return newEntry.Entity.Id;
     }
 
     public async Task<bool> EditTeam(EditSeriesTeamModel seriesTeamForm)
@@ -261,9 +263,22 @@ public class SeriesProcessor : ISeriesProcessor
         return true;
     }
 
+    public async Task DeleteRace(int raceId)
+    {
+        await using var transaction = await _dbContext.Database.BeginTransactionAsync();
+
+        await _dbContext.DriverResults.Where(r => r.RaceId == raceId).ExecuteDeleteAsync();
+        await _dbContext.Races.Where(r => r.Id == raceId).ExecuteDeleteAsync();
+
+        await transaction.CommitAsync();
+    }
+
+    public Task RemoveDriverFromSeries(int seriesId, int driverId) =>
+        _dbContext.SeriesEntry.Where(e => e.SeriesId == seriesId && e.DriverId == driverId).ExecuteDeleteAsync();
+
     public async Task<SeriesDriverResult> GetSeriesDriver(int seriesId, int driverId)
     {
-        var dbItem = await _dbContext.SeriesEntry
+        var dbItem = await _dbContext.SeriesEntry.AsNoTracking()
             .Include(e => e.Driver)
             .Include(e => e.Team).ThenInclude(t => t.CarSpec)
             .FirstOrDefaultAsync(d => d.SeriesId == seriesId && d.DriverId == driverId);
@@ -274,6 +289,7 @@ public class SeriesProcessor : ISeriesProcessor
             Name = dbItem.Driver.Name,
             FlagCode = dbItem.Driver.FlagCode,
             DriverNumber = dbItem.DriverNumber,
+            TeamId = dbItem.TeamId,
             Team = dbItem.Team != null ? new Team(dbItem.Team) : null,
         };
     }

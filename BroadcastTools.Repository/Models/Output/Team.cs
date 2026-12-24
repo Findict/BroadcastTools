@@ -11,6 +11,7 @@ namespace BroadcastTools.Repository.Models.Output
             Id = dbTeam.Id;
             Name = dbTeam.Name;
             Color = dbTeam.Color;
+            LogoVersion = dbTeam.LogoVersion;
             FlagCode = dbTeam.FlagCode;
             CarSpec = dbTeam.CarSpec == null ? null : new CarSpec(dbTeam.CarSpec);
         }
@@ -23,7 +24,8 @@ namespace BroadcastTools.Repository.Models.Output
 
         public string? FlagCode { get; set; }
         
-        public string? Logo { get; set; }
+        /// <summary>Changes with every new logo, null when there is none.</summary>
+        public string? LogoVersion { get; set; }
 
         public int? Position { get; set; }
         

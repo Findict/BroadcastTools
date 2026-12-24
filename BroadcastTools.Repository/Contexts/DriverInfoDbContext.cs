@@ -18,13 +18,30 @@ namespace BroadcastTools.Repository.Contexts
         internal DbSet<DbDriverResult> DriverResults { get; set; }
 
         internal DbSet<DbTeam> Teams { get; set; }
-        
+
+        internal DbSet<DbTeamLogo> TeamLogos { get; set; }
 
         internal DbSet<DbSeries> Series { get; set; }
         
         
 
         internal DbSet<DbSeriesEntry> SeriesEntry { get; set; }
+
+        /// <summary>
+        /// A browser tab uses the same context for as long as it is open. Forgetting everything after a save makes sure
+        /// it doesn't keep working with outdated data, or keep retrying a change that failed.
+        /// </summary>
+        public override async Task<int> SaveChangesAsync(bool acceptAllChangesOnSuccess, CancellationToken cancellationToken = default)
+        {
+            try
+            {
+                return await base.SaveChangesAsync(acceptAllChangesOnSuccess, cancellationToken);
+            }
+            finally
+            {
+                ChangeTracker.Clear();
+            }
+        }
 
         protected override void OnModelCreating(ModelBuilder modelBuilder)
         {
@@ -92,6 +109,10 @@ namespace BroadcastTools.Repository.Contexts
                 entity.HasOne(t => t.CarSpec)
                     .WithMany(s => s.Teams)
                     .HasForeignKey(t => t.CarSpecId);
+
+                entity.HasOne<DbTeamLogo>()
+                    .WithOne()
+                    .HasForeignKey<DbTeamLogo>(l => l.TeamId);
             });
             
             modelBuilder.Entity<DbScoring>(entity =>

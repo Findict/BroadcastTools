@@ -13,5 +13,8 @@ namespace BroadcastTools.Repository.Processors.Interfaces
         Task<bool> AddDriver(CreateDriverModel model);
 
         Task<bool> UpdateDriver(EditDriverModel model);
+
+        /// <summary>Deletes a driver everywhere, including all of their results.</summary>
+        Task DeleteDriver(int id);
     }
 }

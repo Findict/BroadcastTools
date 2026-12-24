@@ -10,7 +10,7 @@ namespace BroadcastTools.Repository.Processors
     {
         public async Task<List<Race>> GetRaces()
         {
-            var dbResult = await dbContext.Races
+            var dbResult = await dbContext.Races.AsNoTracking()
                 .Include(d => d.ScoringTable).ThenInclude(s => s.Scorings)
                 .ToListAsync();
             
@@ -19,7 +19,7 @@ namespace BroadcastTools.Repository.Processors
 
         public async Task<Race?> GetRace(int raceId)
         {
-            var dbResult = await dbContext.Races.Include(d => d.ScoringTable).FirstOrDefaultAsync(r => r.Id == raceId);
+            var dbResult = await dbContext.Races.AsNoTracking().Include(d => d.ScoringTable).FirstOrDefaultAsync(r => r.Id == raceId);
             
             return dbResult == null ? null : new Race(dbResult);
         }
