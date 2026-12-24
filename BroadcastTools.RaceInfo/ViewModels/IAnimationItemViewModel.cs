@@ -8,6 +8,9 @@ namespace BroadcastTools.RaceInfo.ViewModels
 
         bool IsActive { get; }
 
+        /// <summary>Shows the item (first page) without running its animation or touching anything on air.</summary>
+        void ShowForWarmUp();
+
         Task RunAnimation(BroadcastDisplay broadcastDisplay);
     }
 }

@@ -1,4 +1,5 @@
 ﻿using BroadcastTools.RaceInfo.Constants;
+using BroadcastTools.RaceInfo.SignalR;
 using BroadcastTools.RaceInfo.SignalR.Models;
 using BroadcastTools.RaceInfo.ViewModels;
 using Microsoft.AspNetCore.Components;
@@ -8,7 +9,10 @@ namespace BroadcastTools.RaceInfo.Components.Pages
 {
     public partial class BroadcastDisplay
     {
+        private static readonly TimeSpan _warmUpDuration = TimeSpan.FromSeconds(3);
+
         private HubConnection? hubConnection;
+        private BroadcastPageViewModel? _warmUpViewModel;
 
         [Parameter] public string Style { get; set; }
         
@@ -20,6 +24,7 @@ namespace BroadcastTools.RaceInfo.Components.Pages
 
             hubConnection = new HubConnectionBuilder()
                 .WithUrl(Navigation.ToAbsoluteUri("/raceinfo"))
+                .WithAutomaticReconnect(new EndlessRetryPolicy())
                 .Build();
 
             hubConnection.On<RaceInfoSignalModel>("ReceiveMessage", async (driverInfo) =>
@@ -46,7 +51,47 @@ namespace BroadcastTools.RaceInfo.Components.Pages
                 }
             });
 
+            // Not awaited: messages are handled one by one, so waiting here would hold up the next graphic.
+            hubConnection.On<RaceInfoSignalModel>("ReceivePreload", driverInfo => { _ = WarmUp(driverInfo); });
+
             await hubConnection.StartAsync();
+        }
+
+        protected override async Task OnAfterRenderAsync(bool firstRender)
+        {
+            if (!firstRender) return;
+
+            var latest = hubConnection == null ? null : await GetLatestPreload(hubConnection);
+
+            if (latest != null) await WarmUp(latest);
+        }
+
+        private static async Task<RaceInfoSignalModel?> GetLatestPreload(HubConnection connection)
+        {
+            // The first render can happen while the connection is still starting.
+            while (connection.State == HubConnectionState.Connecting) await Task.Delay(50);
+
+            return connection.State == HubConnectionState.Connected
+                ? await connection.InvokeAsync<RaceInfoSignalModel?>("GetPreload")
+                : null;
+        }
+
+        private async Task WarmUp(RaceInfoSignalModel driverInfo)
+        {
+            // Drawing everything takes a moment, so never do it while viewers are looking at a graphic.
+            if (ViewModel?.IsOnAir ?? true) return;
+
+            var warmUp = BroadcastPageViewModel.CreateWarmUp(driverInfo);
+            _warmUpViewModel = warmUp;
+            await UpdateView();
+
+            await Task.Delay(_warmUpDuration);
+
+            // A newer warm-up may have taken over in the meantime.
+            if (_warmUpViewModel != warmUp) return;
+
+            _warmUpViewModel = null;
+            await UpdateView();
         }
 
         private IAnimationItemViewModel? GetItemFromString(BroadcastPopupItem popUpItem)

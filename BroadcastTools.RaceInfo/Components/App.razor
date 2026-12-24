@@ -20,7 +20,39 @@
 <body>
 <Routes @rendermode="InteractiveServer" />
     <script src="_content/MudBlazor/MudBlazor.min.js"></script>
-    <script src="_framework/blazor.web.js"></script>
+    <script src="_framework/blazor.web.js" autostart="false"></script>
+    <script>
+        // Keep trying for as long as the server is away, and reload once it's back but no longer knows this page
+        // (after an app restart). Overlays run unattended in OBS, so there is nobody to press "Reload".
+        let reconnecting = false;
+
+        const reconnect = async () => {
+            if (reconnecting) return;
+            reconnecting = true;
+            document.body.classList.add("reconnecting");
+
+            while (reconnecting) {
+                try {
+                    if (!await Blazor.reconnect()) location.reload();
+                    return;
+                } catch {
+                    await new Promise(resolve => setTimeout(resolve, 2000));
+                }
+            }
+        };
+
+        Blazor.start({
+            circuit: {
+                reconnectionHandler: {
+                    onConnectionDown: reconnect,
+                    onConnectionUp: () => {
+                        reconnecting = false;
+                        document.body.classList.remove("reconnecting");
+                    }
+                }
+            }
+        });
+    </script>
     <script src="https://cdn.jsdelivr.net/npm/html2canvas@1.4.1/dist/html2canvas.min.js"></script>
 
     <script>

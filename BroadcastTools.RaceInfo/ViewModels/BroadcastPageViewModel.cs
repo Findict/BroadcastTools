@@ -46,6 +46,33 @@ namespace BroadcastTools.RaceInfo.ViewModels
 
         public List<DriverResults> DriverResults { get; set; } = new();
 
+        private IEnumerable<IAnimationItemViewModel> Elements =>
+        [
+            SingleDriverElement, PressConferenceElement, RaceWinnerElement, ChampionshipWinnerElement, StandingsElement,
+            TeamsStandingsElement, RaceResultsElement, StartingGridElement, TeamDriversElement, DriverScoringTableElement,
+            CalendarElement, SafetyCarElement
+        ];
+
+        public bool IsOnAir => Elements.Any(e => e.IsActive);
+
+        /// <summary>
+        /// Creates a separate view model with every graphic showing. Drawing it once, invisibly, makes the browser load
+        /// and draw all images up front instead of freezing during the first fade-in.
+        /// </summary>
+        internal static BroadcastPageViewModel CreateWarmUp(RaceInfoSignalModel driverInfo)
+        {
+            var viewModel = new BroadcastPageViewModel();
+            viewModel.UpdateValues(driverInfo);
+            viewModel.ActiveDriver = driverInfo.Drivers.FirstOrDefault();
+
+            foreach (var element in viewModel.Elements)
+            {
+                element.ShowForWarmUp();
+            }
+
+            return viewModel;
+        }
+
         internal void UpdateValues(RaceInfoSignalModel driverInfo)
         {
             SeriesName = driverInfo.SeriesName;

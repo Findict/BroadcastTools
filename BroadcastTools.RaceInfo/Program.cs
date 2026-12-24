@@ -1,4 +1,5 @@
 using BroadcastTools.RaceInfo.Components;
+using BroadcastTools.RaceInfo.SignalR;
 using BroadcastTools.RaceInfo.SignalR.Hubs;
 using BroadcastTools.RaceInfo.ViewModels;
 using BroadcastTools.Repository.Contexts;
@@ -47,6 +48,8 @@ namespace BroadcastTools.RaceInfo
             builder.Services.AddTransient<DriversPageViewModel>();
             builder.Services.AddTransient<ScoringTablesPageViewModel>();
             builder.Services.AddTransient<SeriesPageViewModel>();
+
+            builder.Services.AddSingleton<PreloadStore>();
 
             builder.Services.AddMudServices();
             builder.Services.AddSignalR(o => { o.MaximumReceiveMessageSize = 102400000; });

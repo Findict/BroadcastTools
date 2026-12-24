@@ -26,6 +26,12 @@ namespace BroadcastTools.RaceInfo.ViewModels
                    IsActive ? "ri-animate-fade-in" :
                               "ri-animate-fade-out";
 
+        public void ShowForWarmUp()
+        {
+            IsActive = true;
+            NotActivated = false;
+        }
+
         public async Task RunAnimation(BroadcastDisplay broadcastDisplay)
         {
             switch (_animationType)

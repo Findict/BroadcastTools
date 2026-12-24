@@ -46,6 +46,13 @@ namespace BroadcastTools.RaceInfo.ViewModels
             PageCount = ((itemCount - 1) / MaxPageSize) + 1;
         }
 
+        public void ShowForWarmUp()
+        {
+            IsActive = true;
+            NotActivated = false;
+            ActivePageIndex = 0;
+        }
+
         public async Task RunAnimation(BroadcastDisplay broadcastDisplay)
         {
             switch (_animationType)

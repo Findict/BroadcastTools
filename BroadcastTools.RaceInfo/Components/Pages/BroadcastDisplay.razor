@@ -6,11 +6,23 @@
 @using BroadcastTools.RaceInfo.Components.BroadcastingPages.F1_2012
 @using BroadcastTools.RaceInfo.Components.Layout
 @using BroadcastTools.RaceInfo.Constants
+@using BroadcastTools.RaceInfo.ViewModels
 @implements IAsyncDisposable
 
-<div class="master-div @Style">
-    <PageTitle>Broadcasting</PageTitle>
+<PageTitle>Broadcasting</PageTitle>
 
+@Stage(ViewModel)
+
+@if (_warmUpViewModel != null)
+{
+    <div class="warm-up">
+        @Stage(_warmUpViewModel)
+    </div>
+}
+
+@code {
+    // Takes the view model as a parameter so the same graphics can be drawn both on air and in the warm-up.
+    private RenderFragment Stage(BroadcastPageViewModel? ViewModel) => @<div class="master-div @Style">
     @if (Style == BroadcastStyles.F1_1992)
     {
         <div class="ri-bottom-bar @ViewModel?.SingleDriverElement.CssClass">
@@ -373,4 +385,5 @@
             <F1_2006_SafetyCar />
         </div>
     }
-</div>
+</div>;
+}

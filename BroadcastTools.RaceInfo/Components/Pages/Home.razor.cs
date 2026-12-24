@@ -1,5 +1,6 @@
 ﻿using BroadcastTools.RaceInfo.Components.Views;
 using BroadcastTools.RaceInfo.Constants;
+using BroadcastTools.RaceInfo.SignalR;
 using BroadcastTools.RaceInfo.SignalR.Models;
 using BroadcastTools.RaceInfo.ViewModels;
 using BroadcastTools.Repository.Models.Create;
@@ -32,6 +33,7 @@ namespace BroadcastTools.RaceInfo.Components.Pages
 
             hubConnection = new HubConnectionBuilder()
                 .WithUrl(Navigation.ToAbsoluteUri("/raceinfo"))
+                .WithAutomaticReconnect(new EndlessRetryPolicy())
                 .Build();
 
             await hubConnection.StartAsync();
@@ -56,6 +58,7 @@ namespace BroadcastTools.RaceInfo.Components.Pages
             if (result.Data is int selectedId)
             {
                 await OnSerieSelected(selectedId, true);
+                await Preload();
             }
 
             await InvokeAsync(StateHasChanged);
@@ -158,6 +161,8 @@ namespace BroadcastTools.RaceInfo.Components.Pages
                         driverResult.Position - 1 - results.Count(r => r.Status == DriverStateColumn.Driving) :
                         driverResult.Position - 1;
                 }
+
+                await Preload();
             }
 
             StateHasChanged();
@@ -263,56 +268,71 @@ namespace BroadcastTools.RaceInfo.Components.Pages
 
         private async Task Send(BroadcastPopupItem popUpType)
         {
-            if (hubConnection is not null)
+            if (await EnsureConnected())
             {
-                if (!IsConnected)
-                {
-                    await hubConnection.StartAsync();
-
-                    if (!IsConnected)
-                    {
-                        return;
-                    }
-                }
-                
-                var result = new RaceInfoSignalModel
-                {
-                    SeriesName = _selectedSerie?.Title,
-                    PopUpType = popUpType,
-                    FastestLapDriverId = _fastestLapDriver,
-                    ActiveDriverId = _selectedDriver,
-                    Race = _selectedRace,
-                    Races = _selectedSerie?.Races ?? [],
-                    Teams = _selectedSerie?.Teams ?? [],
-                    Results = _selectedSerie?.Participants.Select(p => new DriverResults()
-                    {
-                        DriverId = p.DriverId,
-                        Results = p.Results,
-                    }).ToList() ?? [],
-                };
-
-                if (_selectedSerie != null)
-                {
-                    foreach (var entry in _selectedSerie.Participants.ToList()) 
-                    {
-                        var selectedDriverVM = _driverDropItems.FirstOrDefault(d => d.Id == entry.DriverId);
-
-                        if (selectedDriverVM == null) continue;
-
-                        result.Drivers.Add(new SingleDriverViewModel
-                        {
-                            Driver = entry,
-                            LiveTeam = selectedDriverVM?.LiveTeam,
-                            Position = selectedDriverVM?.Position + (selectedDriverVM.Column == DriverStateColumn.Dnf ? _driverDropItems.Count(c => c.Column == DriverStateColumn.Driving) : 0),
-                            IsDnf = selectedDriverVM?.Column == DriverStateColumn.Dnf,
-                            IsDriving = selectedDriverVM?.Column == DriverStateColumn.Driving,
-                            IsReserveDriver = selectedDriverVM.IsReserveDriver,
-                        });
-                    }
-                }
-
-                await hubConnection.SendAsync("SendMessage", result);
+                await hubConnection!.SendAsync("SendMessage", CreateSignal(popUpType));
             }
+        }
+
+        /// <summary>Lets the overlays draw everything once, invisibly, so the first fade-in runs smoothly.</summary>
+        private async Task Preload()
+        {
+            if (!await EnsureConnected()) return;
+
+            var signal = CreateSignal(BroadcastPopupItem.Standings);
+
+            // Nobody has been placed on the grid yet, but their graphics should be drawn too.
+            foreach (var driver in signal.Drivers) driver.IsDriving = true;
+
+            await hubConnection!.SendAsync("Preload", signal);
+        }
+
+        private async Task<bool> EnsureConnected()
+        {
+            // While reconnecting, the connection recovers by itself and can't be started by hand.
+            if (hubConnection?.State == HubConnectionState.Disconnected) await hubConnection.StartAsync();
+
+            return IsConnected;
+        }
+
+        private RaceInfoSignalModel CreateSignal(BroadcastPopupItem popUpType)
+        {
+            var result = new RaceInfoSignalModel
+            {
+                SeriesName = _selectedSerie?.Title,
+                PopUpType = popUpType,
+                FastestLapDriverId = _fastestLapDriver,
+                ActiveDriverId = _selectedDriver,
+                Race = _selectedRace,
+                Races = _selectedSerie?.Races ?? [],
+                Teams = _selectedSerie?.Teams ?? [],
+                Results = _selectedSerie?.Participants.Select(p => new DriverResults()
+                {
+                    DriverId = p.DriverId,
+                    Results = p.Results,
+                }).ToList() ?? [],
+            };
+
+            if (_selectedSerie == null) return result;
+
+            foreach (var entry in _selectedSerie.Participants)
+            {
+                var selectedDriverVM = _driverDropItems.FirstOrDefault(d => d.Id == entry.DriverId);
+
+                if (selectedDriverVM == null) continue;
+
+                result.Drivers.Add(new SingleDriverViewModel
+                {
+                    Driver = entry,
+                    LiveTeam = selectedDriverVM.LiveTeam,
+                    Position = selectedDriverVM.Position + (selectedDriverVM.Column == DriverStateColumn.Dnf ? _driverDropItems.Count(c => c.Column == DriverStateColumn.Driving) : 0),
+                    IsDnf = selectedDriverVM.Column == DriverStateColumn.Dnf,
+                    IsDriving = selectedDriverVM.Column == DriverStateColumn.Driving,
+                    IsReserveDriver = selectedDriverVM.IsReserveDriver,
+                });
+            }
+
+            return result;
         }
 
         private void ItemMoved(MudItemDropInfo<DriverDropItemViewModel> info)
