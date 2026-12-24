@@ -2,11 +2,6 @@
 
 In the order we plan to do them.
 
-## Thumbnails
-- [ ] Preview the thumbnail in the browser and save exactly what is shown
-- [ ] Selectable templates, each its own component
-- [ ] Remove QuestPDF
-
 ## Upkeep
 - [ ] Move to .NET 10
 

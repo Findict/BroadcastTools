@@ -1,0 +1,18 @@
+.logo {
+    position: absolute;
+    top: 24px;
+    right: 24px;
+    width: 224px;
+    height: 224px;
+}
+
+.bars {
+    position: absolute;
+    left: 48px;
+    bottom: 48px;
+    width: 1184px;
+    font-weight: bold;
+    display: grid;
+    grid-template-columns: 140px 1fr 147px;
+    grid-template-rows: 110px 72px;
+}

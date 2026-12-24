@@ -1,41 +1,35 @@
-﻿@page "/Thumbnails"
+@page "/Thumbnails"
+@using BroadcastTools.RaceInfo.Components.Thumbnails
+@implements IAsyncDisposable
 
-<div class="dashboard-header-row">
-    <MudChip T="string" Color="Color.Dark" style="flex-grow: 5;">
-        <span class="race-label">Series:</span> @_selectedSerie?.Title
-    </MudChip>
-    <MudChip T="string" Color="Color.Dark" style="flex-grow: 1;">
-        <span class="race-label">Round:</span> @_selectedRace?.RoundNumber
-    </MudChip>
-    <MudChip T="string" Color="Color.Dark" style="flex-grow: 5;">
-        <span class="race-label">Race: </span> @_selectedRace?.Title
-    </MudChip>
-    <div class="fi fi-@_selectedRace?.FlagCode driver-item-flag dashboard-header-item"></div>
-    <MudChip T="string" Color="Color.Dark" style="flex-grow: 1;">
-        <span class="race-label">Laps:</span> @_selectedRace?.Laps
-    </MudChip>
-    <MudIconButton Size="Size.Medium" Style="color: white;" Icon="@Icons.Material.Filled.Apps" @onclick="() => SelectSeries()"/>
-    <MudIconButton Size="Size.Medium" Style="color: white;" Icon="@Icons.Material.Filled.Flag" Disabled="@(_selectedSerie?.Id == null)" @onclick="() => SelectRace()"/>
+<PageTitle>Thumbnails</PageTitle>
+
+<div class="toolbar">
+    <MudButton StartIcon="@Icons.Material.Filled.Apps" Color="Color.Primary" Variant="Variant.Filled" OnClick="SelectSeries">@(_selectedSerie?.Title ?? "Select series")</MudButton>
+    <MudButton StartIcon="@Icons.Material.Filled.Flag" Color="Color.Primary" Variant="Variant.Filled" OnClick="SelectRace" Disabled="@(_selectedSerie == null)">@(_selectedRace == null ? "Select race" : $"Round {_selectedRace.RoundNumber}: {_selectedRace.Title}")</MudButton>
+    <label class="background-picker">
+        Background <InputFile @ref="_fileInput" OnChange="OnImagePicked" accept="image/*" />
+    </label>
+    <select class="template-picker" aria-label="Template" @bind="_template">
+        @foreach (var template in ThumbnailTemplate.All.Keys)
+        {
+            <option value="@template">@template</option>
+        }
+    </select>
+    <MudButton StartIcon="@Icons.Material.Filled.Download" Color="Color.Tertiary" Variant="Variant.Filled" OnClick="Save" Disabled="@(_selectedRace == null || _saving)">Save image</MudButton>
 </div>
 
-<InputFile type="image" OnChange="OnFileUploaded" accept=".png, .jpg">Upload...</InputFile>
-<MudButton @onclick="OnGenerateClicked">Generate</MudButton>
-<MudButton @onclick="ExportAsImage">Generate2</MudButton>
+@if (_error != null)
+{
+    <MudAlert Severity="Severity.Error" Class="mb-2">@_error</MudAlert>
+}
 
-<div id="capture-target" style="width:300px; height:300px;">
-    <img src="@uploadedImage" alt=""/>
+<div class="preview">
+    <div class="thumbnail" @ref="_thumbnail">
+        @if (_backgroundUrl != null)
+        {
+            <img class="thumbnail-background" src="@_backgroundUrl" alt="" />
+        }
+        <DynamicComponent Type="ThumbnailTemplate.All[_template]" Parameters="TemplateParameters" />
+    </div>
 </div>
-
-<script>
-  window.downloadFileFromStream = async (fileName, contentStreamReference) => {
-    const arrayBuffer = await contentStreamReference.arrayBuffer();
-    const blob = new Blob([arrayBuffer]);
-    const url = URL.createObjectURL(blob);
-    const anchorElement = document.createElement('a');
-    anchorElement.href = url;
-    anchorElement.download = fileName ?? '';
-    anchorElement.click();
-    anchorElement.remove();
-    URL.revokeObjectURL(url);
-  }
-</script>

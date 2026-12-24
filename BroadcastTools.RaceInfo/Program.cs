@@ -8,7 +8,6 @@ using BroadcastTools.Repository.Processors.Interfaces;
 using Microsoft.AspNetCore.ResponseCompression;
 using Microsoft.EntityFrameworkCore;
 using MudBlazor.Services;
-using QuestPDF.Infrastructure;
 
 namespace BroadcastTools.RaceInfo
 {
@@ -63,8 +62,6 @@ namespace BroadcastTools.RaceInfo
 
             var app = builder.Build();
             
-            QuestPDF.Settings.License = LicenseType.Community;
-
             // Configure the HTTP request pipeline.
             if (!app.Environment.IsDevelopment())
             {

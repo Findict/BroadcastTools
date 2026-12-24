@@ -1,0 +1,15 @@
+@using BroadcastTools.RaceInfo.Components.BroadcastingPages.F1_2006.Components
+@inherits ThumbnailTemplate
+
+<img class="logo" src="assets/SSR_Round_Logo.png" alt="" />
+<div class="bars">
+    <F1_2006_Box Class="part-bg-red part-centered" GridRow="1" GridCol="1" Style="font-size: 84px; line-height: 110px;">@Model.RoundNumber</F1_2006_Box>
+    <F1_2006_Box Class="part-bg-white part-text" GridRow="1" GridCol="2" Style="@($"{FitFontSize(Model.RaceTitle, 860, 72)} line-height: 110px;")">@Model.RaceTitle</F1_2006_Box>
+    @if (Model.FlagUrl != null)
+    {
+        <F1_2006_Box Class="flag" GridRow="1" GridCol="3">
+            <img src="@Model.FlagUrl" alt="" width="147" height="110" style="display: block;" />
+        </F1_2006_Box>
+    }
+    <F1_2006_Box Class="part-bg-gray part-text" GridRow="2" GridCol="2" Style="@($"{FitFontSize(Model.SeriesTitle, 1000, 48)} line-height: 72px; grid-column-end: 4;")">@Model.SeriesTitle</F1_2006_Box>
+</div>

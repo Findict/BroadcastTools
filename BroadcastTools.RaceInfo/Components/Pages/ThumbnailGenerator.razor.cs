@@ -1,5 +1,5 @@
-﻿using BroadcastTools.RaceInfo.Components.Views;
-using BroadcastTools.RaceInfo.Extensions;
+using BroadcastTools.RaceInfo.Components.Thumbnails;
+using BroadcastTools.RaceInfo.Components.Views;
 using BroadcastTools.RaceInfo.ViewModels;
 using BroadcastTools.Repository.Models.Output;
 using BroadcastTools.Repository.Processors.Interfaces;
@@ -7,228 +7,118 @@ using Microsoft.AspNetCore.Components;
 using Microsoft.AspNetCore.Components.Forms;
 using Microsoft.JSInterop;
 using MudBlazor;
-using QuestPDF.Companion;
-using QuestPDF.Fluent;
-using QuestPDF.Infrastructure;
-using Color = QuestPDF.Infrastructure.Color;
 
 namespace BroadcastTools.RaceInfo.Components.Pages;
 
 public partial class ThumbnailGenerator : ComponentBase
 {
-    private List<Serie> _series = new();
-    private int? _fastestLapDriver;
+    private List<Serie> _series = [];
+    private SerieDetails? _selectedSerie;
     private Race? _selectedRace;
-    private SerieDetails _selectedSerie;
-    private string uploadedImage;
+    private string _template = ThumbnailTemplate.All.Keys.First();
+    private string? _backgroundUrl;
+    private string? _error;
+    private bool _saving;
 
-    
-    [Inject]
-    private IDialogService DialogService { get; set; }
-    
-    [Inject]
-    private ISeriesProcessor _seriesProcessor { get; set; }
+    private InputFile? _fileInput;
+    private ElementReference _thumbnail;
+    private IJSObjectReference? _module;
 
     [Inject]
-    private IJSRuntime JS { get; set; }
+    private IDialogService DialogService { get; set; } = default!;
+
+    [Inject]
+    private ISeriesProcessor SeriesProcessor { get; set; } = default!;
+
+    [Inject]
+    private IJSRuntime JS { get; set; } = default!;
+
+    private Dictionary<string, object> TemplateParameters => new()
+    {
+        [nameof(ThumbnailTemplate.Model)] = new ThumbnailModel
+        {
+            SeriesTitle = _selectedSerie?.Title,
+            RaceTitle = _selectedRace?.Title,
+            RoundNumber = _selectedRace?.RoundNumber,
+            FlagCode = _selectedRace?.FlagCode,
+        }
+    };
 
     protected override async Task OnInitializedAsync()
     {
-        _series = await _seriesProcessor.GetSeriesAsync();
+        _series = await SeriesProcessor.GetSeriesAsync();
     }
 
     private async Task SelectSeries()
     {
-        var parameters = new DialogParameters<SelectionDialog>
-        {
-            {
-                x => x.Items, 
-                _series.Select(s => new SelectionDialogViewModel {Key = s.Id, DisplayValue = s.Title}).ToList()
-            }
-        };
-        
-        var dialogReference = await DialogService.ShowAsync<SelectionDialog>("Select series", parameters);
+        var selectedId = await Select("Select series", _series.Select(s => new SelectionDialogViewModel { Key = s.Id, DisplayValue = s.Title ?? string.Empty }));
 
-        var result = await dialogReference.Result;
+        if (selectedId == null) return;
 
-        if (result?.Canceled ?? true) return;
-
-        if (result.Data is int selectedId)
-        {
-            await OnSerieSelected(selectedId, true);
-        }
-
-        await InvokeAsync(StateHasChanged);
-    }
-
-    private async Task OnSerieSelected(int selectedId, bool forceRefresh = false)
-    {
-        _selectedSerie = await _seriesProcessor.GetSerieAsync(selectedId);
-        _selectedRace = null;
-        
-        var nextRace = _selectedSerie.Races
+        _selectedSerie = await SeriesProcessor.GetSerieAsync(selectedId);
+        _selectedRace = _selectedSerie.Races
             .OrderBy(r => r.StartTime)
             .FirstOrDefault(r => r.StartTime >= DateTime.Now.AddHours(-12));
-
-        if (nextRace != null)
-        {
-            _selectedRace = nextRace;
-        }
-        
-        StateHasChanged();
     }
 
     private async Task SelectRace()
     {
-        var parameters = new DialogParameters<SelectionDialog>
+        if (_selectedSerie == null) return;
+
+        var selectedId = await Select("Select race", _selectedSerie.Races.Select(r => new SelectionDialogViewModel { Key = r.Id, DisplayValue = r.Title }));
+
+        if (selectedId == null) return;
+
+        _selectedRace = _selectedSerie.Races.FirstOrDefault(r => r.Id == selectedId);
+    }
+
+    private async Task<int?> Select(string title, IEnumerable<SelectionDialogViewModel> items)
+    {
+        var parameters = new DialogParameters<SelectionDialog> { { x => x.Items, items.ToList() } };
+        var dialog = await DialogService.ShowAsync<SelectionDialog>(title, parameters);
+        var result = await dialog.Result;
+
+        return result is { Canceled: false, Data: int selectedId } ? selectedId : null;
+    }
+
+    private Task OnImagePicked() => RunInBrowser(async module =>
+    {
+        _backgroundUrl = await module.InvokeAsync<string?>("useImage", _fileInput!.Element);
+    });
+
+    private async Task Save()
+    {
+        _saving = true;
+
+        await RunInBrowser(module => module.InvokeVoidAsync("save", _thumbnail, $"{_selectedSerie?.ShortName}-round-{_selectedRace?.RoundNumber}.png").AsTask());
+
+        _saving = false;
+    }
+
+    private async Task RunInBrowser(Func<IJSObjectReference, Task> action)
+    {
+        _error = null;
+
+        try
         {
-            {
-                x => x.Items, 
-                _selectedSerie.Races.Select(r => new SelectionDialogViewModel { Key = r.Id, DisplayValue = r.Title }).ToList()
-            }
-        };
-
-        var dialogReference = await DialogService.ShowAsync<SelectionDialog>("Select race", parameters);
-
-        var result = await dialogReference.Result;
-
-        if (result?.Canceled ?? true) return;
-
-        if (result.Data is int selectedId)
-        {
-            _selectedRace = _selectedSerie.Races.FirstOrDefault(r => r.Id == selectedId);
-            var results = _selectedSerie.Participants.SelectMany(p =>
-                p.Results.Where(r => r.RaceId == selectedId)
-                    .Select(r => new { p.DriverId, r.FastestLap }))
-                .ToList();
-            
-            _fastestLapDriver = results.FirstOrDefault(r => r.FastestLap)?.DriverId;
-            
+            _module ??= await JS.InvokeAsync<IJSObjectReference>("import", "./js/thumbnails.js");
+            await action(_module);
         }
-
-        StateHasChanged();
-    }
-
-    private async Task ExportAsImage()
-    {
-        // Pass the target div ID and the preferred file name
-        await JS.InvokeVoidAsync("downloadComponentAsImage", "capture-target", "my-component.png");
-    }
-    
-    private async Task OnGenerateClicked()
-    {
-        var flagImage = Path.Combine(Environment.CurrentDirectory, $"wwwroot\\flags\\4x3\\{_selectedRace?.FlagCode}.svg");
-        var logoImage = Path.Combine(Environment.CurrentDirectory, "wwwroot\\assets\\SSR_Round_Logo.png");
-        
-        var document = Document.Create(container =>
+        catch (JSException e)
         {
-            container.Page(page =>
-            {
-                page.Size(1280, 720);
-                page.Margin(0);
-                page.PageColor(Color.FromRGB(0,0,0));
-
-                page.Background()
-                    .Image(uploadedImage)
-                    .FitUnproportionally();
-
-                page.Content().Column(col =>
-                {
-                    col.Item()
-                        .Unconstrained()
-                        .Width(1280)
-                        .Background(Color.FromARGB(186, 0, 0, 0))
-                        .PaddingVertical(10)
-                        .PaddingLeft(20)
-                        .AlignMiddle()
-                        .Text(_selectedSerie?.Title)
-                        .Bold()
-                        .FontColor(Color.FromRGB(255, 255, 255))
-                        .FontSize(64);
-
-                    col.Item()
-                        .Unconstrained()
-                        .Width(256)
-                        .Height(256)
-                        .TranslateX(1016)
-                        .TranslateY(8)
-                        .Image(logoImage)
-                        .FitHeight();
-
-                    col.AddUnconstrainedItem(c => c.Background(Color.FromRGB(217, 195, 0))
-                        .AlignMiddle()
-                        .AlignCenter()
-                        .Text(_selectedRace?.RoundNumber.ToString())
-                        .FontColor(Color.FromRGB(0, 0, 0))
-                        .Bold()
-                        .FontFamily("Arial")
-                        .FontSize(212),
-                        width: 256, height: 256, translateY: 464);
-
-                    col.AddUnconstrainedItem(c => c.Background(Color.FromARGB(186, 0, 0, 0))
-                        .AlignMiddle()
-                        .PaddingVertical(10)
-                        .PaddingLeft(20)
-                        .Text(_selectedRace?.Title)
-                        .FontColor(Color.FromRGB(255, 255, 255))
-                        .Bold()
-                        .FontSize(64),
-                        width: 1024, height: 128, translateX: 256, translateY: 592);
-
-                    col.Item()
-                        .Unconstrained()
-                        .TranslateX(1141)
-                        .TranslateY(611)
-                        .Height(90)
-                        .CornerRadius(12)
-                        .Border(4, Color.FromRGB(0, 0, 0))
-                        .Svg(flagImage)
-                        .FitHeight();
-                });
-            });
-        });
-
-        //await document.ShowInCompanionAsync();
-
-        var settings = new ImageGenerationSettings();
-
-        settings.ImageFormat = ImageFormat.Png;
-        settings.ImageCompressionQuality = ImageCompressionQuality.Best;
-        settings.RasterDpi = 72;
-
-        var images = document.GenerateImages(settings);
-
-        var imageToDownload = images.FirstOrDefault();
-
-        if (imageToDownload is null) return;
-
-        var fileStream = new MemoryStream(imageToDownload);
-        var fileName = "thumbnail.png";
-
-        using var streamRef = new DotNetStreamReference(stream: fileStream);
-
-        await JS.InvokeVoidAsync("downloadFileFromStream", fileName, streamRef);
+            _error = $"That didn't work. The image library is loaded from the internet, so check your connection. ({e.Message})";
+        }
     }
 
-    private async Task OnFileUploaded(InputFileChangeEventArgs arg)
+    public async ValueTask DisposeAsync()
     {
-        if (arg.File is not null)
+        try
         {
-            byte[] buffer = new byte[16 * 1024];
-            int read;
-            
-            await using var fileStream = arg.File.OpenReadStream(arg.File.Size);
-            using MemoryStream ms = new MemoryStream();
-            
-            while ((read = await fileStream.ReadAsync(buffer, 0, buffer.Length)) > 0)
-            {
-                ms.Write(buffer, 0, read);
-            }
-            
-            var base64String = Convert.ToBase64String(ms.ToArray());
-
-            uploadedImage = $"data:image/png;base64,{base64String}";
-
+            if (_module != null) await _module.DisposeAsync();
+        }
+        catch (JSDisconnectedException)
+        {
+            // The browser tab is already gone, and the module with it.
         }
     }
 }

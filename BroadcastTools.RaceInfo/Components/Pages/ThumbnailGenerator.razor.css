@@ -1,0 +1,47 @@
+.toolbar {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.5rem;
+    margin-bottom: 1rem;
+}
+
+.background-picker {
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+    color: white;
+}
+
+.background-picker ::deep input {
+    width: 18rem;
+    margin: 0;
+}
+
+.template-picker {
+    height: 2rem;
+    padding: 0 0.75rem;
+    color: white;
+    background: #333;
+    border: 1px solid #464646;
+    border-radius: 4px;
+}
+
+.preview {
+    overflow: auto;
+}
+
+.thumbnail {
+    position: relative;
+    width: 1280px;
+    height: 720px;
+    overflow: hidden;
+    background: #222;
+}
+
+.thumbnail-background {
+    position: absolute;
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+}
