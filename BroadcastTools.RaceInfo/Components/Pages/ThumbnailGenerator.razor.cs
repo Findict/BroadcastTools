@@ -1,4 +1,4 @@
-using BroadcastTools.RaceInfo.Components.Thumbnails;
+﻿using BroadcastTools.RaceInfo.Components.Thumbnails;
 using BroadcastTools.RaceInfo.Components.Views;
 using BroadcastTools.RaceInfo.ViewModels;
 using BroadcastTools.Repository.Models.Output;
