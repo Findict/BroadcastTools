@@ -1,3 +1,4 @@
+using BroadcastTools.Repository.Contexts.Models;
 using BroadcastTools.Repository.Models.Output;
 
 namespace BroadcastTools.Repository.Tests;
@@ -66,6 +67,29 @@ public class StandingsTests
 
         Assert.Equal(1, Driver(series, 1).Position);
         Assert.Equal(1, Driver(series, 2).Position);
+    }
+
+    [Fact]
+    public async Task ResultsFromAnotherSeries_DontCount()
+    {
+        using var fixture = new SeriesFixture(races: 2, droppedRaces: 1);
+        await fixture.Submit(1, [1, 2, 3, 4]);
+
+        await using (var db = fixture.CreateContext())
+        {
+            db.Series.Add(new DbSeries { Id = 2, Title = "Last season" });
+            db.Races.Add(new DbRace { Id = 10, SeriesId = 2, Title = "Old race", ScoringTableId = 1 });
+            await db.SaveChangesAsync();
+        }
+
+        fixture.AddResult(raceId: 10, driverId: 2, position: 1);
+
+        var series = await fixture.Load();
+
+        Assert.Equal(6, Driver(series, 2).Points);
+        Assert.Equal(1, Driver(series, 2).RacesDone);
+        Assert.Equal(1, Assert.Single(Driver(series, 2).Results).RaceId);
+        Assert.Equal(6, series.Teams.Single(t => t.Id == 2).Points);
     }
 
     [Fact]

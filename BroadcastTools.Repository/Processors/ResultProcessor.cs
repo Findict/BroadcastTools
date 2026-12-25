@@ -31,13 +31,15 @@ namespace BroadcastTools.Repository.Processors
 
             await RemoveOmittedResults(results.RaceId, results.DriverResults.Select(r => r.DriverId).ToList());
 
+            var existingResults = await _dbContext.DriverResults
+                .Where(r => r.RaceId == results.RaceId)
+                .ToDictionaryAsync(r => r.DriverId);
+
             foreach (var result in results.DriverResults.Where(r => existingDriverIds.Contains(r.DriverId)))
             {
                 var teamId = existingTeamIds.Contains(result.TeamId) ? result.TeamId : null;
-                var existing = _dbContext.DriverResults.AsTracking()
-                    .FirstOrDefault(r => r.DriverId == result.DriverId && r.RaceId == results.RaceId);
 
-                if (existing != null)
+                if (existingResults.TryGetValue(result.DriverId, out var existing))
                 {
                     existing.TeamId = teamId;
                     existing.Position = result.Position;

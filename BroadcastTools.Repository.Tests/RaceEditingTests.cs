@@ -27,6 +27,22 @@ public class RaceEditingTests
     }
 
     [Fact]
+    public async Task ResubmittingResults_UpdatesAddsAndRemovesTogether()
+    {
+        using var fixture = new SeriesFixture(races: 2);
+        await fixture.Submit(1, [1, 2, 3], fastestLap: 1);
+        await fixture.Submit(2, [1, 2, 3, 4]);
+
+        await fixture.Submit(1, [4, 2, 1], fastestLap: 4);
+
+        await using var check = fixture.CreateContext();
+        var results = check.DriverResults.Where(r => r.RaceId == 1).OrderBy(r => r.Position).ToList();
+        Assert.Equal([4, 2, 1], results.Select(r => r.DriverId));
+        Assert.Equal([true, false, false], results.Select(r => r.HadFastestLap));
+        Assert.Equal([1, 2, 3, 4], check.DriverResults.Where(r => r.RaceId == 2).OrderBy(r => r.Position).Select(r => r.DriverId));
+    }
+
+    [Fact]
     public async Task ResubmittingResults_KeepsDriversWhoLeftTheSeries()
     {
         using var fixture = new SeriesFixture(races: 1);

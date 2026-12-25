@@ -53,6 +53,8 @@ namespace BroadcastTools.RaceInfo
                 Path.Combine(Path.GetDirectoryName(dbLocation)!, "Settings.json"),
                 services.GetRequiredService<ILogger<SettingsStore>>()));
 
+            builder.Services.AddHostedService<DatabaseWarmUp>();
+
             builder.Services.AddMudServices();
             builder.Services.AddSignalR(o => { o.MaximumReceiveMessageSize = 102400000; });
             builder.Services.AddDbContext<DriverInfoDbContext>(options => options.UseSqlite($"Data Source={dbLocation};"));

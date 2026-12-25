@@ -31,10 +31,11 @@ public class SeriesProcessor : ISeriesProcessor
     {
         // Not tracked, so changes made in another browser tab are always picked up.
         // Split, because a single query returns every combination of driver, result, race and team.
+        // Only this series' results, or loading gets slower with every season a driver has done.
         var localSeries = await _dbContext.Series.AsNoTrackingWithIdentityResolution().AsSplitQuery()
             .Include(s => s.Entries)
                 .ThenInclude(s => s.Driver)
-                .ThenInclude(s => s.Results)
+                .ThenInclude(s => s.Results.Where(r => r.Race.SeriesId == id))
                 .ThenInclude(s => s.Race)
             .Include(s => s.Entries).ThenInclude(s => s.Team).ThenInclude(t => t.CarSpec)
             .Include(s => s.Races)
