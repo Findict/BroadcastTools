@@ -1,0 +1,88 @@
+@using BroadcastTools.Ams2
+@using BroadcastTools.RaceInfo.Ams2
+@implements IDisposable
+@inject IDialogService DialogService
+
+<div class="live-panel">
+    <div class="live-row">
+        <span class="live-status @(Current.IsReceiving ? "live-status-on" : "")" title="@(Live.IsReplay ? "Playing a recording" : "Automobilista 2")"></span>
+        @if (Current.IsReceiving)
+        {
+            <b>@SessionTitle</b>
+            <span>@SessionDetails</span>
+            @if (Live.IsReplay)
+            {
+                <span class="live-muted">(replay)</span>
+            }
+        }
+        else
+        {
+            <span class="live-muted">@(Live.Problem ?? "Not receiving anything from Automobilista 2. In the game, set Options > System > UDP Protocol Version to Project CARS 2.")</span>
+        }
+
+        <span class="live-spacer"></span>
+
+        @if (Current.FocusedDriver != null)
+        {
+            var focused = FindDriver(Current.FocusedDriver);
+
+            <span class="live-focus" title="On camera">
+                <MudIcon Icon="@Icons.Material.Filled.Videocam" Size="Size.Small" /> @(focused?.Name ?? Current.FocusedDriver)
+            </span>
+            <MudButton Size="Size.Small" Variant="Variant.Outlined" Color="Color.Primary" Disabled="@(focused == null || !IsInSeries(focused))" OnClick="() => OnShowDriver.InvokeAsync(focused!.Id)">Show driver</MudButton>
+        }
+
+        <MudSwitch T="bool" Value="Live.AutomaticOrder" ValueChanged="value => Live.AutomaticOrder = value" Color="Color.Success" Size="Size.Small" Label="Automatic order" title="Follow the order in the game. Turn off to arrange the drivers yourself." />
+    </div>
+
+    @if (Current.IsHoldingRace && Live.AutomaticOrder)
+    {
+        <div class="live-row live-notice">
+            <span>Keeping the order of the race, so its results can be submitted.</span>
+            <MudButton Size="Size.Small" Variant="Variant.Outlined" Color="Color.Warning" OnClick="Live.ReleaseRace">Follow the current session</MudButton>
+        </div>
+    }
+
+    @if (Current.UnnamedCars > 0)
+    {
+        <div class="live-row live-muted">Waiting for the names of @Current.UnnamedCars driver(s). The game sends those every two minutes.</div>
+    }
+
+    @if (_unlinked.Count > 0)
+    {
+        <div class="live-row live-notice">
+            <b>Not linked to a driver yet</b>
+            @if (_unlinked.Count(u => u.Suggestion != null) > 1)
+            {
+                <MudButton Size="Size.Small" Variant="Variant.Filled" Color="Color.Primary" Disabled="_isBusy" OnClick="LinkAllSuggestions">Link all @_unlinked.Count(u => u.Suggestion != null) suggestions</MudButton>
+            }
+        </div>
+        <div class="live-names">
+            @foreach (var (gameName, suggestion) in _unlinked)
+            {
+                <div class="live-name" @key="gameName">
+                    <span class="live-game-name">@gameName</span>
+                    @if (suggestion != null)
+                    {
+                        <MudButton Size="Size.Small" Variant="Variant.Filled" Color="Color.Primary" Style="text-transform: none;" Disabled="_isBusy" OnClick="() => Link(suggestion.Id, gameName)">Link to @suggestion.Name</MudButton>
+                    }
+                    <MudButton Size="Size.Small" Variant="Variant.Outlined" Disabled="_isBusy" OnClick="() => ChooseDriver(gameName)">@(suggestion == null ? "Choose driver" : "Other")</MudButton>
+                </div>
+            }
+        </div>
+    }
+
+    @if (_notInSeries.Count > 0)
+    {
+        <div class="live-row live-notice"><b>Not in this series</b></div>
+        <div class="live-names">
+            @foreach (var driver in _notInSeries)
+            {
+                <div class="live-name" @key="driver.Id">
+                    <span class="live-game-name">@driver.Name</span>
+                    <MudButton Size="Size.Small" Variant="Variant.Filled" Color="Color.Primary" OnClick="() => AddToSeries(driver)">Add to series</MudButton>
+                </div>
+            }
+        </div>
+    }
+</div>

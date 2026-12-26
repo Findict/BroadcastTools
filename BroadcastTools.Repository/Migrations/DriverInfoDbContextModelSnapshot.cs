@@ -49,6 +49,9 @@ namespace BroadcastTools.Repository.Migrations
                     b.Property<string>("FlagCode")
                         .HasColumnType("TEXT");
 
+                    b.Property<string>("GameName")
+                        .HasColumnType("TEXT");
+
                     b.Property<string>("Name")
                         .HasColumnType("TEXT");
 

@@ -33,6 +33,19 @@
     color: white;
 }
 
+.driver-item-on-camera {
+    outline: 2px solid #ffb74d;
+    outline-offset: -2px;
+}
+
+.driver-item-in-session {
+    flex-shrink: 0;
+    width: 8px;
+    height: 8px;
+    border-radius: 50%;
+    background: #3ddc84;
+}
+
 .driver-item-position {
     align-items: center;
     text-align: center;

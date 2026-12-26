@@ -7,5 +7,8 @@
         public string? Name { get; set; }
 
         public string? FlagCode { get; set; }
+
+        /// <summary>Empty removes the link with a name in the game, null keeps it.</summary>
+        public string? GameName { get; set; }
     }
 }

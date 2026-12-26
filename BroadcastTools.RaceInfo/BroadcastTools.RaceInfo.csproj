@@ -16,6 +16,7 @@
   </ItemGroup>
 
   <ItemGroup>
+    <ProjectReference Include="..\BroadcastTools.Ams2\BroadcastTools.Ams2.csproj" />
     <ProjectReference Include="..\BroadcastTools.Repository\BroadcastTools.Repository.csproj" />
   </ItemGroup>
 

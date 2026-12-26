@@ -5,6 +5,7 @@
 @inject ITeamProcessor _teamProcessor;
 @inject IRaceProcessor _raceProcessor;
 @inject IResultProcessor _resultProcessor;
+@using BroadcastTools.RaceInfo.Components.Views
 @using BroadcastTools.RaceInfo.Constants
 @using BroadcastTools.RaceInfo.ViewModels
 @using BroadcastTools.Repository.Processors.Interfaces
@@ -49,7 +50,9 @@
     <MudButton Color="Color.Tertiary" Variant="Variant.Filled" @onclick="() => SubmitResults()" Disabled="@(_selectedRace?.Id == null || _fastestLapDriver == null)">Submit results</MudButton>
 </div>
 
-<MudDropContainer T="DriverDropItemViewModel" @ref="_dropContainer" Items="@_driverDropItems" ItemsSelector="@((item,column) => item.Column == column)" ItemDropped="ItemMoved" Class="d-flex flex-row">
+<LiveSessionPanel Serie="_selectedSerie" Drivers="_drivers" OnDriversChanged="ReloadDrivers" OnShowDriver="id => Send(BroadcastPopupItem.SingleDriver, id)" />
+
+<MudDropContainer T="DriverDropItemViewModel" @ref="_dropContainer" Items="@_driverDropItems" ItemDisabled="@(_ => IsFollowingGame)" ItemsSelector="@((item,column) => item.Column == column)" ItemDropped="ItemMoved" Class="d-flex flex-row">
     <ChildContent>
         <MudPaper Elevation="0" Width="500px" MinHeight="400px" Class="px-2 pt-1 mx-2 d-flex driver-category-drop-zone flex-column rounded-lg">
             <MudText Typo="Typo.subtitle1"><b>Driving</b></MudText>
@@ -67,7 +70,7 @@
 
     <ItemRenderer>
         <MudPaper Elevation="25" Class="my-2 bg-transparent">
-            <div class="driver-item rounded-lg">
+            <div class="driver-item rounded-lg @(context.IsOnCamera ? "driver-item-on-camera" : "")">
                 @if(context.Column != DriverStateColumn.NotPresent) {
                     <div class="driver-item-position">
                         <div>@(context.Position + (context.Column == DriverStateColumn.Dnf ? _driverDropItems.Count(c => c.Column == DriverStateColumn.Driving) : 0))</div>
@@ -87,12 +90,20 @@
                         <span class="driver-team-name">(@(context.LiveTeam?.Name ?? "Reserve Driver"))</span>
                     }
                 </div>
+                @if (context.IsOnCamera)
+                {
+                    <MudIcon Icon="@Icons.Material.Filled.Videocam" Size="Size.Small" title="On camera" />
+                }
+                @if (context.IsInSession)
+                {
+                    <div class="driver-item-in-session" title="In the game"></div>
+                }
                 <div class="fi fi-@context.FlagCode driver-item-flag"></div>
                 <div class="driver-item-league-stats">
                     <div>P@(context.LeaguePosition)</div>
                     <div>@context.LeaguePoints</div>
                 </div>
-                <MudIconButton Size="Size.Small" Style="color: white" Icon="@Icons.Material.Filled.Timer" Disabled="_fastestLapDriver == context.Id" @onclick="() => SetFLDriver(context.Id)" />
+                <MudIconButton Size="Size.Small" Style="color: white" Icon="@Icons.Material.Filled.Timer" Disabled="@(_fastestLapDriver == context.Id || IsFollowingGame)" @onclick="() => SetFLDriver(context.Id)" />
                 <MudIconButton Size="Size.Small" Style="color: white;" Icon="@Icons.Material.Filled.Edit" @onclick="() => EditDriver(context.Id)" />
                 <MudIconButton class="mr-1" Size="Size.Small" Style="color: white;" Icon="@Icons.Material.Filled.LabelImportant" @onclick="() => Send(BroadcastPopupItem.SingleDriver, context.Id)" />
             </div>

@@ -27,6 +27,11 @@ namespace BroadcastTools.RaceInfo.ViewModels
 
         public int Index { get; set; }
 
+        /// <summary>Whether this driver is in the game right now.</summary>
+        public bool IsInSession { get; set; }
+
+        public bool IsOnCamera { get; set; }
+
         public int Position => Index + 1;
     }
 }

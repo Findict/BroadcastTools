@@ -1,3 +1,4 @@
+using BroadcastTools.RaceInfo.Ams2;
 using BroadcastTools.RaceInfo.Components;
 using BroadcastTools.RaceInfo.SignalR;
 using BroadcastTools.RaceInfo.SignalR.Hubs;
@@ -54,6 +55,10 @@ namespace BroadcastTools.RaceInfo
                 services.GetRequiredService<ILogger<SettingsStore>>()));
 
             builder.Services.AddHostedService<DatabaseWarmUp>();
+
+            builder.Services.Configure<Ams2Options>(builder.Configuration.GetSection("Ams2"));
+            builder.Services.AddSingleton<LiveRace>();
+            builder.Services.AddHostedService<Ams2Listener>();
 
             builder.Services.AddMudServices();
             builder.Services.AddSignalR(o => { o.MaximumReceiveMessageSize = 102400000; });

@@ -1,0 +1,68 @@
+.live-panel {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    margin-bottom: 8px;
+    padding: 6px 12px;
+    border-radius: 8px;
+    background: #161616;
+    color: white;
+}
+
+.live-row {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 12px;
+    min-height: 2rem;
+}
+
+.live-spacer {
+    flex-grow: 1;
+}
+
+.live-status {
+    flex-shrink: 0;
+    width: 12px;
+    height: 12px;
+    border-radius: 50%;
+    background: #777;
+}
+
+.live-status-on {
+    background: #3ddc84;
+}
+
+.live-muted {
+    color: #aaa;
+}
+
+.live-notice {
+    color: #ffb74d;
+}
+
+.live-focus {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    font-weight: bold;
+}
+
+.live-names {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+}
+
+.live-name {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    padding: 4px 8px;
+    border-radius: 8px;
+    background: #2a2a2a;
+}
+
+.live-game-name {
+    font-weight: bold;
+}

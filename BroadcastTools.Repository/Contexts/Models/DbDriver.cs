@@ -13,6 +13,9 @@ namespace BroadcastTools.Repository.Contexts.Models
 
         public string? FlagCode { get; set; }
 
+        /// <summary>The name this driver uses in the game.</summary>
+        public string? GameName { get; set; }
+
         public List<DbDriverResult> Results { get; set; }
         
         public List<DbSeriesEntry> Entries { get; set; }

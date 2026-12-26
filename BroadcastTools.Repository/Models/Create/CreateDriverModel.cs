@@ -8,6 +8,8 @@
 
         public string? FlagCode { get; set; }
 
+        public string? GameName { get; set; }
+
         public int? TeamId { get; set; }
     }
 }

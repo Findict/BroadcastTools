@@ -15,6 +15,9 @@ namespace BroadcastTools.RaceInfo.Components.Views
 
         [Parameter] public int SeriesId { get; set; }
         [Parameter] public int? DriverId { get; set; }
+        /// <summary>The driver to suggest when adding one.</summary>
+        [Parameter] public int? SuggestedDriverId { get; set; }
+
         [Parameter] public List<int> CurrentParticipantIds { get; set; } = [];
         
         [Inject] private IDriverProcessor _driverProcessor { get; set; }
@@ -45,6 +48,8 @@ namespace BroadcastTools.RaceInfo.Components.Views
                 DisplayValue = d.Name,
                 Key = d.Id
             }).ToList();
+
+            SelectedDriver = Drivers.FirstOrDefault(d => d.Key == SuggestedDriverId);
 
             if (DriverId != null)
             {

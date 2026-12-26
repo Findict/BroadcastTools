@@ -33,6 +33,8 @@ namespace BroadcastTools.RaceInfo.Components.Pages
 
         protected override async Task OnInitializedAsync()
         {
+            Live.Updated += OnLiveUpdated;
+            _drivers = await _driverProcessor.GetDrivers();
             _series = await _seriesProcessor.GetSeriesAsync();
 
             var rememberedSerie = _series.FirstOrDefault(s => s.Id == Settings.SelectedSeriesId);
@@ -129,6 +131,8 @@ namespace BroadcastTools.RaceInfo.Components.Pages
             {
                 _selectedRace = nextRace;
             }
+
+            FollowGame();
             
             StateHasChanged();
         }
@@ -165,6 +169,9 @@ namespace BroadcastTools.RaceInfo.Components.Pages
                     .ThenBy(s => s.LeaguePosition)
                     .ToList();
                 
+                // Stored results are there to be looked at or corrected, so the game shouldn't replace them.
+                if (results.Count > 0) Live.AutomaticOrder = false;
+
                 _driverDropItems.ForEach(d => d.Column = DriverStateColumn.NotPresent);
                 
                 foreach (var driverResult in results)
@@ -180,7 +187,14 @@ namespace BroadcastTools.RaceInfo.Components.Pages
                         driverResult.Position - 1;
                 }
 
+                FollowGame();
                 await Preload();
+            }
+
+            if (IsFollowingGame)
+            {
+                RefreshDropContainer();
+                return;
             }
 
             StateHasChanged();
@@ -219,6 +233,8 @@ namespace BroadcastTools.RaceInfo.Components.Pages
             }
 
             raceResult.DriverResults = driverResults;
+
+            if (!await ConfirmSubmit()) return;
 
             var updateSuccess = await _resultProcessor.ApplyResults(raceResult);
             
@@ -404,6 +420,8 @@ namespace BroadcastTools.RaceInfo.Components.Pages
         {
             _driverDropItems = _driverDropItems.OrderBy(d => d.Index).ToList();
 
+            // The container only knows about the new order after this page is drawn.
+            StateHasChanged();
             _dropContainer?.Refresh();
         }
 
@@ -413,6 +431,7 @@ namespace BroadcastTools.RaceInfo.Components.Pages
         public async ValueTask DisposeAsync()
         {
             _disposed = true;
+            Live.Updated -= OnLiveUpdated;
 
             if (hubConnection is not null)
             {

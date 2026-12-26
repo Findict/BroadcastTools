@@ -10,6 +10,7 @@
             <input class="col" placeholder="Flag Code" style="width: 50px;" maxlength="2" @bind-value="FlagCode"/>
             <div class="col fi fi-@FlagCode driver-item-flag"></div>
         </div>
+        <input placeholder="Name in the game" title="The name this driver uses in Automobilista 2" @bind-value="GameName"/>
     </DialogContent>
     <DialogActions>
         @if (DriverId != null)
