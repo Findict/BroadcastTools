@@ -12,6 +12,13 @@
 .standings-table {
     display: grid;
     grid-auto-rows: var(--line-height);
+    grid-column-gap: 0.25rem;
+}
+
+.race-flags {
+    grid-auto-rows: auto;
+    justify-items: center;
+    margin-bottom: 0.5rem;
 }
 
 .driver-name-item {
@@ -96,6 +103,17 @@
 
 .pos-3.driver-result::before {
     background-image: linear-gradient(#850,#420);
+}
+
+/* A purple corner that follows the slant, so the colour of the position stays visible. */
+.fastest-lap.driver-result::after {
+    content: '';
+    z-index: -1;
+    position: absolute;
+    inset: 2px;
+    transform: skew(-30deg);
+    border-radius: 4px;
+    background: linear-gradient(to top right, transparent 50%, #c22bff 50%) no-repeat top right / 1.1rem 1.1rem;
 }
 
 .driver-result {

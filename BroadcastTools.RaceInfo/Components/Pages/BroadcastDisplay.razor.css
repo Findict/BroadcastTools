@@ -4,6 +4,11 @@
     height: 100vh;
 }
 
+/* Some shapes are drawn behind their text with a negative z-index. This keeps them in front of the page's own background. */
+.master-div {
+    isolation: isolate;
+}
+
 /* Practically invisible, but not 0: the browser doesn't draw fully transparent elements at all. */
 .warm-up {
     position: absolute;

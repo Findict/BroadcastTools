@@ -1,6 +1,14 @@
 ﻿@using BroadcastTools.RaceInfo.Constants
 
 <div class="scoring-table-container">
+    @if (ViewModel?.Race?.RoundNumber != null)
+    {
+        <div class="scoring-table-title">
+            <div class="logo-ssr" style="width: 6rem; height:6rem; grid-row: 1 / span 2"></div>
+            <div style="grid-row: 1; grid-column: 2;">STANDINGS AFTER ROUND @(ViewModel?.Race?.RoundNumber)</div>
+            <div style="grid-row: 2; grid-column: 2;">@(ViewModel?.Race?.Title.ToUpper())</div>
+        </div>
+    }
     <div class="d-grid scoring-table scoring-table-header" style="@Columns">
         <div></div>
         <div></div>
@@ -26,8 +34,9 @@
                 {
                     var result = ViewModel.GetSeasonResult(driver, race);
                     var showAsDnf = result?.Status == DriverStateColumn.Dnf && result.Points == 0;
+                    var podiumClass = !showAsDnf && result?.Position is >= 1 and <= 3 ? $"pos-{result.Position}" : "";
 
-                    <div class="element-backdrop race-result @(result?.FastestLap ?? false ? "fastest-lap" : "")">@(showAsDnf ? "DNF" : result?.Position.ToString() ?? "")</div>
+                    <div class="element-backdrop race-result @podiumClass @(result?.FastestLap ?? false ? "fastest-lap" : "")">@(showAsDnf ? "DNF" : result?.Position.ToString() ?? "")</div>
                 }
                 <div class="element-backdrop text-end">@driver.Driver?.Points</div>
             }

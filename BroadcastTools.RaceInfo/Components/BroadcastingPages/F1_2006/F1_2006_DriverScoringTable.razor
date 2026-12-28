@@ -12,7 +12,7 @@
     <div class="scoring-table scoring-table-header" style="@Columns">
         @foreach (var (i, race) in (ViewModel?.Races ?? []).Index())
         {
-            <F1_2006_FlagBox Flag="@race.FlagCode" GridCol="@(FirstRaceColumn + i)"/>
+            <F1_2006_FlagBox Flag="@race.FlagCode" GridCol="@RaceColumn(i)"/>
         }
     </div>
 
@@ -26,19 +26,19 @@
                 @foreach (var (i, race) in ViewModel!.Races.Index())
                 {
                     var result = ViewModel.GetSeasonResult(driver, race);
-                    <F1_2006_Box Class="part-centered" Style="@ResultStyle(result)" GridCol="@(FirstRaceColumn + i)">@result?.Position</F1_2006_Box>
+                    <F1_2006_Box Class="@($"part-centered {(result?.FastestLap ?? false ? "fastest-lap" : "")}")" Style="@ResultStyle(result)" GridCol="@RaceColumn(i)">@result?.Position</F1_2006_Box>
                 }
-                <F1_2006_Box Class="part-bg-white part-centered" GridCol="@(FirstRaceColumn + ViewModel.Races.Count + 1)">@driver.Driver?.Points</F1_2006_Box>
+                <F1_2006_Box Class="part-bg-white part-centered" GridCol="@(RaceColumn(ViewModel.Races.Count) + 1)">@driver.Driver?.Points</F1_2006_Box>
             }
         </div>
     </PagedList>
 </div>
 
 @code {
-    // Position, name, flag and a gap come first.
-    private const int FirstRaceColumn = 5;
+    // Position, name, flag and a gap come first, and each race is followed by a narrow gap.
+    private static int RaceColumn(int raceIndex) => 5 + raceIndex * 2;
 
-    private string Columns => $"grid-template-columns: 3rem 22rem 3rem 1rem repeat({Math.Max(ViewModel?.Races.Count ?? 0, 1)}, 3rem) 1rem 5rem;";
+    private string Columns => $"grid-template-columns: 3rem 22rem 3rem 1rem repeat({Math.Max(ViewModel?.Races.Count ?? 0, 1)}, 3rem 0.25rem) 0.75rem 5rem;";
 
     private static string ResultStyle(DriverResult? result)
     {
@@ -52,6 +52,6 @@
             _ => "#50526b",
         };
 
-        return $"color: white; background: {background};{(result?.FastestLap ?? false ? " box-shadow: inset 0 0 0 4px #c724d6;" : "")}";
+        return $"color: white; background: {background};";
     }
 }

@@ -1,13 +1,29 @@
 ﻿.scoring-table-container {
-    margin: 10vh 15vw 0 15vw;
+    margin: 5vh 15vw 0 15vw;
+}
+
+.scoring-table-title {
+    display: grid;
+    grid-template-columns: 6.5rem 1fr;
+    grid-template-rows: repeat(2, 2.75rem);
+    grid-gap: 0.5rem;
+    margin-bottom: 1rem;
+    padding: 1rem;
+    color: white;
+    background: #000000E0;
+    border-radius: 1rem;
+    font-size: 2rem;
+    white-space: nowrap;
 }
 
 .element-backdrop {
     color: white;
     background: #000000E0;
-    padding: 0px 8px;
+    /* The font sits low on its line; the space below brings it back to the middle. */
+    padding: 0 8px 0.1875rem;
     border-radius: 8px;
     overflow: hidden;
+    align-content: center;
 }
 
 /* elements */
@@ -23,13 +39,44 @@
     margin-bottom: 0.25rem;
 }
 
-.race-result {
-    text-align: center;
-    padding: 0;
+/* As a block, or the flag hangs below its row like a letter on a text line. */
+.scoring-table-header .flag-large {
+    display: block;
+    margin: 0 auto;
 }
 
+.race-result {
+    text-align: center;
+    padding-left: 0;
+    padding-right: 0;
+}
+
+.pos-1 {
+    background: #b8860b;
+}
+
+.pos-2 {
+    background: #8c8f99;
+}
+
+.pos-3 {
+    background: #8f5a2b;
+}
+
+/* A purple corner, so the colour of the position stays visible. */
 .fastest-lap {
-    color: #ff44ffff
+    position: relative;
+}
+
+.fastest-lap::after {
+    content: '';
+    position: absolute;
+    top: 0;
+    right: 0;
+    width: 1.1rem;
+    height: 1.1rem;
+    background: #c22bff;
+    clip-path: polygon(0 0, 100% 0, 100% 100%);
 }
 
 .team-color-indicator {
@@ -96,6 +143,7 @@
 
     .dp-medium > .driver-position {
         font-size: 2.3rem;
+        top: 0.1rem;
     }
 
 .driver-position {

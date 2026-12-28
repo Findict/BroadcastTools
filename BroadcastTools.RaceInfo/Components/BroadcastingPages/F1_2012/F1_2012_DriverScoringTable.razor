@@ -6,8 +6,15 @@
         <div class="logo-ssr" style="width: 6rem; height:6rem; grid-row: 1 / span 2"></div>
     </div>
 
+    <div class="standings-table race-flags" style="@Columns">
+        @foreach (var (i, race) in (ViewModel?.Races ?? []).Index())
+        {
+            <div class="fi fi-@race.FlagCode flag-medium" style="grid-column: @(i + 2);"></div>
+        }
+    </div>
+
     <PagedList Element="@ViewModel?.DriverScoringTableElement" LineHeight="2.5">
-        <div class="standings-table" style="grid-template-columns: 27rem repeat(@(ViewModel?.Races.Count ?? 0), 3rem) 6rem;">
+        <div class="standings-table" style="@Columns">
             @foreach (var driver in ViewModel?.StandingsDrivers ?? [])
             {
                 <div class="skew-bg dark-gradient-bg driver-name-item">
@@ -32,3 +39,7 @@
         </div>
     </PagedList>
 </div>
+
+@code {
+    private string Columns => $"grid-template-columns: 27rem repeat({Math.Max(ViewModel?.Races.Count ?? 0, 1)}, 3rem) 6rem;";
+}
