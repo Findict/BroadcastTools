@@ -28,10 +28,16 @@
                 </div>
                 <div class="ri-row justify-content-between">
                     @driver.Driver?.Name?.ToUpper()
-                    @if (isFastestLapDriver)
-                    {
-                        <i class="bi bi-stopwatch-fill fastest-lap-icon"></i>
-                    }
+                    <div class="ri-row driver-markers">
+                        @if (isFastestLapDriver)
+                        {
+                            <i class="bi bi-stopwatch-fill fastest-lap-icon"></i>
+                        }
+                        @if (driver.IsReserveDriver)
+                        {
+                            <div class="reserve-driver-marker"><span>R</span></div>
+                        }
+                    </div>
                 </div>
                 <div class="fi fi-@driver.Driver?.FlagCode flag-medium"></div>
                 <div class="ri-row">

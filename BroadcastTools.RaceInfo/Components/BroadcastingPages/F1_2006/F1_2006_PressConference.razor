@@ -10,20 +10,20 @@
     @foreach (var driver in ViewModel?.PressConferenceDrivers ?? [])
     {
         <div class="press-conference-driver">
-            <F1_2006_Box Class="part-bg-white part-text" Style="font-size: 1.8rem;" GridRow="1" GridCol="1">@driver.Driver?.Name</F1_2006_Box>
-            <F1_2006_FlagBox Flag="@driver.Driver?.FlagCode" GridRow="1" GridCol="2"/>
-            <F1_2006_Box Class="part-bg-gray part-text" Style="font-size: 1.8rem;" GridRow="2" GridCol="1">@(driver.LiveTeam?.Name ?? "Reserve driver")</F1_2006_Box>
+            @if (driver.Driver?.RacesDone > 0)
+            {
+                <F1_2006_Box Class="@($"{(driver.Driver.Position == 1 ? "part-bg-red" : "part-bg-gray")} part-centered")" Style="grid-row: 1 / span 2; width: 4rem; font-size: 3rem; line-height: 6rem;" GridCol="1">@driver.Driver.Position</F1_2006_Box>
+            }
+            <F1_2006_Box Class="part-bg-white part-text" Style="font-size: 1.8rem;" GridRow="1" GridCol="2">@driver.Driver?.Name</F1_2006_Box>
+            <F1_2006_FlagBox Flag="@driver.Driver?.FlagCode" GridRow="1" GridCol="3"/>
+            <F1_2006_Box Class="part-bg-gray part-text" Style="font-size: 1.8rem;" GridRow="2" GridCol="2">@(driver.LiveTeam?.Name ?? "Reserve driver")</F1_2006_Box>
             @if (driver.LiveTeam != null)
             {
-                <F1_2006_TeamLogoBox Team="@driver.LiveTeam" GridRow="2" GridCol="2"/>
+                <F1_2006_TeamLogoBox Team="@driver.LiveTeam" GridRow="2" GridCol="3"/>
             }
             else
             {
-                <F1_2006_Box Class="part-bg-black part-centered part-italic" GridRow="2" GridCol="2">R</F1_2006_Box>
-            }
-            @if (driver.Driver?.RacesDone > 0)
-            {
-                <F1_2006_Box Class="@($"{(driver.Driver.Position == 1 ? "part-bg-red" : "part-bg-gray")} part-centered")" Style="grid-row: 1 / span 2; font-size: 3rem; line-height: 6rem;" GridCol="3">@driver.Driver.Position</F1_2006_Box>
+                <F1_2006_Box Class="part-bg-black part-centered part-italic" GridRow="2" GridCol="3">R</F1_2006_Box>
             }
         </div>
     }

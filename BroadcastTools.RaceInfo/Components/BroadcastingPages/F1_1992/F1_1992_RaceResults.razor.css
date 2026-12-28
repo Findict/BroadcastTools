@@ -75,7 +75,22 @@
     font-size: 2.3rem;
 }
 
+.driver-markers {
+    margin-right: 8px;
+}
+
 .fastest-lap-icon {
     color: fuchsia;
-    margin-right: 8px;
+}
+
+.reserve-driver-marker {
+    color: white;
+    background: black;
+    width: 2rem;
+    height: 2rem;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 2rem;
+    padding: 0px 2px 2px 0px;
 }

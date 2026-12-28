@@ -8,6 +8,8 @@
     grid-column-gap: 2rem;
     grid-row-gap: -2px;
     grid-template-columns: 1fr auto;
+    /* The slanted title sticks out on the left; this lines it up with the rows. */
+    padding-left: 0.3rem;
 }
 
 .team-drivers-table {

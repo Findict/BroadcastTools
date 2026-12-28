@@ -7,6 +7,8 @@
     margin-bottom: 2rem;
     grid-column-gap: 2rem;
     grid-template-columns: 1fr auto;
+    /* The slanted title sticks out on the left; this lines it up with the rows. */
+    padding-left: 1rem;
 }
 
 .standings-table {

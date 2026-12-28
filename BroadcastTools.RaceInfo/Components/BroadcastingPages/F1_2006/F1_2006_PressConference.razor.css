@@ -19,6 +19,6 @@
 
 .press-conference-driver {
     display: grid;
-    grid-template-columns: 16rem 3rem 4rem;
+    grid-template-columns: auto 16rem 3rem;
     grid-template-rows: 3rem 3rem;
 }

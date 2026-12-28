@@ -13,6 +13,13 @@
                 var showPosition = driver?.Driver?.RacesDone > 0;
                 
                 <div class="single-driver-info-container">
+                    @if (showPosition)
+                    {
+                        <div class="skew-bg medium-gradient-bg driver-position">
+                            @driver?.Driver?.Position
+                        </div>
+                    }
+
                     <div class="skew-bg dark-gradient-bg driver-name" style="@(showPosition ? string.Empty : "grid-column: 1 / 2 span")">
                         <div>@driver?.Driver?.Name?.ToUpper()</div>
                         <div class="fi fi-@driver?.Driver?.FlagCode flag-medium"></div>
@@ -26,13 +33,6 @@
                             <div class="reserve-driver-marker">R</div>
                         }
                     </div>
-
-                    @if (showPosition)
-                    {
-                        <div class="skew-bg medium-gradient-bg driver-position">
-                            @driver?.Driver?.Position
-                        </div>
-                    }
                 </div>
             }
         }

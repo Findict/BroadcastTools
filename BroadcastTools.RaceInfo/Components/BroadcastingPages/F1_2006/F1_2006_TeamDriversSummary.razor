@@ -16,9 +16,9 @@
                     <F1_2006_Box Class="part-bg-gray part-text" Style="@(team.CarSpec == null ? "grid-column-end: span 5;" : "grid-column-end: span 4;")" GridRow="1" GridCol="2">@team.Name</F1_2006_Box>
                     @if (team.CarSpec != null)
                     {
-                        <F1_2006_Box Class="part-italic part-centered" Style="@($"color: white; background: {team.CarSpec.Color};")" GridRow="1" GridCol="6">@team.CarSpec.Short</F1_2006_Box>
+                        <F1_2006_Box Class="part-italic part-centered" Style="@($"color: white; background: {team.CarSpec.Color};")" GridRow="1" GridCol="7">@team.CarSpec.Short</F1_2006_Box>
                     }
-                    <F1_2006_FlagBox Flag="@team.FlagCode" GridRow="1" GridCol="7"/>
+                    <F1_2006_FlagBox Flag="@team.FlagCode" GridRow="1" GridCol="@(team.CarSpec == null ? 7 : 6)"/>
 
                     @foreach (var (i, driver) in drivers.Index())
                     {
