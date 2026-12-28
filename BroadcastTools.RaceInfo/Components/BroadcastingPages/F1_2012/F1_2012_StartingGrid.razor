@@ -1,9 +1,5 @@
 ﻿<div class="starting-grid-container">
-    <div class="starting-grid-header">
-        <div class="skew-bg light-gradient-bg heading-element" style="grid-row: 1; grid-column: 1; left: 0.875rem;">@(ViewModel?.Race?.Title.ToUpper())</div>
-        <div class="skew-bg dark-gradient-bg heading-element" style="grid-row: 2; grid-column: 1; right: 0.875rem">STARTING GRID</div>
-        <div class="logo-ssr" style="width: 6rem; height:6rem; grid-row: 1 / span 2"></div>
-    </div>
+    <F1_2012_Header Title="@ViewModel?.RaceTitle" Subtitle="Starting Grid" Indent="0.3rem"/>
 
     <PagedList Element="@ViewModel?.StartingGridElement" LineHeight="2.5" LineGap="1" LinesPerPage="@(PageSize + 1)">
         <div class="starting-grid-layout">

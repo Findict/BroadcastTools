@@ -29,6 +29,8 @@ namespace BroadcastTools.RaceInfo.ViewModels
         public BroadcastAnimationItemViewModel CalendarElement { get; set; } = new(BroadcastAnimationTypes.ManualToggle);
 
         public BroadcastAnimationItemViewModel SafetyCarElement { get; set; } = new(BroadcastAnimationTypes.ManualToggle);
+
+        public ChampionshipSummaryAnimationItemViewModel ChampionshipSummaryElement { get; set; } = new();
         
         public Race? Race { get; set; }
 
@@ -45,6 +47,18 @@ namespace BroadcastTools.RaceInfo.ViewModels
         public List<Race> Races { get; set; } = new();
 
         public List<DriverResults> DriverResults { get; set; } = new();
+
+        // Titles of the graphics, shared by all styles.
+
+        public string RaceTitle => $"{SeriesName} {Race?.Title}";
+
+        public string ResultsSubtitle => $"Round {Race?.RoundNumber}, after {Race?.Laps} Laps";
+
+        public string StandingsSubtitle => $"Standings, after Round {Race?.RoundNumber}";
+
+        public string TeamStandingsSubtitle => $"Team Standings, after Round {Race?.RoundNumber}";
+
+        public string ScoringTableSubtitle => $"Results, after Round {Race?.RoundNumber}";
 
         // What the graphics show, in order. Shared by all styles and used for the number of pages.
 
@@ -92,7 +106,7 @@ namespace BroadcastTools.RaceInfo.ViewModels
         [
             SingleDriverElement, PressConferenceElement, RaceWinnerElement, ChampionshipWinnerElement, StandingsElement,
             TeamsStandingsElement, RaceResultsElement, StartingGridElement, TeamDriversElement, DriverScoringTableElement,
-            CalendarElement, SafetyCarElement
+            CalendarElement, SafetyCarElement, ChampionshipSummaryElement
         ];
 
         public bool IsOnAir => Elements.Any(e => e.IsActive);
@@ -106,6 +120,7 @@ namespace BroadcastTools.RaceInfo.ViewModels
             var viewModel = new BroadcastPageViewModel();
             viewModel.UpdateValues(driverInfo);
             viewModel.ActiveDriver = driverInfo.Drivers.FirstOrDefault();
+            viewModel.ChampionshipSummaryElement.Summary = ChampionshipSummaryViewModel.Create(viewModel);
 
             foreach (var element in viewModel.Elements)
             {

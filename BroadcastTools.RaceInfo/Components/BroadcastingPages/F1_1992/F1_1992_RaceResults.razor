@@ -3,11 +3,7 @@
 <div class="driver-standings-container @(!(ViewModel?.RaceResultsElement.NotActivated ?? false) ? string.Empty : "d-none")">
     @if (ViewModel?.Race?.RoundNumber != null)
     {
-        <div class="standings-header">
-            <div class="logo-ssr" style="width: 6rem; height:6rem; grid-row: 1 / span 2"></div>
-            <div style="grid-row: 1; grid-column: 2;">@(ViewModel?.Race?.Title.ToUpper())</div>
-            <div style="grid-row: 2; grid-column: 2;">ROUND @(ViewModel?.Race?.RoundNumber), AFTER @(ViewModel?.Race?.Laps) LAPS</div>
-        </div>
+        <F1_1992_Header Title="@ViewModel?.RaceTitle" Subtitle="@ViewModel?.ResultsSubtitle" MarginBottom="2rem"/>
     }
 
     <div class="d-grid standings-table standings-table-header">

@@ -1,0 +1,114 @@
+@using BroadcastTools.RaceInfo.ViewModels
+
+@if (Element is { NotActivated: false, Summary: { } summary })
+{
+    <div class="summary">
+        @if (Element.ActiveTable is { } table)
+        {
+            <div class="summary-panel tables-panel">
+                <ChampionshipSummaryTable Element="Element">
+                    <F1_1992_Header Title="@summary.GetTitle(table)" Subtitle="@summary.GetSubtitle(table)" MarginBottom="2rem"/>
+
+                    @if (table == SummaryTable.TeamStandings)
+                    {
+                        <div class="table-row team-row table-header">
+                            <div></div>
+                            <div>TEAM</div>
+                            <div></div>
+                            <div class="points">POINTS</div>
+                        </div>
+                    }
+                    else
+                    {
+                        <div class="table-row table-header">
+                            <div></div>
+                            <div>DRIVER</div>
+                            <div></div>
+                            <div>TEAM</div>
+                            <div class="points">POINTS</div>
+                        </div>
+                    }
+
+                    <ChampionshipSummaryRows Element="Element" LineHeight="3" LineGap="0.5">
+                        @switch (table)
+                        {
+                            case SummaryTable.RaceResult:
+                                foreach (var result in summary.Results)
+                                {
+                                    <div class="table-row">
+                                        <div class="position-square @(result.IsDnf ? "dnf" : string.Empty)">@result.Result.Position</div>
+                                        <div class="ri-row justify-content-between">
+                                            @result.Driver?.Name?.ToUpper()
+                                            <div class="ri-row driver-markers">
+                                                @if (result.Result.FastestLap)
+                                                {
+                                                    <i class="bi bi-stopwatch-fill fastest-lap-icon"></i>
+                                                }
+                                                @if (result.IsReserveDriver)
+                                                {
+                                                    <div class="reserve-driver-marker"><span>R</span></div>
+                                                }
+                                            </div>
+                                        </div>
+                                        <div class="fi fi-@result.Driver?.FlagCode flag-medium"></div>
+                                        <div class="ri-row">
+                                            <F1_1992_TeamLogo Team="@result.Team"/>
+                                            <div>@(result.Team?.Name?.ToUpper() ?? "RESERVE DRIVER")</div>
+                                        </div>
+                                        <div class="points">+@result.Result.Points</div>
+                                    </div>
+                                }
+                                break;
+                            case SummaryTable.DriverStandings:
+                                foreach (var driver in summary.Drivers)
+                                {
+                                    <div class="table-row">
+                                        <div class="position-square">@driver.Position</div>
+                                        <div>@driver.Name?.ToUpper()</div>
+                                        <div class="fi fi-@driver.FlagCode flag-medium"></div>
+                                        <div class="ri-row">
+                                            <F1_1992_TeamLogo Team="@driver.Team"/>
+                                            <div>@(driver.Team?.Name?.ToUpper() ?? "RESERVE DRIVER")</div>
+                                        </div>
+                                        <div class="points">@driver.Points</div>
+                                    </div>
+                                }
+                                break;
+                            case SummaryTable.TeamStandings:
+                                foreach (var team in summary.Teams)
+                                {
+                                    <div class="table-row team-row">
+                                        <div class="position-square">@team.Position</div>
+                                        <div class="ri-row">
+                                            <F1_1992_TeamLogo Team="@team"/>
+                                            <div class="team-name">@team.Name?.ToUpper()</div>
+                                        </div>
+                                        <div class="fi fi-@team.FlagCode flag-medium"></div>
+                                        <div class="points">@team.Points</div>
+                                    </div>
+                                }
+                                break;
+                        }
+                    </ChampionshipSummaryRows>
+                </ChampionshipSummaryTable>
+            </div>
+        }
+
+        <div class="summary-panel calendar-panel">
+            <F1_1992_Header Title="Semi Slick Racing" Subtitle="@summary.SeriesName" ShowLogo="false"/>
+            <div class="calendar-table">
+                @foreach (var race in summary.Calendar)
+                {
+                    <div class="position-square @(race.Id == summary.CurrentRaceId ? "current-race" : string.Empty)">@race.RoundNumber</div>
+                    <div>@race.Title</div>
+                    <div class="fi fi-@race.FlagCode flag-medium"></div>
+                    <div class="text-end">@race.StartTime?.ToString("dd MMM")</div>
+                }
+            </div>
+        </div>
+    </div>
+}
+
+@code {
+    [Parameter] public ChampionshipSummaryAnimationItemViewModel? Element { get; set; }
+}

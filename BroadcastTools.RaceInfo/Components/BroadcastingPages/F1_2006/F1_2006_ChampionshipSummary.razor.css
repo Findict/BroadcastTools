@@ -1,0 +1,52 @@
+/* Sizes are those of the regular results, standings and calendar. */
+.summary {
+    position: absolute;
+    inset: 0;
+    /* Behind the other graphics, so they can still be shown on top. */
+    z-index: -2;
+    display: grid;
+    grid-template-columns: auto auto;
+    place-content: center;
+    align-items: start;
+    gap: 3rem;
+}
+
+/* As high as the race result, the tallest table, so nothing moves when the next one comes up. */
+.tables {
+    width: 71rem;
+    height: 48.5rem;
+}
+
+.results-table-header {
+    display: grid;
+    margin-bottom: 2rem;
+    grid-column-gap: 2rem;
+    grid-template-columns: 1fr auto;
+}
+
+.standings-table {
+    display: grid;
+    grid-auto-rows: 3rem;
+}
+
+.results {
+    grid-template-columns: 3rem 1fr 3rem 3rem 1rem 3rem 20rem 3rem 1rem 5rem;
+}
+
+.drivers {
+    grid-template-columns: 3rem 1fr 3rem 1rem 3rem 20rem 3rem 1rem 5rem 1rem 3rem;
+}
+
+.teams {
+    grid-template-columns: 3rem 1rem 3rem 1fr 3rem 3rem 1rem 5rem;
+}
+
+.calendar-header {
+    grid-template-columns: 1fr;
+}
+
+.calendar-table {
+    display: grid;
+    grid-template-columns: 3rem 1rem auto 3rem 1rem auto;
+    grid-auto-rows: 3rem;
+}

@@ -1,0 +1,10 @@
+<div class="header" style="margin-bottom: @MarginBottom;">
+    <div class="titles" style="--length: @Math.Max(Title?.Length ?? 0, 1);">
+        <div class="title">@Title</div>
+        <div>@Subtitle</div>
+    </div>
+    @if (ShowLogo)
+    {
+        <div class="logo-ssr"></div>
+    }
+</div>

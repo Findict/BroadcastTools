@@ -20,6 +20,8 @@
 /* layouts */
 .f1_1992 {
     --page-scroll-duration: 0.5s;
+    /* Everything in capitals, also names that are entered in lower case. */
+    text-transform: uppercase;
 
     .ri-bottom-bar {
         position: absolute;
@@ -124,15 +126,6 @@
         filter: drop-shadow(0 0 2.5px black);
     }
     
-    .standings-table-header {
-        display: grid;
-        grid-template-columns: 6.5rem 1fr;
-        grid-template-rows: repeat(2, 2.75rem);
-        grid-gap: 0.5rem;
-        font-size: 2rem;
-        margin: 0rem 0rem 1rem 0rem;
-        filter: drop-shadow(0 0 2.5px black);
-    }
     
     .starting-grid-layout {
         display: grid;
@@ -360,6 +353,8 @@
 }
 
 .f1_2012 {
+    text-transform: uppercase;
+
     .ri-driver-pos-1 {
         position: absolute;
         bottom: 10vh;

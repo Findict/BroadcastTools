@@ -1,0 +1,100 @@
+@using BroadcastTools.RaceInfo.ViewModels
+
+@if (Element is { NotActivated: false, Summary: { } summary })
+{
+    <div class="summary">
+        @if (Element.ActiveTable is { } table)
+        {
+            <div class="tables">
+                <ChampionshipSummaryTable Element="Element">
+                    <F1_2012_Header Title="@summary.GetTitle(table)" Subtitle="@summary.GetSubtitle(table)"/>
+
+                    <ChampionshipSummaryRows Element="Element" LineHeight="2.5" Bleed="1">
+                        @switch (table)
+                        {
+                            case SummaryTable.RaceResult:
+                                <div class="standings-table">
+                                    @foreach (var result in summary.Results)
+                                    {
+                                        <div class="skew-bg dark-gradient-bg driver-name-item">
+                                            <div class="driver-position @(result.IsDnf ? "dnf" : string.Empty)">@result.Result.Position</div>
+                                            <div class="driver-name">@result.Driver?.Name?.ToUpper()</div>
+                                            <div class="fi fi-@result.Driver?.FlagCode flag-medium"></div>
+                                        </div>
+                                        <div class="skew-bg blue-tint-gradient-bg team-name-item">
+                                            <F1_2012_TeamLogo Team="@result.Team"/>
+                                            <div>@(result.Team?.Name?.ToUpper() ?? "RESERVE DRIVER")</div>
+                                            @if (result is { IsReserveDriver: true, Team: not null })
+                                            {
+                                                <div class="reserve-driver-marker">R</div>
+                                            }
+                                        </div>
+                                        <div class="skew-bg dark-gradient-bg race-points">+@result.Result.Points</div>
+                                    }
+                                </div>
+                                break;
+                            case SummaryTable.DriverStandings:
+                                <div class="standings-table">
+                                    @foreach (var driver in summary.Drivers)
+                                    {
+                                        <div class="skew-bg dark-gradient-bg driver-name-item">
+                                            <div class="driver-position">@driver.Position</div>
+                                            <div class="driver-name">@driver.Name?.ToUpper()</div>
+                                            <div class="fi fi-@driver.FlagCode flag-medium"></div>
+                                        </div>
+                                        <div class="skew-bg blue-tint-gradient-bg team-name-item">
+                                            <F1_2012_TeamLogo Team="@driver.Team"/>
+                                            <div>@(driver.Team?.Name?.ToUpper() ?? "RESERVE DRIVER")</div>
+                                        </div>
+                                        <div class="skew-bg dark-gradient-bg race-points">@driver.Points</div>
+                                    }
+                                </div>
+                                break;
+                            case SummaryTable.TeamStandings:
+                                <div class="standings-table teams">
+                                    @foreach (var team in summary.Teams)
+                                    {
+                                        <div class="skew-bg medium-gradient-bg team-position">@team.Position</div>
+                                        <div class="skew-bg blue-tint-gradient-bg team-name-item with-flag">
+                                            <F1_2012_TeamLogo Team="@team"/>
+                                            <div>@team.Name?.ToUpper()</div>
+                                            <div class="fi fi-@team.FlagCode flag-medium"></div>
+                                        </div>
+                                        <div class="skew-bg dark-gradient-bg race-points">@team.Points</div>
+                                    }
+                                </div>
+                                break;
+                        }
+                    </ChampionshipSummaryRows>
+
+                    @if (table == SummaryTable.RaceResult)
+                    {
+                        <div class="skew-bg dark-gradient-bg fastest-lap-element">
+                            FASTEST LAP: @summary.FastestLapDriverName?.ToUpper()
+                        </div>
+                    }
+                </ChampionshipSummaryTable>
+            </div>
+        }
+
+        <div>
+            <F1_2012_Header Title="Semi Slick Racing" Subtitle="@summary.SeriesName" ShowLogo="false" Indent="0.875rem"/>
+            <div class="calendar-table">
+                @foreach (var race in summary.Calendar)
+                {
+                    var currentClass = race.Id == summary.CurrentRaceId ? "current-race" : string.Empty;
+                    <div class="skew-bg dark-gradient-bg race-number @currentClass">@race.RoundNumber</div>
+                    <div class="skew-bg dark-gradient-bg race-name @currentClass">
+                        <div>@race.Title</div>
+                        <div class="fi fi-@race.FlagCode flag-medium"></div>
+                    </div>
+                    <div class="skew-bg dark-gradient-bg race-date @currentClass">@race.StartTime?.ToString("dd MMM")</div>
+                }
+            </div>
+        </div>
+    </div>
+}
+
+@code {
+    [Parameter] public ChampionshipSummaryAnimationItemViewModel? Element { get; set; }
+}

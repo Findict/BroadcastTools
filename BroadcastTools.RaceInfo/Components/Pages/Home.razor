@@ -46,6 +46,7 @@
     <MudButton StartIcon="@Icons.Material.Filled.MilitaryTech" class="mr-2" Color="Color.Primary" Variant="Variant.Filled" @onclick="() => Send(BroadcastPopupItem.RaceWinner)">Race winner</MudButton>
     <MudButton StartIcon="@Icons.Material.Filled.Flag" class="mr-2" Color="Color.Primary" Variant="Variant.Filled" @onclick="() => Send(BroadcastPopupItem.Results)">Race results</MudButton>
     <MudButton StartIcon="@Icons.Material.Filled.EmojiEvents" class="mr-2" Color="Color.Primary" Variant="Variant.Filled" @onclick="() => Send(BroadcastPopupItem.ChampionshipWinner)">Declare champion</MudButton>
+    <MudButton StartIcon="@Icons.Material.Filled.Summarize" class="mr-2" Color="Color.Primary" Variant="Variant.Filled" @onclick="() => Send(BroadcastPopupItem.ChampionshipSummary)">Championship summary</MudButton>
     <MudButton StartIcon="@Icons.Material.Filled.CarCrash" class="mr-2" Color="Color.Secondary" Variant="Variant.Outlined" @onclick="() => Send(BroadcastPopupItem.SafetyCar)">Safety car</MudButton>
     <MudButton Color="Color.Tertiary" Variant="Variant.Filled" @onclick="() => SubmitResults()" Disabled="@(_selectedRace?.Id == null || _fastestLapDriver == null)">Submit results</MudButton>
 </div>

@@ -1,0 +1,15 @@
+@* One table of the championship summary with its header. Fades in, and out again right before the next one comes up. *@
+@using System.Globalization
+@using BroadcastTools.RaceInfo.ViewModels
+
+<div class="summary-table" @key="Element.TableKey" style="@Style">
+    @ChildContent
+</div>
+
+@code {
+    [Parameter, EditorRequired] public required ChampionshipSummaryAnimationItemViewModel Element { get; set; }
+
+    [Parameter] public RenderFragment? ChildContent { get; set; }
+
+    private string Style => string.Create(CultureInfo.InvariantCulture, $"--duration: {Element.TableSeconds}s;");
+}

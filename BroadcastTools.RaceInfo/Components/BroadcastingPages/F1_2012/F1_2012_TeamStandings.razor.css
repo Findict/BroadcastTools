@@ -1,19 +1,10 @@
-﻿.heading-element {
-    font-size: 1.75rem;
-}
-
-.results-table-header {
-    display: grid;
-    margin-bottom: 2rem;
-    grid-column-gap: 2rem;
-    grid-template-columns: 1fr auto;
-    /* The slanted title sticks out on the left; this lines it up with the rows. */
-    padding-left: 1rem;
+﻿.results-container {
+    width: 53rem;
 }
 
 .standings-table {
     display: grid;
-    grid-template-columns: 3.5rem minmax(24rem, 1fr) 5rem;
+    grid-template-columns: 3.5rem 1fr 5rem;
     grid-auto-rows: var(--line-height);
     grid-column-gap: 2rem;
 }

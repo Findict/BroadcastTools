@@ -4,9 +4,7 @@
     @if (ViewModel?.Race?.RoundNumber != null)
     {
         <div class="scoring-table-title">
-            <div class="logo-ssr" style="width: 6rem; height:6rem; grid-row: 1 / span 2"></div>
-            <div style="grid-row: 1; grid-column: 2;">STANDINGS AFTER ROUND @(ViewModel?.Race?.RoundNumber)</div>
-            <div style="grid-row: 2; grid-column: 2;">@(ViewModel?.Race?.Title.ToUpper())</div>
+            <F1_1992_Header Title="@ViewModel?.RaceTitle" Subtitle="@ViewModel?.ScoringTableSubtitle" MarginBottom="0"/>
         </div>
     }
     <div class="d-grid scoring-table scoring-table-header" style="@Columns">

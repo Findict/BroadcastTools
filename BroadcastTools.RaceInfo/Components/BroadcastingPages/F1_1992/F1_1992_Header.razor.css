@@ -1,0 +1,24 @@
+.header {
+    display: flex;
+    gap: 1rem;
+    color: white;
+    font-size: 2rem;
+    line-height: 3rem;
+    white-space: nowrap;
+    filter: drop-shadow(0 0 2.5px black);
+}
+
+.titles {
+    flex: 1;
+    container-type: inline-size;
+}
+
+/* With a long title both lines get smaller, so it does not run into the logo. A capital is about 0.62em wide. */
+.titles > div {
+    font-size: min(2rem, calc(160cqw / var(--length)));
+}
+
+.logo-ssr {
+    width: 6rem;
+    height: 6rem;
+}

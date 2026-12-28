@@ -1,9 +1,5 @@
 ﻿<div class="ri-central-rectangle">
-    <div class="standings-table-header">
-        <div class="logo-ssr" style="width: 6rem; height:6rem; grid-row: 1 / span 2" />
-        <div style="grid-row: 1; grid-column: 2;">SEMI SLICK RACING</div>
-        <div style="grid-row: 2; grid-column: 2;">@SeriesName?.ToUpperInvariant()</div>
-    </div>
+    <F1_1992_Header Title="Semi Slick Racing" Subtitle="@SeriesName"/>
     <div class="d-grid calendar-table">
         @if(Races != null) {
             foreach (var race in Races)

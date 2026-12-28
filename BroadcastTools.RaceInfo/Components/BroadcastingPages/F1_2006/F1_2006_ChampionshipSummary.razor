@@ -1,0 +1,122 @@
+@using BroadcastTools.RaceInfo.Components.BroadcastingPages.F1_2006.Components
+@using BroadcastTools.RaceInfo.ViewModels
+@using BroadcastTools.Repository.Models.Output
+
+@if (Element is { NotActivated: false, Summary: { } summary })
+{
+    <div class="summary">
+        @if (Element.ActiveTable is { } table)
+        {
+            <div class="tables">
+                <ChampionshipSummaryTable Element="Element">
+                    <div class="results-table-header">
+                        <F1_2006_Box Class="part-bg-white part-text" GridRow="1" GridCol="1">
+                            @summary.GetTitle(table)
+                        </F1_2006_Box>
+                        <F1_2006_Box Class="part-bg-gray part-text" GridRow="2" GridCol="1">
+                            @summary.GetSubtitle(table)
+                        </F1_2006_Box>
+                        <div class="logo-ssr" style="width: 6rem; height:6rem; grid-row: 1 / span 2"></div>
+                    </div>
+
+                    <ChampionshipSummaryRows Element="Element" LineHeight="3">
+                        @switch (table)
+                        {
+                            case SummaryTable.RaceResult:
+                                <div class="standings-table results">
+                                    @foreach (var result in summary.Results)
+                                    {
+                                        <F1_2006_Box Class="@GetPositionClass(result.Result.Position, result.IsDnf)" GridCol="1">@result.Result.Position</F1_2006_Box>
+                                        <F1_2006_Box Class="part-bg-white part-text" GridCol="2">@result.Driver?.Name</F1_2006_Box>
+                                        <F1_2006_FlagBox Flag="@result.Driver?.FlagCode" GridCol="3" />
+                                        @if (result.IsReserveDriver)
+                                        {
+                                            <F1_2006_Box Class="part-bg-black part-italic part-centered" GridCol="4">R</F1_2006_Box>
+                                        }
+                                        <F1_2006_TeamLogoBox Team="@result.Team" GridCol="6" />
+                                        <F1_2006_Box Class="part-bg-gray part-text" GridCol="7">@result.Team?.Name</F1_2006_Box>
+                                        @CarSpecBox(result.Team, 8)
+                                        <F1_2006_Box Class="part-bg-white part-centered" GridCol="10">+@result.Result.Points</F1_2006_Box>
+                                    }
+                                </div>
+                                break;
+                            case SummaryTable.DriverStandings:
+                                <div class="standings-table drivers">
+                                    @foreach (var driver in summary.Drivers)
+                                    {
+                                        <F1_2006_Box Class="@GetPositionClass(driver.Position)" GridCol="1">@driver.Position</F1_2006_Box>
+                                        <F1_2006_Box Class="part-bg-white part-text" GridCol="2">@driver.Name</F1_2006_Box>
+                                        <F1_2006_FlagBox Flag="@driver.FlagCode" GridCol="3" />
+                                        @if (driver.Team == null)
+                                        {
+                                            <F1_2006_Box Class="part-bg-black part-italic part-centered" GridCol="5">R</F1_2006_Box>
+                                            <F1_2006_Box Class="part-bg-gray part-text" GridCol="6" Style="grid-column-end: 8">Reserve driver</F1_2006_Box>
+                                        }
+                                        else
+                                        {
+                                            <F1_2006_TeamLogoBox Team="@driver.Team" GridCol="5" />
+                                            <F1_2006_Box Class="part-bg-gray part-text" GridCol="6">@driver.Team.Name</F1_2006_Box>
+                                            @CarSpecBox(driver.Team, 7)
+                                        }
+                                        <F1_2006_Box Class="part-bg-white part-centered" GridCol="9">@driver.Points</F1_2006_Box>
+                                        <F1_2006_Box Class="part-bg-gray part-centered" GridCol="11">@driver.DroppedPoints</F1_2006_Box>
+                                    }
+                                </div>
+                                break;
+                            case SummaryTable.TeamStandings:
+                                <div class="standings-table teams">
+                                    @foreach (var team in summary.Teams)
+                                    {
+                                        <F1_2006_Box Class="@GetPositionClass(team.Position)" GridCol="1">@team.Position</F1_2006_Box>
+                                        <F1_2006_TeamLogoBox Team="@team" GridCol="3" />
+                                        <F1_2006_Box Class="part-bg-gray part-text" GridCol="4">@team.Name</F1_2006_Box>
+                                        <F1_2006_FlagBox Flag="@team.FlagCode" GridCol="5" />
+                                        @CarSpecBox(team, 6)
+                                        <F1_2006_Box Class="part-bg-white part-centered" GridCol="8">@team.Points</F1_2006_Box>
+                                    }
+                                </div>
+                                break;
+                        }
+                    </ChampionshipSummaryRows>
+
+                    @if (table == SummaryTable.RaceResult)
+                    {
+                        <F1_2006_Box Class="part-bg-gray part-text mt-4">Fastest Lap: @summary.FastestLapDriverName</F1_2006_Box>
+                    }
+                </ChampionshipSummaryTable>
+            </div>
+        }
+
+        <div>
+            <div class="results-table-header calendar-header">
+                <F1_2006_Box Class="part-bg-white part-text" GridRow="1" GridCol="1">Semi Slick Racing</F1_2006_Box>
+                <F1_2006_Box Class="part-bg-gray part-text" GridRow="2" GridCol="1">@summary.SeriesName</F1_2006_Box>
+            </div>
+            <div class="calendar-table">
+                @foreach (var race in summary.Calendar)
+                {
+                    var isCurrent = race.Id == summary.CurrentRaceId;
+                    var textClass = $"{(isCurrent ? "part-bg-white" : "part-bg-gray")} part-text";
+                    <F1_2006_Box Class="@($"{(isCurrent ? "part-bg-red" : "part-bg-gray")} part-centered")" GridCol="1">@race.RoundNumber</F1_2006_Box>
+                    <F1_2006_Box Class="@textClass" GridCol="3">@race.Title</F1_2006_Box>
+                    <F1_2006_FlagBox Flag="@race.FlagCode" GridCol="4" />
+                    <F1_2006_Box Class="@($"{textClass} part-right-aligned")" GridCol="6">@race.StartTime?.ToString("dd MMM")</F1_2006_Box>
+                }
+            </div>
+        </div>
+    </div>
+}
+
+@code {
+    [Parameter] public ChampionshipSummaryAnimationItemViewModel? Element { get; set; }
+
+    private static string GetPositionClass(int? position, bool isDnf = false)
+        => $"{(isDnf ? "part-bg-black" : position == 1 ? "part-bg-red" : "part-bg-gray")} part-centered";
+
+    private static RenderFragment CarSpecBox(Team? team, int column) => @<text>
+        @if (team?.CarSpec != null)
+        {
+            <F1_2006_Box Class="part-italic part-centered" Style="@($"background: {team.CarSpec.Color}; color: white;")" GridCol="column">@team.CarSpec.Short</F1_2006_Box>
+        }
+    </text>;
+}

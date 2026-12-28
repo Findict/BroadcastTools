@@ -25,6 +25,10 @@
     private RenderFragment Stage(BroadcastPageViewModel? ViewModel) => @<div class="master-div @Style">
     @if (Style == BroadcastStyles.F1_1992)
     {
+        <div ChampionshipSummary class="@ViewModel?.ChampionshipSummaryElement.CssClass">
+            <F1_1992_ChampionshipSummary Element="@ViewModel?.ChampionshipSummaryElement" />
+        </div>
+
         <div class="ri-bottom-bar @ViewModel?.SingleDriverElement.CssClass">
             <div class="ri-bottom-bar-content">
                 <div class="ri-row">
@@ -96,11 +100,7 @@
         </div>
 
         <div class="ri-central-rectangle @ViewModel?.TeamDriversElement?.CssClass" style="top: 10vh;">
-            <div class="standings-table-header">
-                <div class="logo-ssr" style="width: 6rem; height:6rem; grid-row: 1 / span 2"></div>
-                <div style="grid-row: 1; grid-column: 2;">@(ViewModel?.Race?.Title.ToUpper())</div>
-                <div style="grid-row: 2; grid-column: 2;">ROUND @(ViewModel?.Race?.RoundNumber), @(ViewModel?.Race?.Laps) LAPS</div>
-            </div>
+            <F1_1992_Header Title="@ViewModel?.RaceTitle" Subtitle="Teams and Drivers"/>
             <PagedList Element="@ViewModel?.TeamDriversElement" LineHeight="6" LineGap="1.5">
                 <div class="team-overviews">
                     @foreach (var (team, drivers) in ViewModel?.RaceTeams ?? [])
@@ -130,11 +130,7 @@
         </div>
 
         <div class="ri-central-rectangle @ViewModel?.StartingGridElement?.CssClass" style="top: 10vh;">
-            <div class="standings-table-header">
-                <div class="logo-ssr" style="width: 6rem; height:6rem; grid-row: 1 / span 2"></div>
-                <div style="grid-row: 1; grid-column: 2;">@(ViewModel?.Race?.Title.ToUpper())</div>
-                <div style="grid-row: 2; grid-column: 2;">ROUND @(ViewModel?.Race?.RoundNumber), @(ViewModel?.Race?.Laps) LAPS</div>
-            </div>
+            <F1_1992_Header Title="@ViewModel?.RaceTitle" Subtitle="Starting Grid"/>
             @{
                 var gridPageSize = ViewModel?.StartingGridElement.MaxPageSize ?? 1;
             }
@@ -176,11 +172,7 @@
         <div class="ri-central-rectangle @ViewModel?.TeamsStandingsElement?.CssClass" style="width: 50vw; top: 10vh; left: 25vw;">
             @if (ViewModel?.Race?.RoundNumber != null)
             {
-                <div class="standings-table-header">
-                    <div class="logo-ssr" style="width: 6rem; height:6rem; grid-row: 1 / span 2"></div>
-                    <div style="grid-row: 1; grid-column: 2;">TEAM STANDINGS AFTER ROUND @(ViewModel?.Race?.RoundNumber)</div>
-                    <div style="grid-row: 2; grid-column: 2;">@(ViewModel?.Race?.Title.ToUpper())</div>
-                </div>
+                <F1_1992_Header Title="@ViewModel?.RaceTitle" Subtitle="@ViewModel?.TeamStandingsSubtitle"/>
             }
             <div class="d-grid team-standings-table team-standings-table-header">
                 <div></div>
@@ -230,6 +222,10 @@
     
     @if (Style == BroadcastStyles.F1_2012)
     {
+        <div ChampionshipSummary class="@ViewModel?.ChampionshipSummaryElement.CssClass">
+            <F1_2012_ChampionshipSummary Element="@ViewModel?.ChampionshipSummaryElement" />
+        </div>
+
         <div SingleDriverInfo class="ri-driver-pos-1 @ViewModel?.SingleDriverElement.CssClass">
             <F1_2012_SingleDriverInfo
                 ActiveDriver="@ViewModel?.ActiveDriver"/>
@@ -297,6 +293,10 @@
 
     @if (Style == BroadcastStyles.F1_2006)
     {
+        <div ChampionshipSummary class="@ViewModel?.ChampionshipSummaryElement.CssClass">
+            <F1_2006_ChampionshipSummary Element="@ViewModel?.ChampionshipSummaryElement" />
+        </div>
+
         <div SingleDriverInfo class="ri-driver-pos-1 @ViewModel?.SingleDriverElement.CssClass">
             <F1_2006_SingleDriverInfo ActiveDriver="@ViewModel?.ActiveDriver" />
         </div>

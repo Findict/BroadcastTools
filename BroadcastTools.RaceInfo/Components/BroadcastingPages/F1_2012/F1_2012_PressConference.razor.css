@@ -1,8 +1,4 @@
-﻿.heading-element {
-    font-size: 1.75rem;
-}
-
-.single-driver-info-container {
+﻿.single-driver-info-container {
     display: grid;
     grid-template-columns: 5rem 16rem;
     grid-template-rows: 2.5rem 2.5rem;
@@ -13,11 +9,6 @@
     top: 10vh;
     left: 10vw;
     width: 80vw;
-    display: grid;
-    grid-column-gap: 2rem;
-    grid-template-columns: 1fr auto;
-    /* The slanted title sticks out on the left; this puts the title and logo in the middle together. */
-    padding-left: 1.8rem;
 }
 
 .press-conference-drivers {

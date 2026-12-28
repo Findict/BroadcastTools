@@ -1,0 +1,38 @@
+.header {
+    display: grid;
+    grid-template-columns: 1fr auto;
+    column-gap: 2rem;
+    margin-bottom: 2rem;
+    padding-left: var(--indent);
+    white-space: nowrap;
+}
+
+.header.without-logo {
+    grid-template-columns: 1fr;
+    padding-right: var(--indent);
+}
+
+.titles {
+    display: grid;
+    grid-template-rows: 3rem 3rem;
+    font-size: 1.75rem;
+    container-type: inline-size;
+}
+
+/* With a long title both lines get smaller, so it does not run out of its bar. A capital is about 0.62em wide. */
+.titles > div {
+    font-size: min(1.75rem, calc((100cqw - 2.5rem) * 1.6 / var(--length)));
+}
+
+.title {
+    left: 0.875rem;
+}
+
+.subtitle {
+    right: 0.875rem;
+}
+
+.logo-ssr {
+    width: 6rem;
+    height: 6rem;
+}

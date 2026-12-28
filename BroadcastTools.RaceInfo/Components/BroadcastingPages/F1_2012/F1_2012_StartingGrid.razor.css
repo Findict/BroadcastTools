@@ -1,17 +1,4 @@
-﻿.heading-element {
-    font-size: 1.75rem;
-}
-
-.starting-grid-header {
-    display: grid;
-    margin-bottom: 2rem;
-    grid-column-gap: 2rem;
-    grid-template-columns: 1fr auto;
-    /* The slanted title sticks out on the left; this lines it up with the rows. */
-    padding-left: 0.3rem;
-}
-
-.starting-grid-layout {
+﻿.starting-grid-layout {
     display: grid;
     grid-template-columns: auto auto;
     grid-auto-rows: var(--line-height);

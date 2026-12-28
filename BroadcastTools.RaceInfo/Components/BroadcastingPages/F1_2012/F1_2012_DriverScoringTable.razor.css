@@ -1,17 +1,4 @@
-﻿.heading-element {
-    font-size: 1.75rem;
-}
-
-.results-table-header {
-    display: grid;
-    margin-bottom: 2rem;
-    grid-column-gap: 2rem;
-    grid-template-columns: 1fr auto;
-    /* The slanted title sticks out on the left; this lines it up with the rows. */
-    padding-left: 1rem;
-}
-
-.standings-table {
+﻿.standings-table {
     display: grid;
     grid-auto-rows: var(--line-height);
     grid-column-gap: 0.25rem;
@@ -27,7 +14,7 @@
     display: grid;
     align-items: center;
     padding-left: 2px !important;
-    grid-template-columns: 2.5rem 1rem 1fr auto;
+    grid-template-columns: 2.5rem 3.25rem 1fr auto;
     margin-right: 2rem !important;
 }
 
@@ -63,11 +50,6 @@
     align-items: center;
     grid-column-gap: 0.75rem;
     padding: 0 2px !important;
-}
-
-.team-color-indicator {
-    height: 2.375rem;
-    transform: skew(-30deg);
 }
 
 .reserve-driver-marker::before {

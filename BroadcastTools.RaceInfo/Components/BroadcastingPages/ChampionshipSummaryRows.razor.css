@@ -1,0 +1,20 @@
+.summary-viewport {
+    /* Clips only vertically: the slanted 2012 shapes stick out on the sides. */
+    overflow-y: clip;
+    padding-top: var(--bleed);
+    margin-top: calc(-1 * var(--bleed));
+}
+
+.summary-rows {
+    animation: summary-scroll var(--scroll) linear var(--hold) both;
+}
+
+@keyframes summary-scroll {
+    from {
+        transform: translateY(0);
+    }
+
+    to {
+        transform: translateY(var(--distance));
+    }
+}

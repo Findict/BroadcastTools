@@ -1,0 +1,31 @@
+@* Shows one page of rows and slowly scrolls to the last one. *@
+@using System.Globalization
+@using BroadcastTools.RaceInfo.ViewModels
+
+<div class="summary-viewport" style="@ViewportStyle">
+    <div class="summary-rows" style="@RowsStyle">
+        @ChildContent
+    </div>
+</div>
+
+@code {
+    [Parameter, EditorRequired] public required ChampionshipSummaryAnimationItemViewModel Element { get; set; }
+
+    /// <summary>Height of a row in rem.</summary>
+    [Parameter] public double LineHeight { get; set; } = 3;
+
+    /// <summary>Space between two rows in rem.</summary>
+    [Parameter] public double LineGap { get; set; }
+
+    /// <summary>How far rows stick out above their own height, in pixels. Shown for the first row, cut off for the one below the last.</summary>
+    [Parameter] public int Bleed { get; set; }
+
+    [Parameter] public RenderFragment? ChildContent { get; set; }
+
+    // CSS needs a decimal point, whatever the language of the computer.
+    private string ViewportStyle => string.Create(CultureInfo.InvariantCulture,
+        $"height: {ChampionshipSummaryAnimationItemViewModel.VisibleRows * (LineHeight + LineGap) - LineGap}rem; --bleed: {Bleed}px;");
+
+    private string RowsStyle => string.Create(CultureInfo.InvariantCulture,
+        $"--distance: {-Element.ScrolledRows * (LineHeight + LineGap)}rem; --hold: {ChampionshipSummaryAnimationItemViewModel.HoldSeconds}s; --scroll: {Element.ScrollSeconds}s;");
+}

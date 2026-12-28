@@ -1,9 +1,5 @@
 ﻿<div class="team-drivers-container">
-    <div class="team-drivers-table-header">
-        <div class="skew-bg light-gradient-bg heading-element" style="grid-row: 1; grid-column: 1; left: 0.875rem;">SEMI SLICK RACING</div>
-        <div class="skew-bg dark-gradient-bg heading-element" style="grid-row: 2; grid-column: 1; right: 0.875rem">@(ViewModel?.Race?.Title.ToUpper())</div>
-        <div class="logo-ssr" style="width: 6rem; height:6rem; grid-row: 1 / span 2"></div>
-    </div>
+    <F1_2012_Header Title="@ViewModel?.RaceTitle" Subtitle="Teams and Drivers" Indent="0.3rem"/>
 
     <PagedList Element="@ViewModel?.TeamDriversElement" LineHeight="5" LineGap="1">
         <div class="team-drivers-table">

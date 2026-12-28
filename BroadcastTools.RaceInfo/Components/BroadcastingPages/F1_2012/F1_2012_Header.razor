@@ -1,0 +1,10 @@
+<div class="header @(ShowLogo ? "" : "without-logo")" style="--indent: @Indent;">
+    <div class="titles" style="--length: @Math.Max(Title?.Length ?? 0, 1);">
+        <div class="skew-bg light-gradient-bg title">@Title</div>
+        <div class="skew-bg dark-gradient-bg subtitle">@Subtitle</div>
+    </div>
+    @if (ShowLogo)
+    {
+        <div class="logo-ssr"></div>
+    }
+</div>

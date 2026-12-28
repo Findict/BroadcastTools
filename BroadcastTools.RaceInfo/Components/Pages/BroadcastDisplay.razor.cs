@@ -45,6 +45,11 @@ namespace BroadcastTools.RaceInfo.Components.Pages
                         {
                             pagedAnimationItem.SetPageCount(ViewModel);
                         }
+
+                        if (animationItem is ChampionshipSummaryAnimationItemViewModel summaryItem)
+                        {
+                            summaryItem.Summary = ChampionshipSummaryViewModel.Create(ViewModel);
+                        }
                     }
 
                     Task.Run(async () => await animationItem.RunAnimation(this));
@@ -110,6 +115,7 @@ namespace BroadcastTools.RaceInfo.Components.Pages
                 BroadcastPopupItem.SafetyCar => ViewModel?.SafetyCarElement,
                 BroadcastPopupItem.Calendar => ViewModel?.CalendarElement,
                 BroadcastPopupItem.PressConference => ViewModel?.PressConferenceElement,
+                BroadcastPopupItem.ChampionshipSummary => ViewModel?.ChampionshipSummaryElement,
                 _ => null,
             };
         }
@@ -119,6 +125,8 @@ namespace BroadcastTools.RaceInfo.Components.Pages
 
         public async ValueTask DisposeAsync()
         {
+            ViewModel?.ChampionshipSummaryElement.Stop();
+
             if (hubConnection is not null)
             {
                 await hubConnection.DisposeAsync();

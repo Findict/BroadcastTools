@@ -13,6 +13,7 @@
         SafetyCar,
         Calendar,
         DriverScoringTable,
-        PressConference
+        PressConference,
+        ChampionshipSummary
     }
 }

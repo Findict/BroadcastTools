@@ -2,18 +2,6 @@
     color: white;
 }
 
-.standings-table-header {
-    display: grid;
-    margin-bottom: 2rem;
-    grid-column-gap: 2rem;
-    grid-template-columns: 1fr auto;
-}
-
-.heading-element {
-    padding: 0 1.25rem;
-    font-size: 1.75rem;
-}
-
 .calendar-table {
     font-size: 1.25rem;
     display: grid;
@@ -38,7 +26,7 @@
 }
 
 .race-name {
-    width: 20rem;
+    width: 23rem;
     display: flex;
     align-items: center;
     justify-content: space-between;
