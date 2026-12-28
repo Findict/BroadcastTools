@@ -41,7 +41,7 @@
                 </div>
                 <div class="fi fi-@driver.Driver?.FlagCode flag-medium"></div>
                 <div class="ri-row">
-                    <div class="team-color-indicator" style="background: @(driver?.LiveTeam?.Color ?? "white"); height: 2rem; filter: none;"></div>
+                    <F1_1992_TeamLogo Team="@driver?.LiveTeam"/>
                     <div class="team-name" style="filter: none;">@(driver?.LiveTeam?.Name?.ToUpper() ?? "RESERVE DRIVER")</div>
                 </div>
                 <div class="driver-points">+@ViewModel.GetRacePoints(driver)</div>

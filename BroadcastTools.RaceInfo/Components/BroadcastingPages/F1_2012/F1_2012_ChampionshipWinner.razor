@@ -14,9 +14,9 @@
     </div>
 
     <div class="skew-bg blue-tint-gradient-bg team-name">
-        <div class="team-color-indicator" style="background: @(WinningDriver?.LiveTeam?.Color ?? "black");"></div>
+        <F1_2012_TeamLogo Team="@WinningDriver?.LiveTeam"/>
         <div>@(WinningDriver?.LiveTeam?.Name ?? "Reserve Driver")</div>
-        @if (WinningDriver?.IsReserveDriver ?? false)
+        @if (WinningDriver is { IsReserveDriver: true, LiveTeam: not null })
         {
             <div class="reserve-driver-marker">R</div>
         }

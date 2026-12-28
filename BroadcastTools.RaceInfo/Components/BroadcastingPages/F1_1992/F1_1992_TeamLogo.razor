@@ -1,0 +1,13 @@
+﻿@{
+    var logoUrl = TeamLogos.GetUrl(Team);
+}
+<div class="team-logo" style="width: @Size; height: @Size; background-color: @(Team == null ? "black" : Team.Color ?? "white");">
+    @if (Team == null)
+    {
+        <span>R</span>
+    }
+    else if (logoUrl != null)
+    {
+        <div class="team-logo-image" style="background-image: url('@logoUrl');"></div>
+    }
+</div>

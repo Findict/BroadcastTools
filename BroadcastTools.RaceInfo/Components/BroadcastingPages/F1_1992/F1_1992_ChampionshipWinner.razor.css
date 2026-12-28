@@ -19,13 +19,6 @@
     margin: 1vh 20vw 0 0;
 }
 
-.team-color-indicator {
-    height: 100%;
-    width: 0.5rem;
-    border-radius: 0.25rem;
-    filter: drop-shadow(0 0 2.5px black);
-}
-
 .driver-name {
     align-self: baseline;
     color: white;

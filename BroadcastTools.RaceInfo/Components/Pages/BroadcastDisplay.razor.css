@@ -77,7 +77,7 @@
         display: grid;
         font-size: 1.5rem;
         grid-template-columns: auto 1fr 1fr;
-        grid-template-rows: 2.75rem 2.25rem;
+        grid-template-rows: 3rem 2.5rem;
         white-space: nowrap;
         filter: drop-shadow(0 0 2.5px black);
         gap: 0.5rem;
@@ -221,13 +221,6 @@
         border-radius: 4px;
         filter: drop-shadow(0 0 1.5px black);
         align-self: center;
-    }
-    
-    .team-color-indicator {
-        height: 100%;
-        width: 0.5rem;
-        border-radius: 0.25rem;
-        filter: drop-shadow(0 0 2.5px black);
     }
     
     .driver-name {

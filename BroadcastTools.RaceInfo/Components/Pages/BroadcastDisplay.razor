@@ -37,8 +37,9 @@
                 </div>
 
                 <div class="ri-row">
+                    <F1_1992_TeamLogo Team="@ViewModel?.ActiveDriver?.LiveTeam"/>
                     <div class="team-name">@(ViewModel?.ActiveDriver?.LiveTeam?.Name?.ToUpper() ?? "RESERVE DRIVER")</div>
-                    @if (ViewModel?.ActiveDriver?.IsReserveDriver ?? false)
+                    @if (ViewModel?.ActiveDriver is { IsReserveDriver: true, LiveTeam: not null })
                     {
                         <div class="reserve-driver-marker"><span>R</span></div>
                     }
@@ -82,8 +83,9 @@
                         </div>
 
                         <div class="ri-row">
+                            <F1_1992_TeamLogo Team="@winningDriver.LiveTeam"/>
                             <div class="team-name">@(winningDriver.LiveTeam?.Name?.ToUpper() ?? "RESERVE DRIVER")</div>
-                            @if (winningDriver.IsReserveDriver)
+                            @if (winningDriver is { IsReserveDriver: true, LiveTeam: not null })
                             {
                                 <div class="reserve-driver-marker"><span>R</span></div>
                             }
@@ -99,12 +101,12 @@
                 <div style="grid-row: 1; grid-column: 2;">@(ViewModel?.Race?.Title.ToUpper())</div>
                 <div style="grid-row: 2; grid-column: 2;">ROUND @(ViewModel?.Race?.RoundNumber), @(ViewModel?.Race?.Laps) LAPS</div>
             </div>
-            <PagedList Element="@ViewModel?.TeamDriversElement" LineHeight="5.5" LineGap="2">
+            <PagedList Element="@ViewModel?.TeamDriversElement" LineHeight="6" LineGap="1.5">
                 <div class="team-overviews">
                     @foreach (var (team, drivers) in ViewModel?.RaceTeams ?? [])
                     {
                         <div class="team-overview">
-                            <div class="team-color-indicator" style="background: @(team.Color ?? "white"); grid-row: 1 / span 2;"></div>
+                            <div style="grid-row: 1 / span 2;"><F1_1992_TeamLogo Team="@team" Size="6rem"/></div>
                             <div class="ri-row" style="grid-row: 1; grid-column: 2 / span 2;">
                                 <div style="color: var(--team-name-fg);">@team.Name?.ToUpper()</div>
                                 <div class="fi fi-@team.FlagCode flag-medium"></div>
@@ -150,9 +152,9 @@
                                 <div class="fi fi-@driver.Driver?.FlagCode flag-medium"></div>
                             </div>
                             <div class="ri-row" style="grid-row: 2; grid-column: 2;">
-                                <div class="team-color-indicator" style="background: @(driver.LiveTeam?.Color ?? "white"); height: 2rem;"></div>
+                                <F1_1992_TeamLogo Team="@driver.LiveTeam"/>
                                 <div class="team-name">@(driver.LiveTeam?.Name?.ToUpper() ?? "RESERVE DRIVER")</div>
-                                @if (driver.IsReserveDriver)
+                                @if (driver is { IsReserveDriver: true, LiveTeam: not null })
                                 {
                                     <div class="reserve-driver-marker"><span>R</span></div>
                                 }
@@ -194,7 +196,7 @@
                             <div class="driver-position">@team.Position</div>
                         </div>
                         <div class="ri-row">
-                            <div class="team-color-indicator" style="background: @(team.Color ?? "white"); height: 2rem; filter: none;"></div>
+                            <F1_1992_TeamLogo Team="@team"/>
                             <div class="team-name" style="filter: none;">@team.Name?.ToUpper()</div>
                         </div>
                         <div class="fi fi-@team.FlagCode flag-medium"></div>

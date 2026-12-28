@@ -1,0 +1,18 @@
+﻿.team-logo {
+    display: flex;
+    flex-shrink: 0;
+    align-items: center;
+    justify-content: center;
+    color: white;
+    font-size: 1.8rem;
+    line-height: 1;
+    border-radius: 12%;
+}
+
+.team-logo-image {
+    width: 84%;
+    height: 84%;
+    background-position: center;
+    background-repeat: no-repeat;
+    background-size: contain;
+}

@@ -87,12 +87,6 @@
     border-radius: 4px;
 }
 
-.team-color-indicator {
-    flex: 0 0 0.5rem;
-    height: 1.5rem;
-    border-radius: 0.25rem;
-}
-
 .reserve-driver-marker {
     margin-left: auto;
     padding: 0 0.5rem;

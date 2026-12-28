@@ -18,9 +18,9 @@
         </div>
 
         <div class="ri-row">
-            <div class="team-color-indicator" style="background: @(WinningDriver?.Driver?.Team?.Color ?? "white"); height: 2rem; filter: none;"></div>
+            <F1_1992_TeamLogo Team="@WinningDriver?.LiveTeam"/>
             <div class="team-name">@(WinningDriver?.LiveTeam?.Name?.ToUpper() ?? "RESERVE DRIVER")</div>
-            @if (WinningDriver?.IsReserveDriver ?? false)
+            @if (WinningDriver is { IsReserveDriver: true, LiveTeam: not null })
             {
                 <div class="reserve-driver-marker"><span>R</span></div>
             }

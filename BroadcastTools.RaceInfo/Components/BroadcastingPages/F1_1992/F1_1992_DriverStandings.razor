@@ -27,7 +27,7 @@
                 <div>@driver.Driver?.Name?.ToUpper()</div>
                 <div class="fi fi-@driver.Driver?.FlagCode flag-medium"></div>
                 <div class="ri-row">
-                    <div class="team-color-indicator" style="background: @(driver.Driver?.Team?.Color ?? "white"); height: 2rem; filter: none;"></div>
+                    <F1_1992_TeamLogo Team="@driver.Driver?.Team"/>
                     <div class="team-name" style="filter: none;">@(driver.Driver?.Team?.Name?.ToUpper() ?? "RESERVE DRIVER")</div>
                 </div>
                 <div>@driver.Driver?.Points</div>

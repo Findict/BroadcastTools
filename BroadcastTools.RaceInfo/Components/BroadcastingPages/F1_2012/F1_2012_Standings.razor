@@ -16,7 +16,7 @@
                 </div>
 
                 <div class="skew-bg blue-tint-gradient-bg team-name-item">
-                    <div class="team-color-indicator" style="background: @(driver?.Driver?.Team?.Color ?? "black");"></div>
+                    <F1_2012_TeamLogo Team="@driver?.Driver?.Team"/>
                     <div>@(driver?.Driver?.Team?.Name?.ToUpper() ?? "RESERVE DRIVER")</div>
                 </div>
                 <div class="skew-bg dark-gradient-bg race-points">@driver?.Driver?.Points</div>

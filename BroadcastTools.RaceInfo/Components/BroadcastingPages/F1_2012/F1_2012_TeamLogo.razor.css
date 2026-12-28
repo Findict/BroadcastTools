@@ -1,0 +1,22 @@
+﻿.team-logo {
+    display: grid;
+    align-items: center;
+    justify-items: center;
+    height: 2.375rem;
+    color: white;
+    transform: skew(-30deg);
+    border-radius: 4px 0 0 4px;
+}
+
+/* The tile is slanted, the logo itself is not. */
+.team-logo > * {
+    transform: skew(30deg);
+}
+
+.team-logo-image {
+    width: 2rem;
+    height: 2rem;
+    background-position: center;
+    background-repeat: no-repeat;
+    background-size: contain;
+}

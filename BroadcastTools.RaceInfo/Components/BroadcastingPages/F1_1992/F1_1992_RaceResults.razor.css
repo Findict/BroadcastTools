@@ -48,13 +48,6 @@
     gap: 0.5vw;
 }
 
-.team-color-indicator {
-    height: 100%;
-    width: 0.5rem;
-    border-radius: 0.25rem;
-    filter: drop-shadow(0 0 2.5px black);
-}
-
 .driver-position-square {
     width: 3rem;
     height: 3rem;

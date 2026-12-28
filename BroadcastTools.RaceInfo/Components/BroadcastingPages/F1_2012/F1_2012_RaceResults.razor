@@ -16,9 +16,9 @@
                 </div>
 
                 <div class="skew-bg blue-tint-gradient-bg team-name-item">
-                    <div class="team-color-indicator" style="background: @(driver?.LiveTeam?.Color ?? "black");"></div>
+                    <F1_2012_TeamLogo Team="@driver?.LiveTeam"/>
                     <div>@(driver?.LiveTeam?.Name?.ToUpper() ?? "RESERVE DRIVER")</div>
-                    @if (driver?.IsReserveDriver ?? false)
+                    @if (driver is { IsReserveDriver: true, LiveTeam: not null })
                     {
                         <div class="reserve-driver-marker">R</div>
                     }

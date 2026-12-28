@@ -20,9 +20,9 @@
                     <div class="fi fi-@driver.Driver?.FlagCode flag"></div>
                 </div>
                 <div class="ri-row">
-                    <div class="team-color-indicator" style="background: @(driver.LiveTeam?.Color ?? "white");"></div>
+                    <F1_1992_TeamLogo Team="@driver.LiveTeam" Size="2.5rem"/>
                     <div class="team-name">@(driver.LiveTeam?.Name?.ToUpper() ?? "RESERVE DRIVER")</div>
-                    @if (driver.IsReserveDriver)
+                    @if (driver is { IsReserveDriver: true, LiveTeam: not null })
                     {
                         <div class="reserve-driver-marker">R</div>
                     }
