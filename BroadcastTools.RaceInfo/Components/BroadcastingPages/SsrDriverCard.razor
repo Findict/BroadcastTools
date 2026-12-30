@@ -1,79 +1,79 @@
-@* The info card of a driver in the style of SemiSlickRacing itself, for the styles whose bars don't suit a card. *@
+@* The info card of a driver in the style of SemiSlickRacing itself, the same in every display style. *@
 @using System.Globalization
 @using BroadcastTools.RaceInfo.ViewModels
 
 @if (Card is { } card)
 {
-    <div class="card">
-        <div class="card-head @(HasFlag ? "has-flag" : "")">
+    <div class="ssr-card">
+        <div class="ssr-head @(HasFlag ? "has-flag" : "")">
             @if (HasFlag)
             {
-                <div class="card-flag">
+                <div class="ssr-flag">
                     <div class="fi fi-@card.FlagCode"></div>
                 </div>
             }
-            <div class="card-row card-top">
-                <div class="card-name heavy" style="font-size: @NameSize">@card.Name</div>
+            <div class="ssr-row ssr-top">
+                <div class="ssr-name heavy" style="font-size: @NameSize">@card.Name</div>
                 <ReserveToken Show="IsReserveInTeam"/>
             </div>
             @if (card.Nickname != null)
             {
-                <div class="card-nickname">“@card.Nickname”</div>
+                <div class="ssr-nickname">“@card.Nickname”</div>
             }
             @* Always there, as it also makes room for the number. *@
-            <div class="card-row card-team">
+            <div class="ssr-row ssr-team">
                 @if (card.Team is { } team)
                 {
                     @if (TeamLogos.GetUrl(team) is { } logoUrl)
                     {
-                        <div class="card-logo" style="background-color: @(team.Color ?? "black"); background-image: url('@logoUrl');"></div>
+                        <div class="ssr-logo" style="background-color: @(team.Color ?? "black"); background-image: url('@logoUrl');"></div>
                     }
-                    <div class="card-team-name">@team.Name</div>
+                    <div class="ssr-team-name">@team.Name</div>
                     @if (team.CarSpec is { } carSpec)
                     {
-                        <div class="card-chip heavy" style="background: @carSpec.Color;"><span>@carSpec.Short</span></div>
+                        <div class="ssr-chip heavy" style="background: @carSpec.Color;"><span>@carSpec.Short</span></div>
                     }
                 }
                 else if (card.IsReserveDriver)
                 {
-                    <div class="card-reserve"><ReserveToken Show="true"/></div>
+                    <div class="ssr-reserve"><ReserveToken Show="true"/></div>
                 }
                 @if (card.DriverNumber != null)
                 {
-                    <div class="card-number heavy">@card.DriverNumber</div>
+                    <div class="ssr-number heavy">@card.DriverNumber</div>
                 }
             </div>
         </div>
 
-        <div class="card-body">
+        <div class="ssr-body">
             @if (card.FirstTimeIn != null)
             {
-                <div class="card-welcome">
+                <div class="ssr-welcome">
                     <div>Joining @card.FirstTimeIn</div>
                     <div>for the first time</div>
                 </div>
             }
             @if (card.Season is { } season)
             {
-                <div class="card-row card-season">
-                    <div class="card-season-label">Current season</div>
-                    <div class="card-standing heavy">
+                <div class="ssr-row ssr-season">
+                    <div class="ssr-season-label">Current season</div>
+                    <div class="ssr-standing heavy">
                         <div class="@GetMedal(season.Position)"><span>@season.Position</span></div>
-                        <div class="card-points"><span>@season.Points</span></div>
+                        <div class="ssr-points"><span>@season.Points</span></div>
                     </div>
                 </div>
             }
             @if (card.Facts.Count > 1)
             {
-                <div class="card-facts">
+                <div class="ssr-facts">
                     @foreach (var fact in card.Facts.SkipLast(1))
                     {
                         <div>
-                            <div class="card-label">@fact.Label</div>
-                            <div class="card-value heavy @GetLook(fact)">@(fact.IsPosition ? $"P{fact.Value}" : fact.Value)</div>
+                            <div class="ssr-label">@fact.Label</div>
+                            <div class="ssr-value heavy @GetLook(fact)">@(fact.IsPosition ? $"P{fact.Value}" : fact.Value)</div>
                             @if (fact.Detail != null)
                             {
-                                <div class="card-detail">@fact.Detail</div>
+                                <div class="ssr-detail">@fact.Detail</div>
                             }
                         </div>
                     }
@@ -81,8 +81,8 @@
             }
             @if (card.Facts.LastOrDefault() is { } races)
             {
-                <div class="card-row card-races">
-                    <div class="card-races-count"><b>@races.Value</b> @races.Label.ToLowerInvariant()</div>
+                <div class="ssr-row ssr-races">
+                    <div class="ssr-races-count"><b>@races.Value</b> @races.Label.ToLowerInvariant()</div>
                     <div>@races.Detail</div>
                 </div>
             }
@@ -118,6 +118,6 @@
     {
         var medal = fact.IsTitle ? "gold" : fact.IsPosition && int.TryParse(fact.Value, out var position) ? GetMedal(position) : "";
 
-        return $"{(medal == "" ? "" : $"{medal} medal-text")} {(fact.Value.Length > 4 ? "card-value-text" : "")}";
+        return $"{(medal == "" ? "" : $"{medal} medal-text")} {(fact.Value.Length > 4 ? "ssr-value-text" : "")}";
     }
 }
