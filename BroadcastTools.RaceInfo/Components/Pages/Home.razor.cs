@@ -164,42 +164,31 @@ namespace BroadcastTools.RaceInfo.Components.Pages
                 
                 _fastestLapDriver = results.FirstOrDefault(r => r.FastestLap)?.DriverId;
                 
-                _driverDropItems = _driverDropItems
-                    .OrderBy(s => results.FirstOrDefault(d => d.DriverId == s.Id)?.Position)
-                    .ThenBy(s => s.LeaguePosition)
-                    .ToList();
-                
                 // Stored results are there to be looked at or corrected, so the game shouldn't replace them.
                 if (results.Count > 0) Live.AutomaticOrder = false;
 
-                _driverDropItems.ForEach(d => d.Column = DriverStateColumn.NotPresent);
-                
-                foreach (var driverResult in results)
+                var placed = new List<DriverDropItemViewModel>();
+
+                foreach (var driverResult in results.OrderBy(r => r.Position))
                 {
                     var element = _driverDropItems.FirstOrDefault(d => d.Id == driverResult.DriverId);
                     
                     if (element == null) continue;
 
-                    await OnDriverTeamSelected(driverResult.DriverId, driverResult.TeamId);
+                    element.LiveTeam = _selectedSerie.Teams.FirstOrDefault(t => t.Id == driverResult.TeamId);
                     element.Column = driverResult.Status;
-                    element.Index = driverResult.Status == DriverStateColumn.Dnf ?
-                        driverResult.Position - 1 - results.Count(r => r.Status == DriverStateColumn.Driving) :
-                        driverResult.Position - 1;
+                    placed.Add(element);
                 }
 
+                // Everyone gets a place before the lists are drawn, or they end up in the wrong order.
+                Place(placed.Where(d => d.Column != DriverStateColumn.Dnf), DriverStateColumn.Driving);
+                Place(placed.Where(d => d.Column == DriverStateColumn.Dnf), DriverStateColumn.Dnf);
+                Place(_driverDropItems.Except(placed).OrderBy(d => d.LeaguePosition), DriverStateColumn.NotPresent);
+
                 FollowGame();
+                RefreshDropContainer();
                 await Preload();
             }
-
-            if (IsFollowingGame)
-            {
-                RefreshDropContainer();
-                return;
-            }
-
-            StateHasChanged();
-            
-            _dropContainer?.Refresh();
         }
 
         private async Task SubmitResults()

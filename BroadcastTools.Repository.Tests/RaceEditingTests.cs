@@ -6,6 +6,18 @@ namespace BroadcastTools.Repository.Tests;
 public class RaceEditingTests
 {
     [Fact]
+    public async Task Races_AreInCalendarOrder_WhateverRacesTheFirstDriverDid()
+    {
+        using var fixture = new SeriesFixture(races: 4);
+        fixture.AddResult(raceId: 3, driverId: 1, position: 1);
+        fixture.AddResult(raceId: 1, driverId: 2, position: 1);
+
+        var series = await fixture.Load();
+
+        Assert.Equal([1, 2, 3, 4], series.Races.Select(r => r.RoundNumber));
+    }
+
+    [Fact]
     public async Task ResubmittingResults_RemovesDriversLeftOut()
     {
         using var fixture = new SeriesFixture(races: 2);

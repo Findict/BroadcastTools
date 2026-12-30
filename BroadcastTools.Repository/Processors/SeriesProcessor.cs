@@ -136,7 +136,8 @@ public class SeriesProcessor : ISeriesProcessor
                                        StringComparison.Ordinal) < 0) + 1,
                 })
             ],
-            Races = [.. localSeries.Races.Select(r => new Race(r))],
+            // They come from the database in the order in which they were found through the drivers' results.
+            Races = [.. localSeries.Races.OrderBy(r => r.RoundNumber).ThenBy(r => r.StartTime).Select(r => new Race(r))],
         };
     }
 
