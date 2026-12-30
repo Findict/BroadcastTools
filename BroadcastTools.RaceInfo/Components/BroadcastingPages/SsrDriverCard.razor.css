@@ -57,7 +57,16 @@
     position: relative;
     padding: 1.4rem 1.75rem calc(var(--edge) - 0.25rem);
     text-shadow: 0 2px 6px rgb(0 0 0 / 75%);
+}
+
+/* A dark tint behind the text. It ends at the slanted edge of the glass, as a straight end would show through it. */
+.ssr-head::before {
+    position: absolute;
+    z-index: -2;
+    inset: 0;
+    content: '';
     background: linear-gradient(100deg, rgb(7 20 26 / 75%), rgb(7 20 26 / 30%) 60%, transparent);
+    clip-path: polygon(0 0, 100% 0, 100% calc(100% - var(--edge)), 0 100%);
 }
 
 /* The height keeps the number below the flag when a long name is smaller. */
@@ -66,22 +75,23 @@
     padding-right: 7.4rem;
 }
 
+/* The padding is there for slanted letters such as a "g", which stick out of their box and would be cut off. */
 .ssr-name {
     min-width: 0;
-    margin-right: auto;
-    padding-right: 0.4rem;
+    margin: -0.4rem auto -0.4rem -0.4rem;
+    padding: 0.4rem;
     overflow: hidden;
     line-height: 1.25;
     text-overflow: ellipsis;
 }
 
 /* Right above the edge of the glass, under the flag. White that turns into the gold of the border.
-   The padding is there because the slanted digits stick out of their box, where they would be cut off. */
+   The padding has the same reason as that of the name. */
 .ssr-number {
     align-self: flex-end;
-    margin-right: -0.35rem;
+    margin-right: -0.4rem;
     margin-left: auto;
-    padding-right: 0.35rem;
+    padding: 0 0.4rem;
     color: transparent;
     font-size: 4.4rem;
     line-height: 1;
@@ -122,6 +132,21 @@
 .ssr-team {
     margin-top: 0.9rem;
     font-size: 1.8rem;
+}
+
+/* The nickname takes the free room below the name, so the number stays right under the flag. */
+.has-nickname .ssr-nickname {
+    margin-top: -0.05rem;
+    line-height: 1.05;
+}
+
+.has-nickname .ssr-team {
+    margin-top: -0.85rem;
+}
+
+.has-nickname .ssr-team > :not(.ssr-number) {
+    position: relative;
+    top: 0.95rem;
 }
 
 .ssr-team-name {
@@ -245,7 +270,8 @@
 
 .medal-text {
     width: max-content;
-    padding-right: 0.4rem;
+    margin-left: -0.4rem;
+    padding: 0 0.4rem;
     color: transparent;
     -webkit-background-clip: text;
     background-clip: text;

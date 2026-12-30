@@ -5,7 +5,7 @@
 @if (Card is { } card)
 {
     <div class="ssr-card">
-        <div class="ssr-head @(HasFlag ? "has-flag" : "")">
+        <div class="ssr-head @(HasFlag ? "has-flag" : "") @(card.Nickname != null ? "has-nickname" : "")">
             @if (HasFlag)
             {
                 <div class="ssr-flag">
