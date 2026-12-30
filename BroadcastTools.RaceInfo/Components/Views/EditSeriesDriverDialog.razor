@@ -1,33 +1,48 @@
-﻿@using BroadcastTools.RaceInfo.Components.Pages
-@using BroadcastTools.RaceInfo.ViewModels
-@using BroadcastTools.Repository.Models
-@inject IDialogService DialogService
+﻿@inject IDialogService DialogService
 
-<MudDialog>
-    <DialogContent>
-        <MudSelect @bind-Value="SelectedDriver" Editable="true" Disabled="@(DriverId != null)" Items="@Drivers" Placeholder="Driver">
-            @foreach (var item in Drivers)
+<EditDialog CanSubmit="@(_driver != null)" SubmitText="@(DriverId == null ? "Add driver" : "Save")" OnSubmit="Submit" DeleteText="@(DriverId == null ? null : "Remove from series")" OnDelete="Remove">
+    <div class="field-row field-row-number">
+        <Field Label="Driver" IsGroup="true">
+            <button type="button" class="picker-button" disabled="@(DriverId != null)" @onclick="ChooseDriver">
+                @if (_driver == null)
+                {
+                    <span class="picker-placeholder">Choose a driver</span>
+                }
+                else
+                {
+                    @if (!string.IsNullOrEmpty(_driver.FlagCode))
+                    {
+                        <span class="fi fi-@_driver.FlagCode picker-flag"></span>
+                    }
+                    <span class="picker-text">@_driver.Name</span>
+                }
+                @if (DriverId == null)
+                {
+                    <MudIcon Icon="@Icons.Material.Filled.ExpandMore" Size="Size.Small" />
+                }
+            </button>
+        </Field>
+        <NumberField Label="Number" @bind-Value="_number" IsWarning="@(NumberTakenBy != null)" Hint="@(NumberTakenBy != null ? $"Also used by {NumberTakenBy}" : _number == null ? "No number yet" : null)" />
+    </div>
+    <Field Label="Team" IsGroup="true">
+        <div class="choices choices-teams">
+            <button type="button" class="choice @(_teamId == null ? "selected" : "")" aria-pressed="@(_teamId == null ? "true" : "false")" @onclick="() => _teamId = null">
+                <TeamBadge>R</TeamBadge>
+                <span class="choice-text">
+                    <span>Reserve driver</span>
+                    <span class="choice-details">No fixed team</span>
+                </span>
+            </button>
+            @foreach (var team in _teams)
             {
-                <MudSelectItem Value="item">@(item?.DisplayValue)</MudSelectItem>
+                <button type="button" class="choice @(_teamId == team.Id ? "selected" : "")" aria-pressed="@(_teamId == team.Id ? "true" : "false")" @onclick="() => _teamId = team.Id">
+                    <TeamBadge Color="@team.Color" LogoUrl="@TeamLogos.GetUrl(team)" />
+                    <span class="choice-text">
+                        <span>@team.Name</span>
+                        <span class="choice-details">@GetDrivers(team.Id)</span>
+                    </span>
+                </button>
             }
-        </MudSelect>
-
-        <MudNumericField placeholder="Number" min="0" max="999" @bind-value="DriverNumber" T="Int32" />
-        
-        <MudSelect @bind-Value="SelectedTeam" Items="@Teams" Placeholder="Team">
-            <MudSelectItem T="SelectionDialogViewModel" Value="null">Reserve driver</MudSelectItem>
-            @foreach (var item in Teams)
-            {
-                <MudSelectItem Value="item">@(item?.DisplayValue)</MudSelectItem>
-            }
-        </MudSelect>
-    </DialogContent>
-    <DialogActions>
-        @if (DriverId != null)
-        {
-            <MudButton Color="Color.Error" Class="me-auto" OnClick="Remove">Remove from series</MudButton>
-        }
-        <MudButton OnClick="Cancel">Cancel</MudButton>
-        <MudButton Color="Color.Primary" OnClick="Submit">Ok</MudButton>
-    </DialogActions>
-</MudDialog>
+        </div>
+    </Field>
+</EditDialog>

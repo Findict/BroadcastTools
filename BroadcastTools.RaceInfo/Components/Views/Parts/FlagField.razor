@@ -1,0 +1,62 @@
+@using BroadcastTools.RaceInfo.ViewModels
+@using BroadcastTools.Repository.Processors.Interfaces
+@inject FlagCatalog Flags
+@inject IDialogService DialogService
+@inject IDriverProcessor DriverProcessor
+@inject ITeamProcessor TeamProcessor
+
+<Field Label="@Label" IsGroup="true">
+    <button type="button" class="picker-button" @onclick="Choose">
+        @if (string.IsNullOrEmpty(Code))
+        {
+            <span class="picker-placeholder">Choose a flag</span>
+        }
+        else
+        {
+            <span class="fi fi-@Code picker-flag"></span>
+            <span class="picker-text">@Flags.GetName(Code)</span>
+        }
+        <MudIcon Icon="@Icons.Material.Filled.ExpandMore" Size="Size.Small" />
+    </button>
+</Field>
+
+@code {
+    private const int FrequentFlags = 11;
+
+    [Parameter]
+    public string Label { get; set; } = "Flag";
+
+    [Parameter]
+    public string? Code { get; set; }
+
+    [Parameter]
+    public EventCallback<string?> CodeChanged { get; set; }
+
+    private async Task Choose()
+    {
+        var drivers = await DriverProcessor.GetDrivers();
+        var teams = await TeamProcessor.GetTeams();
+        var frequent = drivers.Select(d => d.FlagCode).Concat(teams.Select(t => t.FlagCode))
+            .Where(c => !string.IsNullOrEmpty(c))
+            .GroupBy(c => c!.ToLowerInvariant())
+            .OrderByDescending(g => g.Count())
+            .Take(FrequentFlags)
+            .Select(g => g.Key)
+            .ToList();
+
+        var items = Flags.All
+            .OrderBy(f => frequent.IndexOf(f.Code) is var i and >= 0 ? i : int.MaxValue)
+            .Select(f => new SelectionItem<string?>(f.Code, f.Name)
+            {
+                FlagCode = f.Code,
+                Keywords = f.Code,
+                Group = frequent.Contains(f.Code) ? "Most used" : "All flags",
+            })
+            .Prepend(new SelectionItem<string?>(null, "No flag") { Icon = Icons.Material.Filled.Block, Group = "Most used" })
+            .ToList();
+
+        var chosen = await SelectionDialog<string?>.Show(DialogService, "Choose a flag", items, Code?.ToLowerInvariant(), asTiles: true);
+
+        if (chosen != null) await CodeChanged.InvokeAsync(chosen.Value);
+    }
+}

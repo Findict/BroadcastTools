@@ -13,4 +13,6 @@ public class EditSeriesTeamModel
     public string? Color { get; set; }
 
     public int? LogoId { get; set; }
+
+    public int? CarSpecId { get; set; }
 }

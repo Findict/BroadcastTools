@@ -1,21 +1,131 @@
 ﻿@page "/Drivers"
-@using BroadcastTools.RaceInfo.ViewModels
-@inject DriversPageViewModel ViewModel;
-@inject NavigationManager Navigation;
-<div class="col-8">
-    <div class="row">
-        <h3 class="col">Drivers</h3>
+@using System.Globalization
+@using BroadcastTools.RaceInfo.Components.Views
+@using BroadcastTools.Repository.Models.Output
+@using BroadcastTools.Repository.Processors.Interfaces
+@inject IDialogService DialogService
+@inject IDriverProcessor DriverProcessor
 
-        <MudIconButton class="col align-self-end" Size="Size.Medium" Style="color: white; width: 48px; height: 48px;" Icon="@Icons.Material.Filled.Add" @onclick="() => ViewModel.AddDriver()"/>
-    </div>
-    
-    <div class="drivers-container">
-        @foreach (var driver in ViewModel.Drivers)
+<PageTitle>Drivers</PageTitle>
+
+<div class="edit-page">
+    <PageHeader Title="Drivers" Subtitle="@($"{_drivers.Count} drivers, {_drivers.Count(d => d.GameName != null)} linked to a name in the game")">
+        <input class="drivers-search" type="search" placeholder="Search by name, series or team" aria-label="Search" @bind="_search" @bind:event="oninput" />
+        <MudButton OnClick="() => Edit(null)" Color="Color.Primary" Variant="Variant.Filled" StartIcon="@Icons.Material.Filled.Add">New driver</MudButton>
+    </PageHeader>
+
+    <div class="panel drivers-panel">
+        <table class="drivers-table">
+            <thead>
+                <tr>
+                    @foreach (var column in _columns)
+                    {
+                        <th class="@column.Class" aria-sort="@(column != _sortedBy ? null : _isDescending ? "descending" : "ascending")">
+                            <button type="button" @onclick="() => SortBy(column)">
+                                @column.Title
+                                <MudIcon Class="@(column == _sortedBy ? "sorted" : "not-sorted")" Size="Size.Small" Icon="@(column == _sortedBy && !_isDescending ? Icons.Material.Filled.ArrowUpward : Icons.Material.Filled.ArrowDownward)" />
+                            </button>
+                        </th>
+                    }
+                </tr>
+            </thead>
+            <tbody>
+                @foreach (var driver in Shown)
+                {
+                    <tr @key="driver.Id" @onclick="() => Edit(driver.Id)">
+                        <td>
+                            <button type="button" class="driver-name">
+                                <span class="@(string.IsNullOrEmpty(driver.FlagCode) ? "" : $"fi fi-{driver.FlagCode}") row-flag"></span>
+                                <span>@driver.Name</span>
+                            </button>
+                        </td>
+                        <td class="@(driver.GameName == null ? "muted" : "")">@(driver.GameName ?? "Not linked")</td>
+                        <td>
+                            <div class="driver-series">
+                                @foreach (var series in driver.Series)
+                                {
+                                    <span class="driver-serie" title="@Describe(series)">
+                                        <span class="driver-serie-team" style="background: @(series.Team?.Color ?? "transparent");"></span>
+                                        @series.Name
+                                    </span>
+                                }
+                            </div>
+                        </td>
+                        <td class="number">@Count(driver.Races)</td>
+                        <td class="number">@Count(driver.Wins)</td>
+                        <td class="number">@Count(driver.Podiums)</td>
+                        <td class="number">@Count(driver.FastestLaps)</td>
+                        <td class="number last-race">@(driver.LastRace?.ToString("d MMM yyyy", CultureInfo.InvariantCulture) ?? "–")</td>
+                    </tr>
+                }
+            </tbody>
+        </table>
+        @if (_drivers.Count > 0 && !Shown.Any())
         {
-            <div class="driver-item" @onclick="() => driver.EditDriver()">
-                <div>@driver.Name</div>
-                <div class="fi fi-@driver.FlagCode driver-item-flag"></div>
-            </div>
+            <div class="selection-empty">Nobody found for "@_search".</div>
         }
     </div>
 </div>
+
+@code {
+    private record Column(string Title, Func<DriverOverview, IComparable?> Value, string Class = "", bool StartsDescending = false);
+
+    private static readonly Column[] _columns =
+    [
+        new("Name", d => d.Name?.ToLowerInvariant()),
+        new("Name in the game", d => d.GameName?.ToLowerInvariant()),
+        new("Series", d => d.Series.Count, StartsDescending: true),
+        new("Races", d => d.Races, "number", StartsDescending: true),
+        new("Wins", d => d.Wins, "number", StartsDescending: true),
+        new("Podiums", d => d.Podiums, "number", StartsDescending: true),
+        new("Fastest laps", d => d.FastestLaps, "number", StartsDescending: true),
+        new("Last race", d => d.LastRace, "number last-race", StartsDescending: true),
+    ];
+
+    private List<DriverOverview> _drivers = [];
+    private Column _sortedBy = _columns[0];
+    private bool _isDescending;
+    private string? _search;
+
+    private IEnumerable<DriverOverview> Shown
+    {
+        get
+        {
+            var found = string.IsNullOrWhiteSpace(_search) ? _drivers : _drivers.Where(d => Matches(d, _search.Trim()));
+
+            // Drivers without a value always come last.
+            var sorted = found.OrderBy(d => _sortedBy.Value(d) == null);
+
+            return _isDescending ? sorted.ThenByDescending(_sortedBy.Value) : sorted.ThenBy(_sortedBy.Value);
+        }
+    }
+
+    protected override async Task OnInitializedAsync() => _drivers = await DriverProcessor.GetDriverOverviews();
+
+    private static string Describe(DriverSeries series) =>
+        (series.Team?.Name ?? "Reserve driver") + (series.DriverNumber == null ? "" : $", number {series.DriverNumber}");
+
+    private static string Count(int number) => number == 0 ? "–" : number.ToString();
+
+    private static bool Matches(DriverOverview driver, string search) =>
+        new[] { driver.Name, driver.GameName }
+            .Concat(driver.Series.SelectMany(s => new[] { s.Name, s.Team?.Name }))
+            .Any(t => t?.Contains(search, StringComparison.CurrentCultureIgnoreCase) == true);
+
+    private void SortBy(Column column)
+    {
+        _isDescending = column == _sortedBy ? !_isDescending : column.StartsDescending;
+        _sortedBy = column;
+    }
+
+    private async Task Edit(int? driverId)
+    {
+        var dialog = await DialogService.ShowAsync<EditDriverDialog>(driverId == null ? "Add driver" : "Edit driver", new DialogParameters<EditDriverDialog>
+        {
+            { x => x.DriverId, driverId },
+        });
+
+        await dialog.Result;
+        _drivers = await DriverProcessor.GetDriverOverviews();
+    }
+}

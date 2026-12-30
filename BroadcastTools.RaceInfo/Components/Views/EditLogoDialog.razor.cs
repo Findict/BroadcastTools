@@ -33,14 +33,24 @@ public partial class EditLogoDialog
 
     private string UsedBy => string.Join(", ", Logo!.Teams.Select(t => $"{t.Name} ({t.Series})"));
 
+    /// <summary>The colours of the teams that use it, or a dark and a light one.</summary>
+    private IEnumerable<string> PreviewColors
+    {
+        get
+        {
+            var colors = Logo?.Teams.Select(t => t.Color).OfType<string>().Distinct(StringComparer.OrdinalIgnoreCase).Take(5).ToList();
+
+            return colors is { Count: > 0 } ? colors : ["#000000", "#ffffff"];
+        }
+    }
+
     /// <returns>The id of the saved logo, or null when nothing was saved.</returns>
     public static async Task<int?> Show(IDialogService dialogService, Logo? logo = null)
     {
         var parameters = new DialogParameters<EditLogoDialog> { { x => x.Logo, logo } };
         var dialogReference = await dialogService.ShowAsync<EditLogoDialog>(
             logo == null ? "New logo" : "Edit logo",
-            parameters,
-            new DialogOptions { MaxWidth = MaxWidth.ExtraSmall, FullWidth = true });
+            parameters);
 
         return (await dialogReference.Result)?.Data as int?;
     }
@@ -111,11 +121,9 @@ public partial class EditLogoDialog
     {
         var consequences = (Logo!.Teams.Count == 0 ? "No team uses it. " : $"These teams will be left without a logo: {UsedBy}. ") + "This can't be undone.";
 
-        if (!await DialogService.Confirm($"Delete {Logo.Name}?", consequences)) return;
+        if (!await DialogService.ConfirmLoss($"Delete {Logo.Name}?", consequences)) return;
 
         await LogoProcessor.DeleteLogo(Logo.Id);
         MudDialog?.Cancel();
     }
-
-    private void Cancel() => MudDialog?.Cancel();
 }

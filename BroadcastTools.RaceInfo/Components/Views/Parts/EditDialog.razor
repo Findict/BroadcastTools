@@ -1,0 +1,67 @@
+@* The frame of every dialog with something to fill in: a form that Enter submits, with its buttons at the bottom. *@
+<MudDialog Class="@($"app-dialog {Class}")">
+    <DialogContent>
+        <form id="@_formId" class="dialog-form" @onsubmit="Submit">
+            @ChildContent
+        </form>
+    </DialogContent>
+    <DialogActions>
+        @if (DeleteText != null)
+        {
+            <MudButton Color="Color.Error" Class="me-auto" StartIcon="@Icons.Material.Filled.DeleteOutline" OnClick="OnDelete">@DeleteText</MudButton>
+        }
+        <MudButton OnClick="() => MudDialog?.Cancel()">Cancel</MudButton>
+        @ExtraActions
+        <MudButton ButtonType="ButtonType.Submit" form="@_formId" Color="Color.Primary" Variant="Variant.Filled" Disabled="@(!CanSubmit || _isBusy)">@SubmitText</MudButton>
+    </DialogActions>
+</MudDialog>
+
+@code {
+    private readonly string _formId = $"form-{Guid.NewGuid():N}";
+    private bool _isBusy;
+
+    [CascadingParameter]
+    private IMudDialogInstance? MudDialog { get; set; }
+
+    [Parameter]
+    public RenderFragment? ChildContent { get; set; }
+
+    [Parameter]
+    public RenderFragment? ExtraActions { get; set; }
+
+    [Parameter]
+    public string? Class { get; set; }
+
+    [Parameter]
+    public string SubmitText { get; set; } = "Save";
+
+    [Parameter]
+    public bool CanSubmit { get; set; } = true;
+
+    [Parameter]
+    public EventCallback OnSubmit { get; set; }
+
+    /// <summary>Shows a button to delete, when there is something to delete.</summary>
+    [Parameter]
+    public string? DeleteText { get; set; }
+
+    [Parameter]
+    public EventCallback OnDelete { get; set; }
+
+    private async Task Submit()
+    {
+        // Enter also gets here, even when the button is disabled.
+        if (!CanSubmit || _isBusy) return;
+
+        _isBusy = true;
+
+        try
+        {
+            await OnSubmit.InvokeAsync();
+        }
+        finally
+        {
+            _isBusy = false;
+        }
+    }
+}

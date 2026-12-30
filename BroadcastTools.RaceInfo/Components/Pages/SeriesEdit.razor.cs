@@ -1,5 +1,5 @@
-﻿using System.Collections;
-using BroadcastTools.RaceInfo.Components.Views;
+﻿using BroadcastTools.RaceInfo.Components.Views;
+using BroadcastTools.RaceInfo.ViewModels;
 using BroadcastTools.Repository.Models.Create;
 using BroadcastTools.Repository.Models.Edit;
 using BroadcastTools.Repository.Models.Output;
@@ -11,120 +11,140 @@ namespace BroadcastTools.RaceInfo.Components.Pages;
 
 public partial class SeriesEdit : ComponentBase
 {
-    private SeriesFormModel _seriesForm = new SeriesFormModel();
-    
+    private SeriesFormModel _seriesForm = new();
+    private SeriesProgress? _progress;
+    private bool _isSaved;
+
     [Parameter] public int? Id { get; set; }
-    
-    [Inject] private ISeriesProcessor _seriesProcessor { get; set; }
-    
-    [Inject] private NavigationManager _navigation { get; set; }
-    
-    [Inject] private IDialogService _dialogService { get; set; }
 
-    public List<SerieDriver> Drivers { get; set; } = [];
-    
-    public List<Race> Races { get; set; } = [];
-    
-    public List<Team> Teams { get; set; } = [];
+    [Inject] private ISeriesProcessor SeriesProcessor { get; set; } = default!;
 
-    protected override async Task OnInitializedAsync()
+    [Inject] private NavigationManager Navigation { get; set; } = default!;
+
+    [Inject] private IDialogService DialogService { get; set; } = default!;
+
+    /// <summary>At least one result has to count.</summary>
+    private int MaxDroppedRaces => _progress?.Serie.Races.Count is { } races and > 0 ? races - 1 : 99;
+
+    private bool IsChanged => _progress == null
+        || _seriesForm.Title != _progress.Serie.Title
+        || _seriesForm.ShortName != _progress.Serie.ShortName
+        || (_seriesForm.DroppedRaces ?? 0) != _progress.Serie.DroppedRaces;
+
+    private bool CanSave => IsChanged && !string.IsNullOrWhiteSpace(_seriesForm.Title);
+
+    private bool ChangesStandings => _progress is { HasStarted: true } && (_seriesForm.DroppedRaces ?? 0) != _progress.Serie.DroppedRaces;
+
+    private string DroppedRacesExplanation => (_seriesForm.DroppedRaces ?? 0) switch
     {
-        if (Id != null)
-        {
-            await RefreshData();
-        }
-        
-        await base.OnInitializedAsync();
+        0 => "Every result counts for the driver standings.",
+        1 => "The worst result of each driver doesn't count for the driver standings. Team standings count everything.",
+        var number => $"The worst {number} results of each driver don't count for the driver standings. Team standings count everything.",
+    };
+
+    // Also when only the id changes, which happens after creating a series.
+    protected override async Task OnParametersSetAsync()
+    {
+        _progress = null;
+        _seriesForm = new SeriesFormModel();
+        _isSaved = false;
+
+        if (Id == null) return;
+
+        await RefreshData();
+        ResetForm();
     }
 
     private async Task RefreshData()
     {
-        var serie = await _seriesProcessor.GetSerieAsync(Id);
-
-        _seriesForm.Title = serie.Title;
-        _seriesForm.ShortName = serie.ShortName;
-
-        Drivers = serie.Participants;
-        Races = serie.Races;
-        Teams = serie.Teams;
+        if (await SeriesProcessor.GetSerieAsync(Id) is { } serie) _progress = new SeriesProgress(serie);
     }
 
-    private async Task SubmitSeriesAsync(EventArgs arg)
+    private void ResetForm() => _seriesForm = new SeriesFormModel
     {
-        if (this.Id != null)
+        Title = _progress?.Serie.Title,
+        ShortName = _progress?.Serie.ShortName,
+        DroppedRaces = _progress?.Serie.DroppedRaces ?? 0,
+    };
+
+    private List<SerieDriver> GetDrivers(int? teamId) =>
+        [.. _progress!.Serie.Participants.Where(p => p.Team?.Id == teamId).OrderBy(p => p.DriverNumber ?? int.MaxValue).ThenBy(p => p.Name)];
+
+    private string? GetRaceDetails(Race race) =>
+        _progress!.GetWinner(race) is { } winner ? $"Won by {winner.Name}"
+        : race == _progress.NextRace ? "Next race"
+        : GivesPoints(race) ? null
+        : "No points";
+
+    private static bool GivesPoints(Race race) =>
+        race.ScoringTable is { } table && (table.FastestLapPoints > 0 || table.Table?.Any(p => p.Points > 0) == true);
+
+    private async Task SubmitSeriesAsync()
+    {
+        // Enter also gets here, even when the button is disabled.
+        if (!CanSave) return;
+
+        if (Id == null)
         {
-            var success = await _seriesProcessor.EditSeries(_seriesForm.ToEditModel(this.Id.Value));
-            if (success) _navigation.NavigateTo("/Series");
+            var createdSeriesId = await SeriesProcessor.CreateSeries(_seriesForm.ToCreateModel());
+            Navigation.NavigateTo($"/Series/Edit/{createdSeriesId}");
             return;
         }
-        
-        var createdSeriesId = await _seriesProcessor.CreateSeries(_seriesForm.ToCreateModel());
-        if (createdSeriesId != null) _navigation.NavigateTo($"/Series/Edit/{createdSeriesId}");
-    }
 
-    private async Task AddRace(int? raceId)
-    {
-        if (Id == null) return;
-        
-        var dialogReference = await _dialogService.ShowAsync<EditSeriesRaceDialog>(raceId == null ? "Add race" : "Edit race", new DialogParameters<EditSeriesRaceDialog>
-        {
-            { x => x.SeriesId, Id.Value },
-            { x => x.RaceId, raceId },
-        });
-        
-        var result = await dialogReference.Result;
-
+        await SeriesProcessor.EditSeries(_seriesForm.ToEditModel(Id.Value));
         await RefreshData();
+        ResetForm();
+        _isSaved = true;
     }
 
-    private async Task AddDriver(int? driverId)
+    private Task EditRace(int? raceId) => Edit<EditSeriesRaceDialog>(raceId == null ? "Add race" : "Edit race", new DialogParameters<EditSeriesRaceDialog>
     {
-        if (Id == null) return;
-        
-        var dialogReference = await _dialogService.ShowAsync<EditSeriesDriverDialog>(driverId == null ? "Add driver" : "Edit driver", new DialogParameters<EditSeriesDriverDialog>
-        {
-            { x => x.SeriesId, Id.Value },
-            { x => x.DriverId, driverId },
-            { x => x.CurrentParticipantIds, Drivers.Select(d => d.DriverId).Except([ driverId ?? -1 ]).ToList() },
-        });
-        
-        var result = await dialogReference.Result;
-        
-        await RefreshData();
-    }
+        { x => x.SeriesId, Id!.Value },
+        { x => x.RaceId, raceId },
+    });
 
-    private async Task AddTeam(int? teamId)
+    private Task EditDriver(int? driverId, int? teamId = null) => Edit<EditSeriesDriverDialog>(driverId == null ? "Add driver" : "Edit driver", new DialogParameters<EditSeriesDriverDialog>
     {
-        if (Id == null) return;
-        
-        var dialogReference = await _dialogService.ShowAsync<EditSeriesTeamDialog>(teamId == null ? "Add team" : "Edit team", new DialogParameters<EditSeriesTeamDialog>
-        {
-            { x => x.SeriesId, Id.Value },
-            { x => x.TeamId, teamId },
-        });
-        
-        var result = await dialogReference.Result;
-        
+        { x => x.SeriesId, Id!.Value },
+        { x => x.DriverId, driverId },
+        { x => x.SuggestedTeamId, teamId },
+    });
+
+    private Task EditTeam(int? teamId) => Edit<EditSeriesTeamDialog>(teamId == null ? "Add team" : "Edit team", new DialogParameters<EditSeriesTeamDialog>
+    {
+        { x => x.SeriesId, Id!.Value },
+        { x => x.TeamId, teamId },
+    });
+
+    private async Task Edit<TDialog>(string title, DialogParameters parameters) where TDialog : IComponent
+    {
+        var dialog = await DialogService.ShowAsync<TDialog>(title, parameters);
+
+        await dialog.Result;
         await RefreshData();
     }
 }
 
 internal class SeriesFormModel
 {
-    public string Title { get; set; }
-    
-    public string ShortName { get; set; }
+    public string? Title { get; set; }
 
-    public EditSeriesModel ToEditModel(int? id) => new()
-        {
-            Id = id,
-            Title = this.Title,
-            ShortName = this.ShortName,
-        };
+    public string? ShortName { get; set; }
+
+    public int? DroppedRaces { get; set; } = 0;
+
+    public EditSeriesModel ToEditModel(int id) => new()
+    {
+        Id = id,
+        Title = Title!,
+        ShortName = ShortName!,
+        DroppedRaces = DroppedRaces ?? 0,
+    };
 
     public CreateSeriesModel ToCreateModel() => new()
-        {
-            Title = this.Title,
-            ShortName = this.ShortName,
-        };
+    {
+        Title = Title!,
+        ShortName = ShortName!,
+        DroppedRaces = DroppedRaces ?? 0,
+    };
 }

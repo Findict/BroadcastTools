@@ -1,0 +1,87 @@
+@using BroadcastTools.RaceInfo.Extensions
+@using BroadcastTools.Repository.Models.Create
+@using BroadcastTools.Repository.Models.Edit
+@using BroadcastTools.Repository.Models.Output
+@using BroadcastTools.Repository.Processors.Interfaces
+@inject ICarSpecProcessor CarSpecProcessor
+@inject IDialogService DialogService
+
+<EditDialog CanSubmit="CanSubmit" SubmitText="@(CarSpec == null ? "Add car type" : "Save")" OnSubmit="Submit" DeleteText="@(CarSpec == null ? null : "Delete")" OnDelete="Delete">
+    <Field Label="Name">
+        <input placeholder="McLaren" @bind="_name" @bind:event="oninput" />
+    </Field>
+    <div class="field-row">
+        <Field Label="Letter" Hint="Shown in white on the colour.">
+            <input placeholder="M" maxlength="2" @bind="_short" @bind:event="oninput" />
+        </Field>
+        <Field Label="Colour" IsGroup="true">
+            <ColorInput @bind-Value="_color" />
+        </Field>
+    </div>
+    @if (CarSpec?.Teams.Count > 0)
+    {
+        <MudAlert Severity="Severity.Info" Dense="true">Changes apply to every team that drives it: @UsedBy.</MudAlert>
+    }
+</EditDialog>
+
+@code {
+    private string? _name;
+    private string? _short;
+    private string? _color = "#777777";
+
+    [CascadingParameter]
+    private IMudDialogInstance? MudDialog { get; set; }
+
+    /// <summary>The car type to change, or null for a new one.</summary>
+    [Parameter]
+    public CarSpecUsage? CarSpec { get; set; }
+
+    private bool CanSubmit => !string.IsNullOrWhiteSpace(_name) && !string.IsNullOrWhiteSpace(_short) && !string.IsNullOrWhiteSpace(_color);
+
+    private string UsedBy => string.Join(", ", CarSpec!.Teams.Select(t => $"{t.Name} ({t.Series})"));
+
+    /// <returns>The id of the saved car type, or null when nothing was saved.</returns>
+    public static async Task<int?> Show(IDialogService dialogService, CarSpecUsage? carSpec = null)
+    {
+        var parameters = new DialogParameters<EditCarTypeDialog> { { x => x.CarSpec, carSpec } };
+        var dialog = await dialogService.ShowAsync<EditCarTypeDialog>(carSpec == null ? "New car type" : "Edit car type", parameters);
+
+        return (await dialog.Result)?.Data as int?;
+    }
+
+    protected override void OnInitialized()
+    {
+        if (CarSpec == null) return;
+
+        _name = CarSpec.Name;
+        _short = CarSpec.Short;
+        _color = CarSpec.Color;
+    }
+
+    private async Task Submit()
+    {
+        var (name, letter, color) = (_name!.Trim(), _short!.Trim(), _color!.Trim());
+        var id = CarSpec?.Id;
+
+        if (id == null)
+        {
+            id = await CarSpecProcessor.AddCarSpec(new CreateCarSpecModel { Name = name, Short = letter, Color = color });
+        }
+        else
+        {
+            await CarSpecProcessor.EditCarSpec(new EditCarSpecModel { Id = id.Value, Name = name, Short = letter, Color = color });
+        }
+
+        MudDialog?.Close(DialogResult.Ok(id));
+    }
+
+    private async Task Delete()
+    {
+        var consequences = (CarSpec!.Teams.Count == 0 ? "No team drives it. " : $"These teams will be left without a car type: {UsedBy}. ") + "This can't be undone.";
+
+        if (!await DialogService.ConfirmLoss($"Delete {CarSpec.Name}?", consequences)) return;
+
+        await CarSpecProcessor.DeleteCarSpec(CarSpec.Id);
+        MudDialog?.Cancel();
+    }
+}

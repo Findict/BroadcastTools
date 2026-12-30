@@ -230,7 +230,7 @@ namespace BroadcastTools.Repository.Migrations
                     b.Property<int>("DriverId")
                         .HasColumnType("INTEGER");
 
-                    b.Property<int>("DriverNumber")
+                    b.Property<int?>("DriverNumber")
                         .HasColumnType("INTEGER");
 
                     b.Property<int?>("TeamId")

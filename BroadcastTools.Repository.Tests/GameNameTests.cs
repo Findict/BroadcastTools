@@ -47,6 +47,20 @@ public class GameNameTests
     }
 
     [Fact]
+    public async Task EditingADriver_KeepsOrRemovesTheFlag()
+    {
+        using var fixture = new SeriesFixture(races: 1);
+        var processor = new DriverProcessor(fixture.Context);
+
+        await processor.UpdateDriver(new EditDriverModel { Id = 1, FlagCode = "nl" });
+        await processor.UpdateDriver(new EditDriverModel { Id = 1, Name = "New name" });
+        Assert.Equal("nl", (await processor.GetDriver(1)).FlagCode);
+
+        await processor.UpdateDriver(new EditDriverModel { Id = 1, FlagCode = "" });
+        Assert.Null((await processor.GetDriver(1)).FlagCode);
+    }
+
+    [Fact]
     public async Task AddingADriver_CanLinkRightAway()
     {
         using var fixture = new SeriesFixture(races: 1);

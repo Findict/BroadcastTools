@@ -1,84 +1,144 @@
 ﻿@page "/Series/Edit/{Id:int?}"
-@if (Id == null)
-{
-    <h3>Create New Series</h3>
-}
-else
-{
-    <h3>Editing Series @_seriesForm.Title</h3>
-}
+@using System.Globalization
+@using BroadcastTools.RaceInfo.ViewModels
+@using BroadcastTools.Repository.Models.Output
 
-<form class="mini-form col-6" method="post" @onsubmit="SubmitSeriesAsync">
-    <input placeholder="Title" @bind-value="_seriesForm.Title" />
-    <input placeholder="Short title" @bind-value="_seriesForm.ShortName" />
-    <button class="btn-primary mt-2" type="submit">Submit</button>
-</form>
+<PageTitle>@(Id == null ? "New series" : _seriesForm.Title)</PageTitle>
 
-@if (Id != null)
-{
-    <div class="col col-6">
-        <div class="row">
-            <h5 class="col align-self-center">Calendar</h5>
-            <MudIconButton class="col align-self-end" Size="Size.Medium" Style="color: white; width: 48px; height: 48px;" Icon="@Icons.Material.Filled.Add" @onclick="() => AddRace(null)"/>
+<div class="edit-page">
+    <PageHeader Title="@(_progress?.Serie.Title ?? "New series")" Subtitle="@(_progress == null ? null : $"{_progress.Period} · {_progress.RacesDone} of {_progress.Serie.Races.Count} races done")" BackHref="/Series" BackText="All series">
+        @if (_progress != null)
+        {
+            <span class="chip @(_progress.IsCurrent ? "chip-active" : "")">@_progress.Status</span>
+        }
+    </PageHeader>
+
+    <form class="panel series-form" @onsubmit="SubmitSeriesAsync">
+        <Field Label="Title">
+            <input placeholder="Grand Prix Classics Season 9" @bind="_seriesForm.Title" @bind:event="oninput" />
+        </Field>
+        <Field Label="Short title">
+            <input placeholder="GPC S9" @bind="_seriesForm.ShortName" @bind:event="oninput" />
+        </Field>
+        <NumberField Label="Dropped rounds" @bind-Value="_seriesForm.DroppedRaces" Max="@MaxDroppedRaces" />
+        <div class="series-save">
+            <MudButton ButtonType="ButtonType.Submit" Color="Color.Primary" Variant="Variant.Filled" Disabled="@(!CanSave)">@(Id == null ? "Create series" : "Save")</MudButton>
         </div>
-        
-        <div class="d-flex flex-grow-1 flex-wrap gap-2">
-            @foreach (var race in Races)
+        <div class="series-form-hint @(ChangesStandings ? "field-warning" : "muted")" role="status">
+            @if (ChangesStandings)
             {
-                <div class="race-item" @onclick="() => AddRace(race.Id)">
-                    <div style="grid-row-start: 1; grid-column: 1; grid-row-end: 3; font-size: 2rem; font-weight: bold; justify-self: end;">@race.RoundNumber</div>
-                    <div style="grid-row: 1; grid-column: 2; font-size: 1.2rem; ">@race.Title</div>
-                    <div style="grid-row: 1; grid-column: 3; font-size: 1.2rem; justify-self: end;">@race.Laps Laps</div>
-                    <div style="grid-row: 2; grid-column-start: 2; grid-column-end: 4;">@race.StartTime</div>
-                    <div class="fi fi-@race.FlagCode item-flag" style="grid-row-start: 1; grid-column: 4; grid-row-end: 3;"></div>
-                </div>
+                <text>Saving this changes the driver standings, as there are results already.</text>
+            }
+            else if (_isSaved && !IsChanged)
+            {
+                <text>Saved.</text>
+            }
+            else
+            {
+                <text>@DroppedRacesExplanation</text>
             }
         </div>
-    </div>
-    <div class="row col-6">
-        <div class="col-6">
-            <div class="row">
-                <h5 class="col align-self-center">Drivers</h5>
-                <MudIconButton class="col align-self-end" Size="Size.Medium" Style="color: white; width: 48px; height: 48px;" Icon="@Icons.Material.Filled.Add" @onclick="() => AddDriver(null)"/>
-            </div>
-            
-            <div class="d-flex flex-grow-1 flex-wrap gap-2">
-                @foreach (var driver in Drivers)
-                {
-                    <div class="driver-item" @onclick="() => AddDriver(driver.DriverId)">
-                        <div class="team-color-indicator" style="grid-row: 1 / 3; grid-column: 1; background: @(driver.Team?.Color ?? "black");">
-                            @if (TeamLogos.GetUrl(driver.Team) is { } logoUrl)
+    </form>
+
+    @if (_progress != null)
+    {
+        <div class="series-columns">
+            <section class="panel">
+                <div class="panel-header">
+                    <h5>Calendar</h5>
+                    <MudButton OnClick="() => EditRace(null)" StartIcon="@Icons.Material.Filled.Add">Add race</MudButton>
+                </div>
+                <div class="rows">
+                    @foreach (var race in _progress.Serie.Races)
+                    {
+                        <button type="button" class="edit-row race-item @(race == _progress.NextRace ? "next" : "")" @key="race.Id" @onclick="() => EditRace(race.Id)">
+                            <span class="race-round">@race.RoundNumber</span>
+                            <span class="fi fi-@race.FlagCode row-flag"></span>
+                            <span class="row-text">
+                                <span class="row-title">@race.Title</span>
+                                <span class="row-details">@(race.StartTime?.ToString("ddd d MMMM yyyy, HH:mm", CultureInfo.InvariantCulture) ?? "No date yet")</span>
+                            </span>
+                            <span class="race-end">
+                                <span>@(race.Laps == null ? "" : $"{race.Laps} laps")</span>
+                                @if (GetRaceDetails(race) is { } details)
+                                {
+                                    <span class="row-details">@details</span>
+                                }
+                            </span>
+                        </button>
+                    }
+                    @if (_progress.Serie.Races.Count == 0)
+                    {
+                        <div class="selection-empty">No races yet.</div>
+                    }
+                </div>
+            </section>
+
+            <section class="panel">
+                <div class="panel-header">
+                    <h5>Teams and drivers</h5>
+                    <div>
+                        <MudButton OnClick="() => EditDriver(null)" StartIcon="@Icons.Material.Filled.PersonAdd">Add driver</MudButton>
+                        <MudButton OnClick="() => EditTeam(null)" StartIcon="@Icons.Material.Filled.Add">Add team</MudButton>
+                    </div>
+                </div>
+                <div class="teams">
+                    @foreach (var team in _progress.Serie.Teams.OrderBy(t => _progress.HasStarted ? t.Position : 0).ThenBy(t => t.Name))
+                    {
+                        <div class="team" @key="team.Id">
+                            <button type="button" class="team-item" @onclick="() => EditTeam(team.Id)">
+                                <TeamBadge Color="@team.Color" LogoUrl="@TeamLogos.GetUrl(team)" />
+                                <span class="row-text">
+                                    <span class="row-title">@team.Name</span>
+                                    @if (_progress.HasStarted)
+                                    {
+                                        <span class="row-details">P@(team.Position) · @team.Points points</span>
+                                    }
+                                </span>
+                                @if (team.CarSpec != null)
+                                {
+                                    <CarTypeBadge CarSpec="@team.CarSpec" />
+                                }
+                                <span class="fi fi-@team.FlagCode row-flag"></span>
+                            </button>
+                            @foreach (var driver in GetDrivers(team.Id))
                             {
-                                <img src="@logoUrl" alt="" />
+                                @DriverRow(driver)
                             }
+                            <button type="button" class="driver-item add-driver" @onclick="() => EditDriver(null, team.Id)">
+                                <MudIcon Icon="@Icons.Material.Filled.Add" Size="Size.Small" /> Add driver
+                            </button>
                         </div>
-                        <div style="grid-row: 1; grid-column: 2; ">#@driver.DriverNumber @driver.Name</div>
-                        <div style="grid-row: 2; grid-column: 2; color: gray; font-size: 0.75rem;">@driver.Team?.Name</div>
-                        <div style="grid-row-start: 1; grid-column: 3; grid-row-end: 3;" class="fi fi-@driver.FlagCode item-flag"></div>
+                    }
+                </div>
+                @if (_progress.Serie.Teams.Count == 0)
+                {
+                    <div class="selection-empty">No teams yet.</div>
+                }
+
+                @if (GetDrivers(null) is { Count: > 0 } reserves)
+                {
+                    <h5 class="reserves-title">Reserve drivers</h5>
+                    <div class="reserves">
+                        @foreach (var driver in reserves)
+                        {
+                            @DriverRow(driver)
+                        }
                     </div>
                 }
-            </div>
+            </section>
         </div>
-        <div class="col-6">
-            <div class="row">
-                <h5 class="col align-self-center">Teams</h5>
-                <MudIconButton class="col align-self-end" Size="Size.Medium" Style="color: white; width: 48px; height: 48px;" Icon="@Icons.Material.Filled.Add" @onclick="() => AddTeam(null)"/>
-            </div>
-            <div class="d-flex flex-grow-1 flex-wrap gap-2">
-                @foreach (var team in Teams)
-                {
-                    <div class="team-item" @onclick="() => AddTeam(team.Id)">
-                        <div class="team-color-indicator" style="background: @team.Color;">
-                            @if (TeamLogos.GetUrl(team) is { } logoUrl)
-                            {
-                                <img src="@logoUrl" alt="" />
-                            }
-                        </div>
-                        <div class="team-name">@team.Name</div>
-                        <div class="fi fi-@team.FlagCode item-flag"></div>
-                    </div>
-                }
-            </div>
-        </div>
-    </div>
+    }
+</div>
+
+@code {
+    private RenderFragment DriverRow(SerieDriver driver) => @<button type="button" class="driver-item" @key="driver.DriverId" @onclick="() => EditDriver(driver.DriverId)">
+        <span class="driver-number" title="@(driver.DriverNumber == null ? "No number yet" : null)">@(driver.DriverNumber?.ToString() ?? "–")</span>
+        <span class="row-title">@driver.Name</span>
+        @if (driver.RacesDone > 0)
+        {
+            <span class="row-details">P@(driver.Position) · @driver.Points</span>
+        }
+        <span class="@(string.IsNullOrEmpty(driver.FlagCode) ? "" : $"fi fi-{driver.FlagCode}") row-flag"></span>
+    </button>;
 }

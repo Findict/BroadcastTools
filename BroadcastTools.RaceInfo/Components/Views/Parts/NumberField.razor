@@ -1,0 +1,34 @@
+<Field Label="@Label" Hint="@Hint" IsWarning="IsWarning" IsGroup="true">
+    <div class="number-field">
+        <button type="button" tabindex="-1" aria-label="Lower @Label" disabled="@(Value <= Min)" @onclick="() => Change((Value ?? Min) - 1)">&minus;</button>
+        <input type="number" inputmode="numeric" aria-label="@Label" min="@Min" max="@Max" value="@Value" @onchange="OnTyped" />
+        <button type="button" tabindex="-1" aria-label="Raise @Label" disabled="@(Value >= Max)" @onclick="() => Change((Value ?? Min - 1) + 1)">+</button>
+    </div>
+</Field>
+
+@code {
+    [Parameter, EditorRequired]
+    public string Label { get; set; } = string.Empty;
+
+    [Parameter]
+    public int? Value { get; set; }
+
+    [Parameter]
+    public EventCallback<int?> ValueChanged { get; set; }
+
+    [Parameter]
+    public int Min { get; set; }
+
+    [Parameter]
+    public int Max { get; set; } = 999;
+
+    [Parameter]
+    public string? Hint { get; set; }
+
+    [Parameter]
+    public bool IsWarning { get; set; }
+
+    private Task OnTyped(ChangeEventArgs e) => int.TryParse(e.Value?.ToString(), out var number) ? Change(number) : ValueChanged.InvokeAsync(null);
+
+    private Task Change(int number) => ValueChanged.InvokeAsync(Math.Clamp(number, Min, Max));
+}

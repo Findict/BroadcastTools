@@ -1,31 +1,43 @@
-﻿@using BroadcastTools.RaceInfo.ViewModels
-@inject IDialogService DialogService
+﻿@inject IDialogService DialogService
 
-<MudDialog>
-    <DialogContent>
-        <MudTextField @bind-Value="Title" Label="Title"/>
-        <MudNumericField placeholder="Number" min="0" max="999" @bind-Value="RoundNumber"  Label="Round number"/>
-        <MudNumericField placeholder="Number" min="0" max="999" @bind-Value="Laps" Label="Laps" />
-        <MudTextField MaxLength="2" @bind-Value="FlagCode" Label="Flag code" />
-        <MudSelect @bind-Value="SelectedScoringTable" Items="@ScoringTables" Label="Scoring table">
-            <MudSelectItem T="SelectionDialogViewModel" Value="null">Non-scoring race</MudSelectItem>
-            @foreach (var item in ScoringTables)
+<EditDialog CanSubmit="@(!string.IsNullOrWhiteSpace(Title))" SubmitText="@(RaceId == null ? "Add race" : "Save")" OnSubmit="Submit" DeleteText="@(RaceId == null ? null : "Delete")" OnDelete="Delete">
+    <Field Label="Title">
+        <input placeholder="Belgian Grand Prix" @bind="Title" @bind:event="oninput" />
+    </Field>
+    <FlagField @bind-Code="FlagCode" />
+    <div class="field-row">
+        <NumberField Label="Round" @bind-Value="RoundNumber" />
+        <NumberField Label="Laps" @bind-Value="Laps" />
+    </div>
+    <div class="field-row">
+        <Field Label="Date">
+            <input type="date" @bind="StartingDate" />
+        </Field>
+        <Field Label="Starting time">
+            <input type="time" @bind="StartingTime" @bind:format="HH:mm" />
+        </Field>
+    </div>
+    <Field Label="Points" IsGroup="true">
+        <div class="choices">
+            @foreach (var table in _scoringTables)
             {
-                <MudSelectItem Value="item">@(item?.DisplayValue)</MudSelectItem>
+                <button type="button" class="choice @(_scoringTableId == table.Id ? "selected" : "")" aria-pressed="@(_scoringTableId == table.Id ? "true" : "false")" @onclick="() => _scoringTableId = table.Id">
+                    <span class="choice-text">
+                        <span>@table.Name</span>
+                        <span class="choice-details">@string.Join(" · ", table.Points)</span>
+                    </span>
+                    @if (table.FastestLapPoints > 0)
+                    {
+                        <span class="choice-note" title="Points for the fastest lap">+@table.FastestLapPoints fastest lap</span>
+                    }
+                </button>
             }
-        </MudSelect>
-        <div class="d-flex">
-            <MudDatePicker @bind-Date="StartingDate" Editable="true" Label="Date"/>
-            <MudTimePicker @bind-Time="StartingTime" Editable="true" Label="Starting time"/>
+            <button type="button" class="choice @(_scoringTableId == null ? "selected" : "")" aria-pressed="@(_scoringTableId == null ? "true" : "false")" @onclick="() => _scoringTableId = null">
+                <span class="choice-text">
+                    <span>No points</span>
+                    <span class="choice-details">A race that doesn't count</span>
+                </span>
+            </button>
         </div>
-
-    </DialogContent>
-    <DialogActions>
-        @if (RaceId != null)
-        {
-            <MudButton Color="Color.Error" Class="me-auto" OnClick="Delete">Delete</MudButton>
-        }
-        <MudButton OnClick="Cancel">Cancel</MudButton>
-        <MudButton Color="Color.Primary" OnClick="Submit">Ok</MudButton>
-    </DialogActions>
-</MudDialog>
+    </Field>
+</EditDialog>

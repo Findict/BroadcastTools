@@ -85,7 +85,7 @@
                     </div>
                 }
                 <div class="driver-item-name">
-                    #@($"{context.DriverNumber:00}") @context.Name 
+                    @(context.DriverNumber == null ? "" : $"#{context.DriverNumber:00}") @context.Name 
                     @if (context.Column != DriverStateColumn.NotPresent)
                     {
                         <span class="driver-team-name">(@(context.LiveTeam?.Name ?? "Reserve Driver"))</span>

@@ -58,12 +58,12 @@ public partial class ThumbnailGenerator : ComponentBase
 
     private async Task SelectSeries()
     {
-        var selectedId = await Select("Select series", _series.Select(s => new SelectionDialogViewModel { Key = s.Id, DisplayValue = s.Title ?? string.Empty }));
+        var chosen = await SelectionDialog<int>.Show(DialogService, "Choose a series", SelectionItems.ForSeries(_series), _selectedSerie?.Id ?? 0);
 
-        if (selectedId == null) return;
+        if (chosen == null) return;
 
-        Settings.SelectedSeriesId = selectedId;
-        await LoadSeries(selectedId.Value);
+        Settings.SelectedSeriesId = chosen.Value;
+        await LoadSeries(chosen.Value);
     }
 
     private async Task LoadSeries(int id)
@@ -78,20 +78,9 @@ public partial class ThumbnailGenerator : ComponentBase
     {
         if (_selectedSerie == null) return;
 
-        var selectedId = await Select("Select race", _selectedSerie.Races.Select(r => new SelectionDialogViewModel { Key = r.Id, DisplayValue = r.Title }));
+        var chosen = await SelectionDialog<int>.Show(DialogService, "Choose a race", SelectionItems.ForRaces(_selectedSerie), _selectedRace?.Id ?? 0);
 
-        if (selectedId == null) return;
-
-        _selectedRace = _selectedSerie.Races.FirstOrDefault(r => r.Id == selectedId);
-    }
-
-    private async Task<int?> Select(string title, IEnumerable<SelectionDialogViewModel> items)
-    {
-        var parameters = new DialogParameters<SelectionDialog> { { x => x.Items, items.ToList() } };
-        var dialog = await DialogService.ShowAsync<SelectionDialog>(title, parameters);
-        var result = await dialog.Result;
-
-        return result is { Canceled: false, Data: int selectedId } ? selectedId : null;
+        if (chosen != null) _selectedRace = _selectedSerie.Races.FirstOrDefault(r => r.Id == chosen.Value);
     }
 
     private Task OnImagePicked() => RunInBrowser(async module =>

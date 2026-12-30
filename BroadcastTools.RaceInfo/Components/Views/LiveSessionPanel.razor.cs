@@ -108,19 +108,20 @@ public partial class LiveSessionPanel
     private async Task ChooseDriver(string gameName)
     {
         var newName = NameMatcher.RemoveTag(gameName);
-        var parameters = new DialogParameters<SelectionDialog>
-        {
+        var items = Drivers.OrderByDescending(IsInSeries).ThenBy(d => d.Name)
+            .Select(d => new SelectionItem<int>(d.Id, d.Name ?? "")
             {
-                x => x.Items,
-                Drivers.OrderByDescending(IsInSeries).ThenBy(d => d.Name)
-                    .Select(d => new SelectionDialogViewModel { Key = d.Id, DisplayValue = d.GameName == null ? d.Name ?? "" : $"{d.Name} (now {d.GameName})" })
-                    .Prepend(new SelectionDialogViewModel { Key = NewDriverKey, DisplayValue = $"New driver: {newName}" })
-                    .ToList()
-            }
-        };
-        var dialog = await DialogService.ShowAsync<SelectionDialog>($"Who is {gameName}?", parameters);
+                FlagCode = d.FlagCode,
+                Subtitle = d.GameName == null ? null : $"Now linked to {d.GameName}",
+                Group = IsInSeries(d) ? "In this series" : "Other drivers",
+            })
+            .Prepend(new SelectionItem<int>(NewDriverKey, $"New driver: {newName}") { Icon = Icons.Material.Filled.PersonAdd })
+            .ToList();
+        var chosen = await SelectionDialog<int>.Show(DialogService, $"Who is {gameName}?", items, hasCurrent: false);
 
-        if (await dialog.Result is not { Canceled: false, Data: int driverId }) return;
+        if (chosen == null) return;
+
+        var driverId = chosen.Value;
 
         if (driverId == NewDriverKey)
         {
@@ -140,7 +141,6 @@ public partial class LiveSessionPanel
         {
             { x => x.SeriesId, Serie.Id },
             { x => x.SuggestedDriverId, driver.Id },
-            { x => x.CurrentParticipantIds, Serie.Participants.Select(d => d.DriverId).ToList() },
         });
 
         await dialog.Result;

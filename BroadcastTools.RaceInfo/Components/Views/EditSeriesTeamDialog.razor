@@ -1,15 +1,51 @@
-﻿@using BroadcastTools.RaceInfo.ViewModels
-@using BroadcastTools.Repository.Models.Output
-@inject IDialogService DialogService
+﻿@inject IDialogService DialogService
 
-<MudDialog>
-    <DialogContent>
-        <MudTextField @bind-Value="Name" Label="Title"/>
-        <MudTextField MaxLength="2" @bind-Value="FlagCode" Label="Flag code" />
-        <MudColorPicker @bind-Text="TeamColor" Editable="true" ShowAlpha="false" Label="Color" />
-
-        <div class="logo-label">Logo</div>
-        <div class="logo-choices" style="--team-color: @(TeamColor ?? "black");">
+<EditDialog CanSubmit="@(!string.IsNullOrWhiteSpace(Name))" SubmitText="@(TeamId == null ? "Add team" : "Save")" OnSubmit="Submit" DeleteText="@(TeamId == null ? null : "Delete")" OnDelete="Delete">
+    <div class="team-preview" aria-hidden="true">
+        <TeamBadge Color="@TeamColor" LogoUrl="@(SelectedLogo is { } shown ? TeamLogos.GetUrl(shown.Id, shown.Version) : null)" />
+        <span class="team-preview-name">@(string.IsNullOrWhiteSpace(Name) ? "New team" : Name)</span>
+        @if (!string.IsNullOrEmpty(FlagCode))
+        {
+            <span class="fi fi-@FlagCode picker-flag"></span>
+        }
+    </div>
+    <Field Label="Name" Hint="@(Name?.Length > LongName ? "A name this long may not fit in every graphic." : null)" IsWarning="true">
+        <input @bind="Name" @bind:event="oninput" />
+    </Field>
+    <div class="field-row">
+        <FlagField @bind-Code="FlagCode" />
+        <Field Label="Colour" IsGroup="true">
+            <ColorInput @bind-Value="TeamColor" />
+            @if (SuggestedColors.Count > 0)
+            {
+                <div class="color-suggestions">
+                    <span class="field-hint">Used with this logo</span>
+                    @foreach (var color in SuggestedColors)
+                    {
+                        <button type="button" style="background: @color;" title="@color" aria-label="Use @color" @onclick="() => TeamColor = color"></button>
+                    }
+                </div>
+            }
+        </Field>
+    </div>
+    <Field Label="Car type" IsGroup="true" Hint="For teams that have their own car in the game. The 2006 graphics show the letter.">
+        <div class="car-types">
+            <button type="button" class="choice @(_carSpecId == null ? "selected" : "")" aria-pressed="@(_carSpecId == null ? "true" : "false")" @onclick="() => _carSpecId = null">None</button>
+            @foreach (var carSpec in _carSpecs)
+            {
+                <button type="button" class="choice @(_carSpecId == carSpec.Id ? "selected" : "")" aria-pressed="@(_carSpecId == carSpec.Id ? "true" : "false")" @onclick="() => _carSpecId = carSpec.Id">
+                    <CarTypeBadge CarSpec="@carSpec" /> @carSpec.Name
+                </button>
+            }
+            <button type="button" class="choice choice-new" title="New car type" aria-label="New car type" @onclick="() => EditCarType(null)"><MudIcon Icon="@Icons.Material.Filled.Add" Size="Size.Small" /></button>
+            @if (_carSpecs.Find(c => c.Id == _carSpecId) is { } chosen)
+            {
+                <button type="button" class="choice choice-new" title="Edit @chosen.Name" aria-label="Edit @chosen.Name" @onclick="() => EditCarType(chosen)"><MudIcon Icon="@Icons.Material.Filled.Edit" Size="Size.Small" /></button>
+            }
+        </div>
+    </Field>
+    <Field Label="Logo" IsGroup="true" Hint="@(SelectedLogo is { } selected ? GetTitle(selected) : "No logo")">
+        <div class="logo-choices" style="--team-color: @(string.IsNullOrEmpty(TeamColor) ? "black" : TeamColor);">
             <button type="button" class="logo-choice @(_logoId == null ? "selected" : "")" title="No logo" aria-pressed="@(_logoId == null ? "true" : "false")" @onclick="() => _logoId = null">None</button>
             @foreach (var logo in _logos)
             {
@@ -17,16 +53,7 @@
                     <img src="@TeamLogos.GetUrl(logo.Id, logo.Version)" alt="@logo.Name" />
                 </button>
             }
-            <button type="button" class="logo-choice" title="New logo" @onclick="AddLogo">New</button>
+            <button type="button" class="logo-choice logo-choice-new" title="New logo" aria-label="New logo" @onclick="AddLogo"><MudIcon Icon="@Icons.Material.Filled.Add" /></button>
         </div>
-        <MudText Typo="Typo.caption">@(_logos.FirstOrDefault(l => l.Id == _logoId) is { } selected ? GetTitle(selected) : "No logo")</MudText>
-    </DialogContent>
-    <DialogActions>
-        @if (TeamId != null)
-        {
-            <MudButton Color="Color.Error" Class="me-auto" OnClick="Delete">Delete</MudButton>
-        }
-        <MudButton OnClick="Cancel">Cancel</MudButton>
-        <MudButton Color="Color.Primary" OnClick="Submit">Ok</MudButton>
-    </DialogActions>
-</MudDialog>
+    </Field>
+</EditDialog>

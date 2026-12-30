@@ -1,0 +1,40 @@
+@* A label with whatever is to be filled in below it. *@
+@if (IsGroup)
+{
+    <div class="field @Class" role="group" aria-label="@Label">@Content</div>
+}
+else
+{
+    <label class="field @Class">@Content</label>
+}
+
+@code {
+    [Parameter, EditorRequired]
+    public string Label { get; set; } = string.Empty;
+
+    [Parameter]
+    public RenderFragment? ChildContent { get; set; }
+
+    /// <summary>A short explanation below the field.</summary>
+    [Parameter]
+    public string? Hint { get; set; }
+
+    [Parameter]
+    public bool IsWarning { get; set; }
+
+    /// <summary>For anything with more than one control, as a label only belongs to one.</summary>
+    [Parameter]
+    public bool IsGroup { get; set; }
+
+    [Parameter]
+    public string? Class { get; set; }
+
+    private RenderFragment Content => @<text>
+        <span class="field-label">@Label</span>
+        @ChildContent
+        @if (Hint != null)
+        {
+            <span class="field-hint @(IsWarning ? "field-warning" : "")">@Hint</span>
+        }
+    </text>;
+}

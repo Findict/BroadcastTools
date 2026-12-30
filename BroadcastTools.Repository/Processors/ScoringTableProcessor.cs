@@ -23,6 +23,8 @@ public class ScoringTableProcessor : IScoringTableProcessor
         {
             Id = t.Id,
             Name = t.Name,
+            FastestLapPoints = t.FastestLapPoints,
+            Points = t.Scorings.OrderBy(s => s.Position).Select(s => s.Points).ToList(),
         }).ToListAsync();
     }
 

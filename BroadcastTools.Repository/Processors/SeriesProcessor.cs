@@ -19,12 +19,16 @@ public class SeriesProcessor : ISeriesProcessor
 
     public async Task<List<Serie>> GetSeriesAsync()
     {
-        return await _dbContext.Series.Select(s => new Serie
+        var series = await _dbContext.Series.Select(s => new Serie
         {
             Id = s.Id,
             ShortName = s.ShortName,
             Title = s.Title,
+            FirstRace = s.Races.Min(r => r.StartTime),
+            LastRace = s.Races.Max(r => r.StartTime),
         }).ToListAsync();
+
+        return [.. series.OrderByDescending(s => s.IsActive).ThenByDescending(s => s.FirstRace).ThenByDescending(s => s.Id)];
     }
 
     public async Task<SerieDetails> GetSerieAsync(int? id)
@@ -41,6 +45,7 @@ public class SeriesProcessor : ISeriesProcessor
             .Include(s => s.Entries).ThenInclude(s => s.Team).ThenInclude(t => t.Logo)
             .Include(s => s.Races)
             .Include(s => s.Teams).ThenInclude(t => t.Logo)
+            .Include(s => s.Teams).ThenInclude(t => t.CarSpec)
             .FirstOrDefaultAsync(s => s.Id == id);
 
         var scoringTableIds = localSeries.Races.Select(r => r.ScoringTableId).ToList();
@@ -90,6 +95,7 @@ public class SeriesProcessor : ISeriesProcessor
             Id = localSeries.Id,
             ShortName = localSeries.ShortName,
             Title = localSeries.Title,
+            DroppedRaces = localSeries.DroppedRaces,
             Participants =
             [
                 .. localSeries.Entries.Select(e => new SerieDriver
@@ -148,6 +154,7 @@ public class SeriesProcessor : ISeriesProcessor
         {
             Title = seriesForm.Title,
             ShortName = seriesForm.ShortName,
+            DroppedRaces = seriesForm.DroppedRaces,
         });
         
         await _dbContext.SaveChangesAsync();
@@ -163,6 +170,7 @@ public class SeriesProcessor : ISeriesProcessor
         
         existingSeries.Title = seriesForm.Title;
         existingSeries.ShortName = seriesForm.ShortName;
+        existingSeries.DroppedRaces = seriesForm.DroppedRaces;
 
         await _dbContext.SaveChangesAsync();
         
@@ -215,6 +223,7 @@ public class SeriesProcessor : ISeriesProcessor
             FlagCode = seriesTeamForm.FlagCode,
             Color = seriesTeamForm.Color,
             LogoId = seriesTeamForm.LogoId,
+            CarSpecId = seriesTeamForm.CarSpecId,
         });
         
         await _dbContext.SaveChangesAsync();
@@ -233,6 +242,7 @@ public class SeriesProcessor : ISeriesProcessor
         existingTeam.FlagCode = seriesTeamForm.FlagCode;
         existingTeam.Color = seriesTeamForm.Color;
         existingTeam.LogoId = seriesTeamForm.LogoId;
+        existingTeam.CarSpecId = seriesTeamForm.CarSpecId;
 
         await _dbContext.SaveChangesAsync();
         

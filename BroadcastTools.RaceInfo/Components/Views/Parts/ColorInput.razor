@@ -1,0 +1,18 @@
+@* A colour to pick or to type. *@
+<div class="color-field">
+    <input type="color" aria-label="Pick a colour" value="@Picked" @oninput="e => Change(e.Value as string)" />
+    <input placeholder="#ff0000" aria-label="Colour code" maxlength="7" value="@Value" @onchange="e => Change(e.Value as string)" />
+</div>
+
+@code {
+    [Parameter]
+    public string? Value { get; set; }
+
+    [Parameter]
+    public EventCallback<string?> ValueChanged { get; set; }
+
+    /// <summary>The browser only accepts a complete colour.</summary>
+    private string Picked => Value is { Length: 7 } ? Value : "#000000";
+
+    private Task Change(string? value) => ValueChanged.InvokeAsync(value);
+}

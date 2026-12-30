@@ -10,6 +10,9 @@ namespace BroadcastTools.Repository.Processors.Interfaces
 
         Task<List<Driver>> GetDrivers();
 
+        /// <summary>Every driver by name, with the races they did and the series they are in.</summary>
+        Task<List<DriverOverview>> GetDriverOverviews();
+
         Task<bool> AddDriver(CreateDriverModel model);
 
         Task<bool> UpdateDriver(EditDriverModel model);

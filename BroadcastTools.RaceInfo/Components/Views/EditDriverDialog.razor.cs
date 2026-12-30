@@ -44,13 +44,13 @@ namespace BroadcastTools.RaceInfo.Components.Views
                 {
                     Id = DriverId.Value,
                     Name = Name,
-                    FlagCode = FlagCode,
+                    FlagCode = FlagCode ?? string.Empty,
                     GameName = GameName ?? string.Empty
                 };
 
-                var editSuccess = await _driverProcessor.UpdateDriver(submitForm);
-                
-                if (editSuccess) MudDialog?.Close();
+                await _driverProcessor.UpdateDriver(submitForm);
+
+                MudDialog?.Close();
                 return;
             }
             
@@ -61,8 +61,9 @@ namespace BroadcastTools.RaceInfo.Components.Views
                 GameName = GameName
             };
 
-            var createSuccess = await _driverProcessor.AddDriver(createForm);
-            if (createSuccess) MudDialog?.Close();
+            await _driverProcessor.AddDriver(createForm);
+
+            MudDialog?.Close();
         }
 
         private async Task Delete()
@@ -72,12 +73,10 @@ namespace BroadcastTools.RaceInfo.Components.Views
                 ? $"{Name} has no race results. This can't be undone."
                 : $"This also deletes {results} race result(s) of {Name}, which changes the standings. This can't be undone. To only take them out of one series, open that series instead.";
 
-            if (!await DialogService.Confirm($"Delete {Name}?", consequences)) return;
+            if (!await DialogService.ConfirmLoss($"Delete {Name}?", consequences)) return;
 
             await _driverProcessor.DeleteDriver(DriverId!.Value);
             MudDialog?.Close();
         }
-
-        private void Cancel() => MudDialog?.Cancel();
     }
 }

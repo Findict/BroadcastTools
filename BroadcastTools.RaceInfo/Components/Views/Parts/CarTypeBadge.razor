@@ -1,0 +1,9 @@
+@using BroadcastTools.Repository.Models.Output
+
+@* The letter of a car type in its colour, as in the graphics. *@
+<span class="car-type-badge" style="background: @(string.IsNullOrEmpty(CarSpec.Color) ? "black" : CarSpec.Color);" title="@($"Car type: {CarSpec.Name}")">@CarSpec.Short</span>
+
+@code {
+    [Parameter, EditorRequired]
+    public CarSpec CarSpec { get; set; } = default!;
+}

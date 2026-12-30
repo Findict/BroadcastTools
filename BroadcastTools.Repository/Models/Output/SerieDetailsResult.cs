@@ -8,6 +8,9 @@ public class SerieDetails
 
     public string? ShortName { get; set; }
 
+    /// <summary>The number of results that don't count for a driver, starting with the worst.</summary>
+    public int DroppedRaces { get; set; }
+
     public List<Race> Races { get; set; }
     
     public List<SerieDriver> Participants { get; set; }

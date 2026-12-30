@@ -1,5 +1,6 @@
 ﻿using BroadcastTools.RaceInfo.Components.Views;
 using BroadcastTools.RaceInfo.Constants;
+using BroadcastTools.RaceInfo.Extensions;
 using BroadcastTools.RaceInfo.SignalR;
 using BroadcastTools.RaceInfo.SignalR.Models;
 using BroadcastTools.RaceInfo.ViewModels;
@@ -60,26 +61,13 @@ namespace BroadcastTools.RaceInfo.Components.Pages
 
         private async Task SelectSeries()
         {
-            var parameters = new DialogParameters<SelectionDialog>
-            {
-                {
-                    x => x.Items, 
-                    _series.Select(s => new SelectionDialogViewModel {Key = s.Id, DisplayValue = s.Title}).ToList()
-                }
-            };
-            
-            var dialogReference = await DialogService.ShowAsync<SelectionDialog>("Select series", parameters);
+            var chosen = await SelectionDialog<int>.Show(DialogService, "Choose a series", SelectionItems.ForSeries(_series), _selectedSerie?.Id ?? 0);
 
-            var result = await dialogReference.Result;
+            if (chosen == null) return;
 
-            if (result?.Canceled ?? true) return;
-
-            if (result.Data is int selectedId)
-            {
-                Settings.SelectedSeriesId = selectedId;
-                await OnSerieSelected(selectedId, true);
-                await Preload();
-            }
+            Settings.SelectedSeriesId = chosen.Value;
+            await OnSerieSelected(chosen.Value, true);
+            await Preload();
 
             await InvokeAsync(StateHasChanged);
             RefreshDropContainer();
@@ -139,56 +127,44 @@ namespace BroadcastTools.RaceInfo.Components.Pages
 
         private async Task SelectRace()
         {
-            var parameters = new DialogParameters<SelectionDialog>
+            var chosen = await SelectionDialog<int>.Show(DialogService, "Choose a race", SelectionItems.ForRaces(_selectedSerie), _selectedRace?.Id ?? 0);
+
+            if (chosen == null) return;
+
+            var selectedId = chosen.Value;
+
+            _selectedRace = _selectedSerie.Races.FirstOrDefault(r => r.Id == selectedId);
+            var results = _selectedSerie.Participants.SelectMany(p =>
+                p.Results.Where(r => r.RaceId == selectedId)
+                    .Select(r => new { p.DriverId, r.TeamId, r.Position, r.Status, r.FastestLap }))
+                .ToList();
+            
+            _fastestLapDriver = results.FirstOrDefault(r => r.FastestLap)?.DriverId;
+            
+            // Stored results are there to be looked at or corrected, so the game shouldn't replace them.
+            if (results.Count > 0) Live.AutomaticOrder = false;
+
+            var placed = new List<DriverDropItemViewModel>();
+
+            foreach (var driverResult in results.OrderBy(r => r.Position))
             {
-                {
-                    x => x.Items, 
-                    _selectedSerie.Races.Select(r => new SelectionDialogViewModel { Key = r.Id, DisplayValue = r.Title }).ToList()
-                }
-            };
-
-            var dialogReference = await DialogService.ShowAsync<SelectionDialog>("Select race", parameters);
-
-            var result = await dialogReference.Result;
-
-            if (result?.Canceled ?? true) return;
-
-            if (result.Data is int selectedId)
-            {
+                var element = _driverDropItems.FirstOrDefault(d => d.Id == driverResult.DriverId);
                 
-                _selectedRace = _selectedSerie.Races.FirstOrDefault(r => r.Id == selectedId);
-                var results = _selectedSerie.Participants.SelectMany(p =>
-                    p.Results.Where(r => r.RaceId == selectedId)
-                        .Select(r => new { p.DriverId, r.TeamId, r.Position, r.Status, r.FastestLap }))
-                    .ToList();
-                
-                _fastestLapDriver = results.FirstOrDefault(r => r.FastestLap)?.DriverId;
-                
-                // Stored results are there to be looked at or corrected, so the game shouldn't replace them.
-                if (results.Count > 0) Live.AutomaticOrder = false;
+                if (element == null) continue;
 
-                var placed = new List<DriverDropItemViewModel>();
-
-                foreach (var driverResult in results.OrderBy(r => r.Position))
-                {
-                    var element = _driverDropItems.FirstOrDefault(d => d.Id == driverResult.DriverId);
-                    
-                    if (element == null) continue;
-
-                    element.LiveTeam = _selectedSerie.Teams.FirstOrDefault(t => t.Id == driverResult.TeamId);
-                    element.Column = driverResult.Status;
-                    placed.Add(element);
-                }
-
-                // Everyone gets a place before the lists are drawn, or they end up in the wrong order.
-                Place(placed.Where(d => d.Column != DriverStateColumn.Dnf), DriverStateColumn.Driving);
-                Place(placed.Where(d => d.Column == DriverStateColumn.Dnf), DriverStateColumn.Dnf);
-                Place(_driverDropItems.Except(placed).OrderBy(d => d.LeaguePosition), DriverStateColumn.NotPresent);
-
-                FollowGame();
-                RefreshDropContainer();
-                await Preload();
+                element.LiveTeam = _selectedSerie.Teams.FirstOrDefault(t => t.Id == driverResult.TeamId);
+                element.Column = driverResult.Status;
+                placed.Add(element);
             }
+
+            // Everyone gets a place before the lists are drawn, or they end up in the wrong order.
+            Place(placed.Where(d => d.Column != DriverStateColumn.Dnf), DriverStateColumn.Driving);
+            Place(placed.Where(d => d.Column == DriverStateColumn.Dnf), DriverStateColumn.Dnf);
+            Place(_driverDropItems.Except(placed).OrderBy(d => d.LeaguePosition), DriverStateColumn.NotPresent);
+
+            FollowGame();
+            RefreshDropContainer();
+            await Preload();
         }
 
         private async Task SubmitResults()
@@ -229,7 +205,7 @@ namespace BroadcastTools.RaceInfo.Components.Pages
             
             if (!updateSuccess)
             {
-                await DialogService.ShowMessageBox("Results not saved", "Make sure at least one driver is placed, and that this race has not been deleted.");
+                await DialogService.Tell("Results not saved", "Make sure at least one driver is placed, and that this race has not been deleted.");
                 return;
             }
             
@@ -241,21 +217,13 @@ namespace BroadcastTools.RaceInfo.Components.Pages
 
         private async Task EditDriver(int? id)
         {
-            var parameters = new DialogParameters<SelectionDialog>();
-
-            var driver = _selectedSerie.Participants.FirstOrDefault(x => x.DriverId == id);
+            var driver = _driverDropItems.FirstOrDefault(d => d.Id == id);
 
             if (driver == null) return;
 
-            parameters.Add(x => x.Items, _selectedSerie.Teams.Select(t => new SelectionDialogViewModel { Key = t.Id, DisplayValue = t.Name }).ToList());
+            var chosen = await SelectionDialog<int?>.Show(DialogService, $"Team of {driver.Name} in this race", SelectionItems.ForTeams(_selectedSerie, _driverDropItems, driver.Id), driver.LiveTeam?.Id);
 
-            var dialogReference = await DialogService.ShowAsync<SelectionDialog>("Edit team", parameters);
-
-            var result = await dialogReference.Result;
-            
-            if (result?.Canceled ?? true) return;
-
-            await OnDriverTeamSelected(id.Value, result.Data as int?);
+            if (chosen != null) await OnDriverTeamSelected(driver.Id, chosen.Value);
         }
 
         private async Task OnDriverTeamSelected(int driverId, int? teamId)

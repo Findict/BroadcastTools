@@ -1,34 +1,42 @@
-<MudDialog>
-    <DialogContent>
+<EditDialog CanSubmit="IsValid" SubmitText="@(ScoringTableId == null ? "Add table" : "Save")" OnSubmit="Save">
+    <ExtraActions>
+        @if (ScoringTableId != null)
+        {
+            <MudButton OnClick="SaveAsNew" Disabled="@(!IsValid)">Save as new table</MudButton>
+        }
+    </ExtraActions>
+    <ChildContent>
         @if (_usage?.RacesWithResults > 0)
         {
-            <MudAlert Severity="Severity.Warning" Class="mb-4">
+            <MudAlert Severity="Severity.Warning" Dense="true">
                 Used by @_usage.RacesWithResults race(s) with results in @string.Join(", ", _usage.SeriesWithResults).
                 Saving changes those standings. To leave them as they are, choose "Save as new table" and
                 select that table for the upcoming races.
             </MudAlert>
         }
 
-        <MudTextField @bind-Value="_name" Label="Name" Immediate="true" />
-        <MudNumericField @bind-Value="_fastestLapPoints" Min="0" Label="Points for fastest lap" />
-
-        <div class="positions">
-            @for (var i = 0; i < _points.Count; i++)
-            {
-                var index = i;
-                <MudNumericField @key="index" T="int" Value="_points[index]" ValueChanged="@(points => _points[index] = points)" Min="0" Label="@($"P{index + 1}")" />
-            }
+        <div class="field-row field-row-number">
+            <Field Label="Name">
+                <input @bind="_name" @bind:event="oninput" />
+            </Field>
+            <NumberField Label="Fastest lap" Value="_fastestLapPoints" ValueChanged="@(points => _fastestLapPoints = points ?? 0)" />
         </div>
 
-        <MudButton Size="Size.Small" StartIcon="@Icons.Material.Filled.Add" OnClick="@(() => _points.Add(0))">Add position</MudButton>
-        <MudButton Size="Size.Small" StartIcon="@Icons.Material.Filled.Remove" OnClick="@(() => _points.RemoveAt(_points.Count - 1))" Disabled="@(_points.Count == 0)">Remove last</MudButton>
-    </DialogContent>
-    <DialogActions>
-        <MudButton OnClick="Cancel">Cancel</MudButton>
-        @if (ScoringTableId != null)
-        {
-            <MudButton OnClick="SaveAsNew" Disabled="@(!IsValid)">Save as new table</MudButton>
-        }
-        <MudButton Color="Color.Primary" OnClick="Save" Disabled="@(!IsValid)">Save</MudButton>
-    </DialogActions>
-</MudDialog>
+        <Field Label="Points per position" IsGroup="true">
+            <div class="positions">
+                @for (var i = 0; i < _points.Count; i++)
+                {
+                    var index = i;
+                    <label class="position position-@(index + 1)" @key="index">
+                        <span>@(index + 1)</span>
+                        <input type="number" min="0" max="999" aria-label="Points for position @(index + 1)" value="@_points[index]" @onchange="e => _points[index] = Math.Max(0, int.TryParse(e.Value?.ToString(), out var points) ? points : 0)" />
+                    </label>
+                }
+            </div>
+            <div class="position-actions">
+                <MudButton Size="Size.Small" StartIcon="@Icons.Material.Filled.Add" OnClick="@(() => _points.Add(0))">Add position</MudButton>
+                <MudButton Size="Size.Small" StartIcon="@Icons.Material.Filled.Remove" OnClick="@(() => _points.RemoveAt(_points.Count - 1))" Disabled="@(_points.Count == 0)">Remove last</MudButton>
+            </div>
+        </Field>
+    </ChildContent>
+</EditDialog>

@@ -11,7 +11,8 @@ namespace BroadcastTools.Repository.Contexts.Models
 
         public int? TeamId { get; set; }
 
-        public int DriverNumber { get; set; }
+        /// <summary>Null as long as the driver hasn't chosen one.</summary>
+        public int? DriverNumber { get; set; }
         
         public DbDriver Driver { get; set; }
         

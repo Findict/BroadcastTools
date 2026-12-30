@@ -1,0 +1,32 @@
+<div class="page-header">
+    <div class="page-header-text">
+        @if (BackHref != null)
+        {
+            <a class="page-header-back" href="@BackHref"><MudIcon Icon="@Icons.Material.Filled.ArrowBack" Size="Size.Small" /> @BackText</a>
+        }
+        <h3>@Title</h3>
+        @if (Subtitle != null)
+        {
+            <div class="muted">@Subtitle</div>
+        }
+    </div>
+    @ChildContent
+</div>
+
+@code {
+    [Parameter, EditorRequired]
+    public string Title { get; set; } = string.Empty;
+
+    [Parameter]
+    public string? Subtitle { get; set; }
+
+    [Parameter]
+    public string? BackHref { get; set; }
+
+    [Parameter]
+    public string? BackText { get; set; }
+
+    /// <summary>Buttons at the end.</summary>
+    [Parameter]
+    public RenderFragment? ChildContent { get; set; }
+}

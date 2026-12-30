@@ -69,6 +69,4 @@ public partial class EditScoringTableDialog
         });
         MudDialog?.Close();
     }
-
-    private void Cancel() => MudDialog?.Cancel();
 }

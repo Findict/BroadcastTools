@@ -8,5 +8,5 @@ public class EditSeriesDriverModel
     
     public int? TeamId { get; set; }
     
-    public int DriverNumber { get; set; }
+    public int? DriverNumber { get; set; }
 }

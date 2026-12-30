@@ -23,9 +23,25 @@ namespace BroadcastTools.RaceInfo.Components.Views
 
         [Inject] private ILogoProcessor LogoProcessor { get; set; } = default!;
 
+        [Inject] private ICarSpecProcessor CarSpecProcessor { get; set; } = default!;
+
         private List<Logo> _logos = [];
         private int? _logoId;
-        
+        private List<CarSpecUsage> _carSpecs = [];
+        private int? _carSpecId;
+
+        /// <summary>Anything longer gets a warning, as it may not fit in every graphic.</summary>
+        private const int LongName = 20;
+
+        private Logo? SelectedLogo => _logos.FirstOrDefault(l => l.Id == _logoId);
+
+        private List<string> SuggestedColors => SelectedLogo?.Teams
+            .Select(t => t.Color)
+            .OfType<string>()
+            .Where(c => !string.Equals(c, TeamColor, StringComparison.OrdinalIgnoreCase))
+            .Distinct(StringComparer.OrdinalIgnoreCase)
+            .ToList() ?? [];
+
         public string? Name { get; set; }
         public string? FlagCode { get; set; }
         public string? TeamColor { get; set; }
@@ -33,6 +49,7 @@ namespace BroadcastTools.RaceInfo.Components.Views
         protected override async Task OnInitializedAsync()
         {
             _logos = await LogoProcessor.GetLogos();
+            _carSpecs = await CarSpecProcessor.GetCarSpecs();
 
             if (TeamId.HasValue)
             {
@@ -41,6 +58,7 @@ namespace BroadcastTools.RaceInfo.Components.Views
                 FlagCode = teamInfo.FlagCode;
                 TeamColor = teamInfo.Color;
                 _logoId = teamInfo.LogoId;
+                _carSpecId = teamInfo.CarSpec?.Id;
             }
             
             await base.OnInitializedAsync();
@@ -56,7 +74,8 @@ namespace BroadcastTools.RaceInfo.Components.Views
                     Name = Name,
                     FlagCode = FlagCode,
                     Color = TeamColor,
-                    LogoId = _logoId
+                    LogoId = _logoId,
+                    CarSpecId = _carSpecId,
                 };
                 await _seriesProcessor.AddTeam(createModel);
                 MudDialog?.Close();
@@ -70,7 +89,8 @@ namespace BroadcastTools.RaceInfo.Components.Views
                 Name = Name,
                 FlagCode = FlagCode,
                 Color = TeamColor,
-                LogoId = _logoId
+                LogoId = _logoId,
+                CarSpecId = _carSpecId,
             };
             
             await _seriesProcessor.EditTeam(editModel);
@@ -87,6 +107,17 @@ namespace BroadcastTools.RaceInfo.Components.Views
             _logoId = newLogoId;
         }
 
+        private async Task EditCarType(CarSpecUsage? carSpec)
+        {
+            var savedId = await EditCarTypeDialog.Show(DialogService, carSpec);
+
+            _carSpecs = await CarSpecProcessor.GetCarSpecs();
+
+            if (savedId != null) _carSpecId = savedId;
+            // It may have been deleted.
+            else if (_carSpecs.All(c => c.Id != _carSpecId)) _carSpecId = null;
+        }
+
         private static string GetTitle(Logo logo) => string.IsNullOrEmpty(logo.Description) ? logo.Name : $"{logo.Name}: {logo.Description}";
 
         private async Task Delete()
@@ -96,12 +127,10 @@ namespace BroadcastTools.RaceInfo.Components.Views
                 + (results == 0 ? "" : $"They keep their points from {results} race result(s), but the points of the team are lost. ")
                 + "This can't be undone.";
 
-            if (!await DialogService.Confirm($"Delete {Name}?", consequences)) return;
+            if (!await DialogService.ConfirmLoss($"Delete {Name}?", consequences)) return;
 
             await _teamProcessor.DeleteTeam(TeamId!.Value);
             MudDialog?.Close();
         }
-
-        private void Cancel() => MudDialog?.Cancel();
     }
 }

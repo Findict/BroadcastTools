@@ -1,23 +1,11 @@
-﻿@using BroadcastTools.RaceInfo.Components.Pages
-@using BroadcastTools.RaceInfo.ViewModels
-@using BroadcastTools.Repository.Models.Output
-@inject IDialogService DialogService
+﻿@inject IDialogService DialogService
 
-<MudDialog>
-    <DialogContent>
-        <input placeholder="Name" @bind-value="Name"/>
-        <div class="row mx-0" style="width: 300px;">
-            <input class="col" placeholder="Flag Code" style="width: 50px;" maxlength="2" @bind-value="FlagCode"/>
-            <div class="col fi fi-@FlagCode driver-item-flag"></div>
-        </div>
-        <input placeholder="Name in the game" title="The name this driver uses in Automobilista 2" @bind-value="GameName"/>
-    </DialogContent>
-    <DialogActions>
-        @if (DriverId != null)
-        {
-            <MudButton Color="Color.Error" Class="me-auto" OnClick="Delete">Delete</MudButton>
-        }
-        <MudButton @onclick="Cancel">Cancel</MudButton>
-        <MudButton Color="Color.Primary" @onclick="Submit">Ok</MudButton>
-    </DialogActions>
-</MudDialog>
+<EditDialog CanSubmit="@(!string.IsNullOrWhiteSpace(Name))" SubmitText="@(DriverId == null ? "Add driver" : "Save")" OnSubmit="Submit" DeleteText="@(DriverId == null ? null : "Delete")" OnDelete="Delete">
+    <Field Label="Name">
+        <input @bind="Name" @bind:event="oninput" />
+    </Field>
+    <FlagField @bind-Code="FlagCode" />
+    <Field Label="Name in the game" Hint="The name this driver uses in Automobilista 2. It is used to follow the race.">
+        <input @bind="GameName" />
+    </Field>
+</EditDialog>

@@ -3,7 +3,8 @@
 <div class="page">
     <MudThemeProvider IsDarkMode=true />
     <MudPopoverProvider />
-    <MudDialogProvider />
+    @* Clicking next to a dialog doesn't close it, so nothing filled in is lost by accident. *@
+    <MudDialogProvider MaxWidth="MaxWidth.Small" FullWidth="true" CloseButton="true" CloseOnEscapeKey="true" BackdropClick="false" />
 
     <div class="sidebar">
         <NavMenu />

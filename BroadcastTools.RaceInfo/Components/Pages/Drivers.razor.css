@@ -1,26 +1,112 @@
-﻿.driver-item-flag {
-    height: 1.8rem;
-    width: 2.4rem;
-    border-radius: 4px;
+﻿.edit-page .drivers-search {
+    flex: 0 1 20rem;
+    width: auto;
+}
+
+.drivers-panel {
+    padding: 0.25rem 0;
+    overflow-x: auto;
+}
+
+.drivers-table {
+    width: 100%;
+    border-collapse: collapse;
+}
+
+.drivers-table th,
+.drivers-table td {
+    padding: 0.4rem 0.6rem;
+}
+
+.drivers-table th:first-child,
+.drivers-table td:first-child {
+    padding-left: 1.25rem;
+}
+
+.drivers-table th:last-child,
+.drivers-table td:last-child {
+    padding-right: 1.25rem;
+}
+
+.drivers-table th {
+    border-bottom: 1px solid var(--panel-line);
+}
+
+.drivers-table th button {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.25rem;
+    padding: 0.25rem 0;
+    color: var(--panel-muted);
+    font-size: 0.85rem;
+    font-weight: 600;
+    white-space: nowrap;
+    background: none;
     border: none;
 }
 
-.driver-item {
-    display: flex;
-    align-items: center;
-    min-width: 30%;
-    max-width: 32.9%;
-    background: #002050;
-    height: 2.5rem;
-    padding: 8px;
-    justify-content: space-between;
-    border-radius: 8px;
-    font-size: 1.2rem;
-    flex-grow: 1;
+.drivers-table th button:hover {
+    color: white;
 }
 
-.drivers-container {
+.drivers-table ::deep .not-sorted {
+    opacity: 0;
+}
+
+.drivers-table tbody tr {
+    cursor: pointer;
+}
+
+.drivers-table tbody tr:nth-child(even) {
+    background: rgb(255 255 255 / 3%);
+}
+
+.drivers-table tbody tr:hover {
+    background: var(--panel-field);
+}
+
+.number {
+    text-align: right;
+    font-variant-numeric: tabular-nums;
+}
+
+.last-race {
+    white-space: nowrap;
+}
+
+.driver-name {
     display: flex;
-    gap: 8px;
+    align-items: center;
+    gap: 0.75rem;
+    padding: 0;
+    color: inherit;
+    font-weight: 600;
+    text-align: left;
+    background: none;
+    border: none;
+}
+
+.driver-series {
+    display: flex;
     flex-wrap: wrap;
+    min-width: 20.5rem;
+    gap: 0.3rem;
+}
+
+.driver-serie {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.35rem;
+    padding: 0.05rem 0.5rem 0.05rem 0.35rem;
+    font-size: 0.8rem;
+    white-space: nowrap;
+    border: 1px solid var(--panel-line);
+    border-radius: 1rem;
+}
+
+.driver-serie-team {
+    width: 0.8rem;
+    height: 0.8rem;
+    border: 1px solid rgb(255 255 255 / 40%);
+    border-radius: 50%;
 }

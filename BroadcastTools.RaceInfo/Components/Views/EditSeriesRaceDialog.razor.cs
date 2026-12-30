@@ -1,7 +1,7 @@
 ﻿using BroadcastTools.RaceInfo.Extensions;
-using BroadcastTools.RaceInfo.ViewModels;
 using BroadcastTools.Repository.Models.Create;
 using BroadcastTools.Repository.Models.Edit;
+using BroadcastTools.Repository.Models.Output;
 using BroadcastTools.Repository.Processors.Interfaces;
 using Microsoft.AspNetCore.Components;
 using MudBlazor;
@@ -35,50 +35,45 @@ namespace BroadcastTools.RaceInfo.Components.Views
 
         public DateTime? StartingDate { get; set; }
         
-        public TimeSpan? StartingTime { get; set; }
-        
-        public List<SelectionDialogViewModel> ScoringTables { get; set; } = new();
+        public TimeOnly? StartingTime { get; set; }
 
-        public SelectionDialogViewModel? SelectedScoringTable { get; set; }
+        private List<ScoringTableSummaryResult> _scoringTables = [];
+        private int? _scoringTableId;
 
         protected override async Task OnInitializedAsync()
         {
-            ScoringTables = (await ScoringTableProcessor.GetScoringTables()).Select(s => new SelectionDialogViewModel()
+            _scoringTables = await ScoringTableProcessor.GetScoringTables();
+
+            if (RaceId == null)
             {
-                DisplayValue = s.Name,
-                Key = s.Id
-            }).ToList();
-            
-            if (RaceId != null)
-            {
-                var raceInfo = await _raceProcessor.GetRace(RaceId.Value);
-                
-                SelectedScoringTable = ScoringTables.FirstOrDefault(d => d.Key == raceInfo.ScoringTable?.Id);
-                
-                Title = raceInfo.Title;        
-                RoundNumber = raceInfo.RoundNumber;
-                Laps = raceInfo.Laps;
-                FlagCode =  raceInfo.FlagCode;
-                StartingDate = raceInfo.StartTime?.Date;
-                StartingTime = raceInfo.StartTime?.TimeOfDay;
+                await ContinueCalendar();
+                return;
             }
-            
-            await base.OnInitializedAsync();
+
+            var raceInfo = await _raceProcessor.GetRace(RaceId.Value);
+
+            Title = raceInfo.Title;
+            RoundNumber = raceInfo.RoundNumber;
+            Laps = raceInfo.Laps;
+            FlagCode = raceInfo.FlagCode;
+            StartingDate = raceInfo.StartTime?.Date;
+            StartingTime = raceInfo.StartTime == null ? null : TimeOnly.FromDateTime(raceInfo.StartTime.Value);
+            _scoringTableId = raceInfo.ScoringTable?.Id;
+        }
+
+        /// <summary>A new race usually starts at the same time as the one before, with the same points.</summary>
+        private async Task ContinueCalendar()
+        {
+            var lastRace = (await _seriesProcessor.GetSerieAsync(SeriesId)).Races.LastOrDefault();
+
+            RoundNumber = (lastRace?.RoundNumber ?? 0) + 1;
+            StartingTime = lastRace?.StartTime == null ? null : TimeOnly.FromDateTime(lastRace.StartTime.Value);
+            _scoringTableId = lastRace?.ScoringTable?.Id;
         }
 
         private async Task Submit()
         {
-            DateTime? calculatedStartingTime = null;
-
-            if (StartingDate.HasValue)
-            {
-                calculatedStartingTime = StartingDate.Value;
-
-                if (StartingTime.HasValue)
-                {
-                    calculatedStartingTime += StartingTime.Value;
-                }
-            }
+            var startTime = StartingDate?.Date + (StartingTime?.ToTimeSpan() ?? TimeSpan.Zero);
 
             if (RaceId != null)
             {
@@ -90,11 +85,11 @@ namespace BroadcastTools.RaceInfo.Components.Views
                     RoundNumber = RoundNumber, 
                     Laps = Laps,
                     FlagCode = FlagCode,
-                    ScoringTableId = SelectedScoringTable?.Key,
-                    StartTime = calculatedStartingTime,
+                    ScoringTableId = _scoringTableId,
+                    StartTime = startTime,
                 };
 
-                var editSuccess = await _seriesProcessor.EditRace(editModel);
+                await _seriesProcessor.EditRace(editModel);
             
                 MudDialog?.Close();
                 return;
@@ -107,11 +102,11 @@ namespace BroadcastTools.RaceInfo.Components.Views
                 RoundNumber = RoundNumber, 
                 Laps = Laps,
                 FlagCode = FlagCode,
-                ScoringTableId = SelectedScoringTable?.Key,
-                StartTime = calculatedStartingTime,
+                ScoringTableId = _scoringTableId,
+                StartTime = startTime,
             };
 
-            var success = await _seriesProcessor.AddRace(createModel);
+            await _seriesProcessor.AddRace(createModel);
             
             MudDialog?.Close();
         }
@@ -123,12 +118,10 @@ namespace BroadcastTools.RaceInfo.Components.Views
                 ? "This race has no results yet. This can't be undone."
                 : $"This also deletes its {results} result(s), which changes the standings. This can't be undone.";
 
-            if (!await DialogService.Confirm($"Delete {Title}?", consequences)) return;
+            if (!await DialogService.ConfirmLoss($"Delete {Title}?", consequences)) return;
 
             await _seriesProcessor.DeleteRace(RaceId!.Value);
             MudDialog?.Close();
         }
-
-        private void Cancel() => MudDialog?.Cancel();
     }
 }

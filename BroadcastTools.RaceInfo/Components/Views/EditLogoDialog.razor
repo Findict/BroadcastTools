@@ -1,35 +1,36 @@
-<MudDialog>
-    <DialogContent>
-        <MudTextField @bind-Value="_name" Label="Name" Immediate="true" />
-        <MudTextField @bind-Value="_description" Label="Description" Lines="2" />
-
-        <div class="logo-field">
-            <div class="logo-preview" style="background-color: @(Logo?.Teams.FirstOrDefault()?.Color ?? "black");">
-                @if (_imageUrl != null)
-                {
-                    <img src="@_imageUrl" alt="Preview" />
-                }
-            </div>
-            <label>
-                Image
-                <InputFile OnChange="OnImagePicked" accept="image/*" />
-            </label>
+<EditDialog CanSubmit="@(!string.IsNullOrWhiteSpace(_name) && _imageUrl != null)" SubmitText="@(Logo == null ? "Add logo" : "Save")" OnSubmit="Submit" DeleteText="@(Logo == null ? null : "Delete")" OnDelete="Delete">
+    <Field Label="Image" IsGroup="true">
+        <div class="image-drop">
+            @if (_imageUrl == null)
+            {
+                <MudIcon Icon="@Icons.Material.Filled.AddPhotoAlternate" Size="Size.Large" />
+                <span>Drop an image here, or click to choose one</span>
+            }
+            else
+            {
+                <div class="image-previews">
+                    @foreach (var color in PreviewColors)
+                    {
+                        <TeamBadge Color="@color" LogoUrl="@_imageUrl" />
+                    }
+                </div>
+                <span>Drop or choose another image to replace it</span>
+            }
+            <InputFile OnChange="OnImagePicked" accept="image/*" aria-label="Image" />
         </div>
         @if (_error != null)
         {
-            <MudAlert Severity="Severity.Error">@_error</MudAlert>
+            <MudAlert Severity="Severity.Error" Dense="true">@_error</MudAlert>
         }
-        @if (Logo?.Teams.Count > 0)
-        {
-            <MudText Typo="Typo.caption">Changes apply to every team that uses this logo: @UsedBy.</MudText>
-        }
-    </DialogContent>
-    <DialogActions>
-        @if (Logo != null)
-        {
-            <MudButton Color="Color.Error" Class="me-auto" OnClick="Delete">Delete</MudButton>
-        }
-        <MudButton OnClick="Cancel">Cancel</MudButton>
-        <MudButton Color="Color.Primary" Disabled="@(string.IsNullOrWhiteSpace(_name) || _imageUrl == null)" OnClick="Submit">Ok</MudButton>
-    </DialogActions>
-</MudDialog>
+    </Field>
+    <Field Label="Name">
+        <input @bind="_name" @bind:event="oninput" />
+    </Field>
+    <Field Label="Description" Hint="For example the years it was used, to tell versions apart.">
+        <input @bind="_description" />
+    </Field>
+    @if (Logo?.Teams.Count > 0)
+    {
+        <MudAlert Severity="Severity.Info" Dense="true">Changes apply to every team that uses this logo: @UsedBy.</MudAlert>
+    }
+</EditDialog>

@@ -40,6 +40,35 @@ namespace BroadcastTools.Repository.Processors
             }).OrderBy(d => d.Name).ToList();
         }
 
+        public async Task<List<DriverOverview>> GetDriverOverviews()
+        {
+            var drivers = await _dbContext.Drivers.AsNoTracking().Select(d => new DriverOverview
+            {
+                Id = d.Id,
+                Name = d.Name,
+                FlagCode = d.FlagCode,
+                GameName = d.GameName,
+                Races = d.Results.Count,
+                Wins = d.Results.Count(r => r.Position == 1),
+                Podiums = d.Results.Count(r => r.Position >= 1 && r.Position <= 3),
+                FastestLaps = d.Results.Count(r => r.HadFastestLap),
+                LastRace = d.Results.Max(r => r.Race.StartTime),
+            }).ToListAsync();
+
+            var entries = await _dbContext.SeriesEntry.AsNoTracking()
+                .Include(e => e.Series).ThenInclude(s => s.Races)
+                .Include(e => e.Team).ThenInclude(t => t!.Logo)
+                .AsSplitQuery()
+                .ToListAsync();
+            var series = entries
+                .OrderByDescending(e => e.Series.Races.Max(r => r.StartTime) ?? DateTime.MaxValue)
+                .ToLookup(e => e.DriverId, e => new DriverSeries(e.SeriesId, e.Series.ShortName ?? e.Series.Title ?? "", e.DriverNumber, e.Team == null ? null : new Team(e.Team)));
+
+            foreach (var driver in drivers) driver.Series = [.. series[driver.Id]];
+
+            return [.. drivers.OrderBy(d => d.Name, StringComparer.CurrentCultureIgnoreCase)];
+        }
+
         public async Task<bool> AddDriver(CreateDriverModel model)
         {
             var gameName = CleanGameName(model.GameName);
@@ -65,7 +94,7 @@ namespace BroadcastTools.Repository.Processors
             var existing = await _dbContext.Drivers.FindAsync(model.Id) ?? throw new InvalidEditModelException($"Driver with id {model.Id} was not found.");
             
             if (model.Name != null) existing.Name = model.Name;
-            if (model.FlagCode != null) existing.FlagCode = model.FlagCode;
+            if (model.FlagCode != null) existing.FlagCode = model.FlagCode == string.Empty ? null : model.FlagCode;
 
             if (model.GameName != null)
             {

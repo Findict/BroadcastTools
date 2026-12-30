@@ -20,8 +20,7 @@ public class ScoringTablesPageViewModel(IScoringTableProcessor scoringTableProce
         var parameters = new DialogParameters<EditScoringTableDialog> { { x => x.ScoringTableId, id } };
         var dialogReference = await dialogService.ShowAsync<EditScoringTableDialog>(
             id == null ? "New scoring table" : "Edit scoring table",
-            parameters,
-            new DialogOptions { MaxWidth = MaxWidth.Small, FullWidth = true });
+            parameters);
 
         await dialogReference.Result;
         await LoadScoringTablesAsync();

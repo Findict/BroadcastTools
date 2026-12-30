@@ -17,7 +17,7 @@ public class DatabaseWarmUp(IServiceScopeFactory scopeFactory, SettingsStore set
 
             // Which series it is makes no difference, as long as there is one.
             var series = await seriesProcessor.GetSeriesAsync();
-            var serie = series.FirstOrDefault(s => s.Id == settings.SelectedSeriesId) ?? series.LastOrDefault();
+            var serie = series.FirstOrDefault(s => s.Id == settings.SelectedSeriesId) ?? series.FirstOrDefault();
 
             if (serie != null) await seriesProcessor.GetSerieAsync(serie.Id);
         }

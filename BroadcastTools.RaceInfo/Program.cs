@@ -41,16 +41,16 @@ namespace BroadcastTools.RaceInfo
             builder.Services.AddScoped<IDriverProcessor, DriverProcessor>();
             builder.Services.AddScoped<ITeamProcessor, TeamProcessor>();
             builder.Services.AddScoped<ILogoProcessor, LogoProcessor>();
+            builder.Services.AddScoped<ICarSpecProcessor, CarSpecProcessor>();
             builder.Services.AddScoped<IRaceProcessor, RaceProcessor>();
             builder.Services.AddScoped<IResultProcessor, ResultProcessor>();
             builder.Services.AddScoped<ISeriesProcessor, SeriesProcessor>();
             builder.Services.AddScoped<IScoringTableProcessor, ScoringTableProcessor>();
             
-            builder.Services.AddTransient<DriversPageViewModel>();
             builder.Services.AddTransient<ScoringTablesPageViewModel>();
-            builder.Services.AddTransient<SeriesPageViewModel>();
 
             builder.Services.AddSingleton<PreloadStore>();
+            builder.Services.AddSingleton<FlagCatalog>();
             builder.Services.AddSingleton(services => new SettingsStore(
                 Path.Combine(Path.GetDirectoryName(dbLocation)!, "Settings.json"),
                 services.GetRequiredService<ILogger<SettingsStore>>()));

@@ -1,18 +1,124 @@
-﻿@using BroadcastTools.RaceInfo.ViewModels
-@using BroadcastTools.Repository.Models.Output
-@inject IDialogService DialogService
+@using BroadcastTools.RaceInfo.ViewModels
+@typeparam T
 
-<MudDialog>
+@* One click chooses an item and closes the dialog. *@
+<MudDialog Class="@($"app-dialog selection-dialog {(AsTiles ? "selection-tiles" : "")}")">
     <DialogContent>
-        <MudSelect T="SelectionDialogViewModel" @ref="SelectedItem" Items="@Items">
-            @foreach (var item in Items)
+        @if (Items.Count > SearchFrom)
+        {
+            <input class="selection-search" type="search" placeholder="Search" aria-label="Search" @ref="_searchBox" @bind="_search" @bind:event="oninput" @onkeydown="OnKeyDown" />
+        }
+        <div class="selection-list">
+            @foreach (var group in Found.GroupBy(i => i.Group))
             {
-                <MudSelectItem Value="item">@(item?.DisplayValue)</MudSelectItem>
+                @if (group.Key != null)
+                {
+                    <div class="selection-group">@group.Key</div>
+                }
+                <div class="selection-items">
+                    @foreach (var item in group)
+                    {
+                        <button type="button" class="selection-item @(IsCurrent(item) ? "current" : "") @(IsFirstFound(item) ? "first-found" : "")" title="@item.Title" aria-current="@(IsCurrent(item) ? "true" : null)" @onclick="() => Choose(item)">
+                            @if (item.Badge != null)
+                            {
+                                <span class="selection-badge">@item.Badge</span>
+                            }
+                            @if (item.Icon != null)
+                            {
+                                <MudIcon Class="selection-icon" Icon="@item.Icon" />
+                            }
+                            @if (item.Color != null || item.LogoUrl != null)
+                            {
+                                <TeamBadge Color="@item.Color" LogoUrl="@item.LogoUrl" />
+                            }
+                            @if (AsTiles && item.FlagCode != null)
+                            {
+                                <span class="fi fi-@item.FlagCode selection-flag"></span>
+                            }
+                            <span class="selection-text">
+                                <span class="selection-title">@item.Title</span>
+                                @if (item.Subtitle != null)
+                                {
+                                    <span class="selection-subtitle">@item.Subtitle</span>
+                                }
+                            </span>
+                            @if (item.Note != null)
+                            {
+                                <span class="selection-note">@item.Note</span>
+                            }
+                            @if (!AsTiles && item.FlagCode != null)
+                            {
+                                <span class="fi fi-@item.FlagCode selection-flag"></span>
+                            }
+                        </button>
+                    }
+                </div>
             }
-        </MudSelect>
+            @if (Found.Count == 0)
+            {
+                <div class="selection-empty">@(Items.Count == 0 ? "There is nothing to choose from yet." : $"Nothing found for \"{_search}\".")</div>
+            }
+        </div>
     </DialogContent>
-    <DialogActions>
-        <MudButton OnClick="Cancel">Cancel</MudButton>
-        <MudButton Color="Color.Primary" OnClick="Submit">Ok</MudButton>
-    </DialogActions>
 </MudDialog>
+
+@code {
+    private const int SearchFrom = 8;
+
+    private string? _search;
+    private ElementReference _searchBox;
+
+    [CascadingParameter]
+    private IMudDialogInstance? MudDialog { get; set; }
+
+    [Parameter]
+    public IReadOnlyList<SelectionItem<T>> Items { get; set; } = [];
+
+    [Parameter]
+    public T? Current { get; set; }
+
+    /// <summary>Whether there is a current item. Null can be one too, such as "no team".</summary>
+    [Parameter]
+    public bool HasCurrent { get; set; }
+
+    /// <summary>Shows small tiles next to each other, for many items with little text.</summary>
+    [Parameter]
+    public bool AsTiles { get; set; }
+
+    private List<SelectionItem<T>> Found => string.IsNullOrWhiteSpace(_search)
+        ? [.. Items]
+        : [.. Items.Where(i => i.Matches(_search.Trim())).OrderByDescending(i => i.Title.StartsWith(_search.Trim(), StringComparison.CurrentCultureIgnoreCase))];
+
+    /// <returns>The chosen item, or null when the dialog was closed without choosing one.</returns>
+    public static async Task<SelectionItem<T>?> Show(IDialogService dialogService, string title, IReadOnlyList<SelectionItem<T>> items, T? current = default, bool hasCurrent = true, bool asTiles = false)
+    {
+        var parameters = new DialogParameters<SelectionDialog<T>>
+        {
+            { x => x.Items, items },
+            { x => x.Current, current },
+            { x => x.HasCurrent, hasCurrent },
+            { x => x.AsTiles, asTiles },
+        };
+
+        // Nothing is lost by clicking next to this one.
+        var dialog = await dialogService.ShowAsync<SelectionDialog<T>>(title, parameters, new DialogOptions { BackdropClick = true });
+
+        return (await dialog.Result)?.Data as SelectionItem<T>;
+    }
+
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        if (firstRender && Items.Count > SearchFrom) await _searchBox.FocusAsync();
+    }
+
+    private bool IsCurrent(SelectionItem<T> item) => HasCurrent && EqualityComparer<T>.Default.Equals(item.Value, Current);
+
+    private bool IsFirstFound(SelectionItem<T> item) => !string.IsNullOrWhiteSpace(_search) && ReferenceEquals(item, Found[0]);
+
+    private void OnKeyDown(KeyboardEventArgs e)
+    {
+        if (e.Key == "Enter" && !string.IsNullOrWhiteSpace(_search) && Found.Count > 0) Choose(Found[0]);
+    }
+
+    private void Choose(SelectionItem<T> item) => MudDialog?.Close(DialogResult.Ok(item));
+}

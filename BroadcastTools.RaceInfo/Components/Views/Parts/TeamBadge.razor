@@ -1,0 +1,26 @@
+@* The colour of a team with its logo on it. *@
+<span class="team-badge @Class" style="background: @(string.IsNullOrEmpty(Color) ? "black" : Color);">
+    @if (LogoUrl != null)
+    {
+        <img src="@LogoUrl" alt="" />
+    }
+    else
+    {
+        @ChildContent
+    }
+</span>
+
+@code {
+    [Parameter]
+    public string? Color { get; set; }
+
+    [Parameter]
+    public string? LogoUrl { get; set; }
+
+    [Parameter]
+    public string? Class { get; set; }
+
+    /// <summary>Shown when there is no logo.</summary>
+    [Parameter]
+    public RenderFragment? ChildContent { get; set; }
+}

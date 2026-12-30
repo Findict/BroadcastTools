@@ -213,6 +213,79 @@ public class DataManagementTests
     }
 
     [Fact]
+    public async Task The_number_of_dropped_races_can_be_changed()
+    {
+        using var series = new SeriesFixture(races: 2);
+        await series.Submit(1, [1, 2, 3, 4]);
+        await series.Submit(2, [2, 1, 3, 4]);
+
+        Assert.True(await new SeriesProcessor(series.Context).EditSeries(new EditSeriesModel { Id = SeriesFixture.SeriesId, Title = "Test", ShortName = "T", DroppedRaces = 1 }));
+
+        var details = await series.Load();
+        Assert.Equal(1, details.DroppedRaces);
+        Assert.Equal(10, details.Participants.Single(p => p.DriverId == 1).Points);
+        Assert.Equal(6, details.Participants.Single(p => p.DriverId == 1).DroppedPoints);
+    }
+
+    [Fact]
+    public async Task A_driver_can_be_in_a_series_without_a_number()
+    {
+        using var series = new SeriesFixture(races: 1);
+        var processor = new SeriesProcessor(series.Context);
+
+        await processor.EditSeriesDriver(new EditSeriesDriverModel { SeriesId = SeriesFixture.SeriesId, DriverId = 1, TeamId = 1 });
+
+        Assert.Null((await processor.GetSeriesDriver(SeriesFixture.SeriesId, 1)).DriverNumber);
+        Assert.Null((await series.Load()).Participants.Single(p => p.DriverId == 1).DriverNumber);
+    }
+
+    [Fact]
+    public async Task Driver_overview_counts_what_a_driver_did()
+    {
+        using var series = new SeriesFixture(races: 2);
+        var processor = new DriverProcessor(series.Context);
+        await processor.AddDriver(new CreateDriverModel { Name = "Another" });
+        await series.Submit(1, [1, 2, 3, 4], fastestLap: 2);
+        await series.Submit(2, [2, 1, 3, 4], fastestLap: 2);
+
+        var drivers = await processor.GetDriverOverviews();
+
+        Assert.Equal(["Another", "Driver 1", "Driver 2", "Driver 3", "Driver 4"], drivers.Select(d => d.Name));
+        Assert.Equal((2, 1, 2, 2), (drivers[2].Races, drivers[2].Wins, drivers[2].Podiums, drivers[2].FastestLaps));
+        Assert.Equal(("T", 2, "Team 2"), (drivers[2].Series.Single().Name, drivers[2].Series.Single().DriverNumber, drivers[2].Series.Single().Team?.Name));
+        Assert.Equal((0, 0), (drivers[0].Races, drivers[0].Series.Count));
+        Assert.Null(drivers[0].LastRace);
+    }
+
+    [Fact]
+    public async Task Active_series_come_first_then_the_latest_and_those_without_dates_last()
+    {
+        using var series = new SeriesFixture(races: 0);
+        var processor = new SeriesProcessor(series.Context);
+
+        async Task Add(string name, params int[] daysFromNow)
+        {
+            var id = await processor.CreateSeries(new CreateSeriesModel { Title = name, ShortName = name });
+
+            foreach (var days in daysFromNow)
+            {
+                await processor.AddRace(new CreateSeriesRaceModel { SeriesId = id!.Value, Title = "Race", StartTime = DateTime.Now.AddDays(days) });
+            }
+        }
+
+        await Add("Finished", -300, -200);
+        await Add("Without dates");
+        await Add("Active", -400, 10);
+        await Add("Upcoming", 20, 40);
+        await Add("Finished later", -100, -50);
+
+        var sorted = await processor.GetSeriesAsync();
+
+        Assert.Equal(["Active", "Upcoming", "Finished later", "Finished", "Without dates", "T"], sorted.Select(s => s.ShortName));
+        Assert.Equal("Active", sorted.Single(s => s.IsActive).ShortName);
+    }
+
+    [Fact]
     public async Task Results_of_a_deleted_race_are_refused()
     {
         using var series = new SeriesFixture(races: 1);
