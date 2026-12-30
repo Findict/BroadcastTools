@@ -97,6 +97,17 @@ namespace BroadcastTools.RaceInfo.Components.Views
             MudDialog?.Close();
         }
 
+        /// <summary>The colour comes along with the logo, unless someone picked another one for this team.</summary>
+        private void ChooseLogo(Logo logo)
+        {
+            var isOwnColor = !string.IsNullOrEmpty(TeamColor)
+                && SelectedLogo?.Teams.Any(t => string.Equals(t.Color, TeamColor, StringComparison.OrdinalIgnoreCase)) != true;
+
+            _logoId = logo.Id;
+
+            if (!isOwnColor && logo.LatestColor != null) TeamColor = logo.LatestColor;
+        }
+
         private async Task AddLogo()
         {
             var newLogoId = await EditLogoDialog.Show(DialogService);

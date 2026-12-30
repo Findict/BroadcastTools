@@ -1,6 +1,7 @@
 using BroadcastTools.Repository.Contexts;
 using BroadcastTools.Repository.Models.Create;
 using BroadcastTools.Repository.Models.Edit;
+using BroadcastTools.Repository.Models.Output;
 using BroadcastTools.Repository.Processors;
 using Microsoft.Data.Sqlite;
 using Microsoft.EntityFrameworkCore;
@@ -55,6 +56,36 @@ public class DataManagementTests
         Assert.Equal(3, usage.Races);
         Assert.Equal(1, usage.RacesWithResults);
         Assert.Equal(["Test"], usage.SeriesWithResults);
+    }
+
+    [Fact]
+    public async Task Scoring_tables_tell_which_series_use_them_and_the_used_ones_come_first()
+    {
+        using var series = new SeriesFixture(races: 3);
+        var tables = new ScoringTableProcessor(series.Context);
+        await tables.CreateScoringTable(new CreateScoringTableModel { Name = "Another", Points = [1] });
+
+        var all = await tables.GetScoringTables();
+
+        Assert.Equal(["Test", "Another"], all.Select(t => t.Name));
+        Assert.Equal([new ScoringTableSeries("T", 3)], all[0].Series);
+        Assert.Empty(all[1].Series);
+    }
+
+    [Fact]
+    public async Task Only_a_scoring_table_without_races_can_be_deleted()
+    {
+        using var series = new SeriesFixture(races: 1);
+        await series.Submit(1, [1, 2, 3, 4]);
+        var tables = new ScoringTableProcessor(series.Context);
+        await tables.CreateScoringTable(new CreateScoringTableModel { Name = "Unused", Points = [1, 1] });
+        var unused = (await tables.GetScoringTables()).Single(t => t.Name == "Unused").Id;
+
+        Assert.False(await tables.DeleteScoringTable(Table));
+        Assert.True(await tables.DeleteScoringTable(unused));
+
+        Assert.Equal(["Test"], (await tables.GetScoringTables()).Select(t => t.Name));
+        Assert.Equal([10, 6, 4, 3], (await series.Load()).Participants.Select(p => p.Points));
     }
 
     [Fact]

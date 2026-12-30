@@ -1,0 +1,14 @@
+.scaled-thumbnail {
+    container-type: inline-size;
+    width: 100%;
+    aspect-ratio: 16 / 9;
+    overflow: hidden;
+}
+
+.scaled-thumbnail-content {
+    width: 1280px;
+    height: 720px;
+    /* The width of the space divided by 1280px, as CSS can't divide one length by another everywhere yet. */
+    scale: tan(atan2(100cqw, 1280px));
+    transform-origin: 0 0;
+}

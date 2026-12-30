@@ -15,15 +15,6 @@ div.driver-category-drop-zone {
     background-color: #161616;
 }
 
-.btn-primary {
-    color: #fff;
-    padding: 0.25rem 1rem;
-    border: 0px;
-    border-radius: 8px;
-    background-color: #1b6ec2;
-    border-color: #1861ac;
-}
-
 input, div.mud-input {
     width: 100%;
     height: 2rem;

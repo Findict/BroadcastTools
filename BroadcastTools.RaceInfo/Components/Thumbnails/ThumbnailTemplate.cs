@@ -11,17 +11,18 @@ public abstract class ThumbnailTemplate : ComponentBase
 {
     public static readonly IReadOnlyDictionary<string, Type> All = new Dictionary<string, Type>
     {
-        ["Classic"] = typeof(ClassicThumbnail),
+        ["F1 1992"] = typeof(F1_1992_Thumbnail),
         ["F1 2006"] = typeof(F1_2006_Thumbnail),
+        ["F1 2012"] = typeof(F1_2012_Thumbnail),
     };
 
     [Parameter, EditorRequired]
     public ThumbnailModel Model { get; set; } = new();
 
-    /// <summary>Shrinks long texts so they fit on one line, based on the average width of a bold letter.</summary>
-    protected static string FitFontSize(string? text, int availableWidth, int maxSize)
+    /// <summary>Shrinks long texts so they fit on one line, based on the average width of a bold letter compared to its height.</summary>
+    protected static string FitFontSize(string? text, int availableWidth, int maxSize, double letterWidth = 0.58)
     {
-        var size = string.IsNullOrEmpty(text) ? maxSize : Math.Min(maxSize, availableWidth / (text.Length * 0.58));
+        var size = string.IsNullOrEmpty(text) ? maxSize : Math.Min(maxSize, availableWidth / (text.Length * letterWidth));
 
         return $"font-size: {size.ToString("0.#", CultureInfo.InvariantCulture)}px;";
     }

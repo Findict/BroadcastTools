@@ -1,35 +1,82 @@
-﻿@page "/Thumbnails"
+@page "/Thumbnails"
 @using BroadcastTools.RaceInfo.Components.Thumbnails
 @implements IAsyncDisposable
 
 <PageTitle>Thumbnails</PageTitle>
 
-<div class="toolbar">
-    <MudButton StartIcon="@Icons.Material.Filled.Apps" Color="Color.Primary" Variant="Variant.Filled" OnClick="SelectSeries">@(_selectedSerie?.Title ?? "Select series")</MudButton>
-    <MudButton StartIcon="@Icons.Material.Filled.Flag" Color="Color.Primary" Variant="Variant.Filled" OnClick="SelectRace" Disabled="@(_selectedSerie == null)">@(_selectedRace == null ? "Select race" : $"Round {_selectedRace.RoundNumber}: {_selectedRace.Title}")</MudButton>
-    <label class="background-picker">
-        Background <InputFile @ref="_fileInput" OnChange="OnImagePicked" accept="image/*" />
-    </label>
-    <select class="template-picker" aria-label="Template" @bind="_template">
-        @foreach (var template in ThumbnailTemplate.All.Keys)
-        {
-            <option value="@template">@template</option>
-        }
-    </select>
-    <MudButton StartIcon="@Icons.Material.Filled.Download" Color="Color.Tertiary" Variant="Variant.Filled" OnClick="Save" Disabled="@(_selectedRace == null || _saving)">Save image</MudButton>
+<div class="edit-page">
+    <PageHeader Title="Thumbnails" Subtitle="An image of 1280 by 720 pixels, for the video of a race.">
+        <MudButton Color="Color.Primary" Variant="Variant.Filled" StartIcon="@Icons.Material.Filled.Download" OnClick="Save" Disabled="@(_selectedRace == null || _saving)">Save image</MudButton>
+    </PageHeader>
+
+    @if (_error != null)
+    {
+        <MudAlert Severity="Severity.Error">@_error</MudAlert>
+    }
+
+    <div class="thumbnail-editor">
+        <div class="panel thumbnail-options">
+            <Field Label="Series" IsGroup="true">
+                <button type="button" class="picker-button" @onclick="SelectSeries">
+                    <span class="@(_selectedSerie == null ? "picker-placeholder" : "picker-text")">@(_selectedSerie?.Title ?? "Choose a series")</span>
+                    <MudIcon Icon="@Icons.Material.Filled.ExpandMore" Size="Size.Small" />
+                </button>
+            </Field>
+
+            <Field Label="Race" IsGroup="true">
+                <button type="button" class="picker-button" @onclick="SelectRace" disabled="@(_selectedSerie == null)">
+                    @if (_selectedRace == null)
+                    {
+                        <span class="picker-placeholder">Choose a race</span>
+                    }
+                    else
+                    {
+                        <span class="fi fi-@_selectedRace.FlagCode picker-flag"></span>
+                        <span class="picker-text">@_selectedRace.RoundNumber. @_selectedRace.Title</span>
+                    }
+                    <MudIcon Icon="@Icons.Material.Filled.ExpandMore" Size="Size.Small" />
+                </button>
+            </Field>
+
+            <Field Label="Template" IsGroup="true">
+                <div class="templates">
+                    @foreach (var template in ThumbnailTemplate.All.Keys)
+                    {
+                        <button type="button" class="choice template @(_template == template ? "selected" : "")" aria-pressed="@(_template == template ? "true" : "false")" @key="template" @onclick="() => _template = template">
+                            <ScaledThumbnail>@Draw(template)</ScaledThumbnail>
+                            @template
+                        </button>
+                    }
+                </div>
+            </Field>
+
+            <Field Label="Background" IsGroup="true">
+                <div class="image-drop">
+                    <MudIcon Icon="@Icons.Material.Filled.AddPhotoAlternate" Size="Size.Large" />
+                    <span>Drop @(_backgroundUrl == null ? "an" : "another") image here, or click to choose one</span>
+                    <InputFile @ref="_fileInput" OnChange="OnImagePicked" accept="image/*" aria-label="Background" />
+                </div>
+                @if (_backgroundUrl != null)
+                {
+                    <MudButton Size="Size.Small" StartIcon="@Icons.Material.Filled.Close" OnClick="@(() => _backgroundUrl = null)">Remove background</MudButton>
+                }
+            </Field>
+        </div>
+
+        <div class="thumbnail-preview">
+            <ScaledThumbnail>
+                <div class="thumbnail" @ref="_thumbnail">@Draw(_template)</div>
+            </ScaledThumbnail>
+        </div>
+    </div>
 </div>
 
-@if (_error != null)
-{
-    <MudAlert Severity="Severity.Error" Class="mb-2">@_error</MudAlert>
-}
-
-<div class="preview">
-    <div class="thumbnail" @ref="_thumbnail">
+@code {
+    private RenderFragment Draw(string template) => @<text>
         @if (_backgroundUrl != null)
         {
             <img class="thumbnail-background" src="@_backgroundUrl" alt="" />
         }
-        <DynamicComponent Type="ThumbnailTemplate.All[_template]" Parameters="TemplateParameters" />
-    </div>
-</div>
+        <DynamicComponent Type="ThumbnailTemplate.All[template]" Parameters="TemplateParameters" />
+    </text>;
+}

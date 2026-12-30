@@ -1,7 +1,6 @@
 ﻿using BroadcastTools.Repository.Contexts;
 using BroadcastTools.Repository.Contexts.Models;
 using BroadcastTools.Repository.Exceptions;
-using BroadcastTools.Repository.Models.Create;
 using BroadcastTools.Repository.Models.Edit;
 using BroadcastTools.Repository.Models.Output;
 using BroadcastTools.Repository.Processors.Interfaces;
@@ -45,22 +44,6 @@ namespace BroadcastTools.Repository.Processors
             var dbResult = await _dbContext.Teams.AsNoTracking().Include(t => t.Logo).Where(t => t.SeriesId == seriesId).ToListAsync();
             
             return dbResult.Select(r => new Team(r)).ToList();
-        }
-
-        public async Task<bool> AddTeam(CreateTeamModel model)
-        {
-            var newTeam = new DbTeam
-            {
-                Name = model.Name,
-                Color = model.Color,
-                FlagCode = model.FlagCode,
-            };
-
-            _dbContext.Teams.Add(newTeam);
-
-            var changes = await _dbContext.SaveChangesAsync();
-
-            return changes > 0;
         }
 
         public async Task<bool> UpdateTeam(EditTeamModel model)

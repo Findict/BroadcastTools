@@ -1,0 +1,76 @@
+/* A small impression of the standings in each style. */
+
+.display-styles {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 0.4rem;
+    padding: 0 0.25rem;
+}
+
+.display-style {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 0.25rem;
+    padding: 0.35rem 0.35rem 0.25rem;
+    color: #d5dcf0;
+    font-size: 0.85rem;
+    text-decoration: none;
+    border: 1px solid var(--panel-line);
+    border-radius: 8px;
+}
+
+.display-style:hover {
+    color: white;
+    background: var(--panel-field);
+    border-color: var(--panel-accent);
+}
+
+.look {
+    display: grid;
+    grid-template-columns: 0.55rem 1fr;
+    grid-auto-rows: 0.55rem;
+    gap: 2px;
+    width: 100%;
+    padding: 5px;
+    overflow: hidden;
+    background: #56657f;
+    border-radius: 4px;
+}
+
+.look-f1_1992 {
+    background: black;
+}
+
+.look-f1_1992 .look-position {
+    background: var(--driver-position-bg);
+}
+
+.look-f1_1992 .look-name {
+    align-self: center;
+    height: 0.2rem;
+    background: var(--team-name-fg);
+}
+
+.look-f1_2006 .look-position,
+.look-f1_2006 .look-name {
+    background: linear-gradient(#668, #224);
+}
+
+.look-f1_2006 .look-position:first-child {
+    background: linear-gradient(#f22, #a00);
+}
+
+.look-f1_2012 .look-position,
+.look-f1_2012 .look-name {
+    border-radius: 1px;
+    transform: skew(-30deg);
+}
+
+.look-f1_2012 .look-position {
+    background: linear-gradient(#666, #222);
+}
+
+.look-f1_2012 .look-name {
+    background: linear-gradient(#ddd, #aaa);
+}

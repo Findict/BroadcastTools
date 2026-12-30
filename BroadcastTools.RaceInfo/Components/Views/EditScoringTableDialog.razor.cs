@@ -1,3 +1,4 @@
+using BroadcastTools.RaceInfo.Extensions;
 using BroadcastTools.Repository.Models.Create;
 using BroadcastTools.Repository.Models.Edit;
 using BroadcastTools.Repository.Models.Output;
@@ -21,6 +22,8 @@ public partial class EditScoringTableDialog
     [Parameter] public int? ScoringTableId { get; set; }
 
     [Inject] private IScoringTableProcessor ScoringTableProcessor { get; set; } = default!;
+
+    [Inject] private IDialogService DialogService { get; set; } = default!;
 
     private bool IsValid => !string.IsNullOrWhiteSpace(_name);
 
@@ -53,6 +56,18 @@ public partial class EditScoringTableDialog
             FastestLapPoints = _fastestLapPoints,
             Points = _points,
         });
+        MudDialog?.Close();
+    }
+
+    private async Task Delete()
+    {
+        if (!await DialogService.ConfirmLoss($"Delete {_originalName}?", "No race uses it. This can't be undone.")) return;
+
+        if (!await ScoringTableProcessor.DeleteScoringTable(ScoringTableId!.Value))
+        {
+            await DialogService.Tell("Not deleted", "A race uses this scoring table by now.");
+        }
+
         MudDialog?.Close();
     }
 

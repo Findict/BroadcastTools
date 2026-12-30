@@ -1,54 +1,36 @@
-﻿<div class="top-row ps-3 navbar navbar-dark">
-    <div class="container-fluid">
-        <a class="navbar-brand" href="">BroadcastTools.RaceInfo</a>
+<div class="menu-top">
+    <a class="brand" href="">
+        <img src="assets/SSR_Round_Logo_192.png" alt="" />
+        <span>Broadcast Tools</span>
+    </a>
+    @* Only for narrow screens. Works without a connection to the server, so the menu always opens. *@
+    <input type="checkbox" class="menu-toggle" aria-label="Menu" />
+</div>
+
+<nav class="menu" aria-label="Main menu" onclick="document.querySelector('.menu-toggle').checked = false">
+    <div class="menu-group">
+        <h2>Broadcast</h2>
+        @MenuItem("", "Race control", Icons.Material.Filled.Podcasts)
+        @MenuItem("Thumbnails", "Thumbnails", Icons.Material.Filled.Image)
     </div>
-</div>
 
-<input type="checkbox" title="Navigation menu" class="navbar-toggler" />
+    <div class="menu-group">
+        <h2>Open display <MudIcon Icon="@Icons.Material.Filled.OpenInNew" /></h2>
+        <DisplayStyles />
+    </div>
 
-<div class="nav-scrollable" onclick="document.querySelector('.navbar-toggler').click()">
-    <nav class="flex-column">
-        <div class="nav-item px-3">
-            <NavLink class="nav-link" href="" Match="NavLinkMatch.All">
-                <span class="bi bi-house-door-fill-nav-menu" aria-hidden="true"></span> Home
-            </NavLink>
-        </div>
+    <div class="menu-group">
+        <h2>Manage</h2>
+        @MenuItem("Series", "Series", Icons.Material.Filled.CalendarMonth)
+        @MenuItem("Drivers", "Drivers", Icons.Material.Filled.People)
+        @MenuItem("Logos", "Logos", Icons.Material.Filled.Shield)
+        @MenuItem("ScoringTables", "Scoring tables", Icons.Material.Filled.FormatListNumbered)
+    </div>
+</nav>
 
-        <div class="nav-item px-3">
-            <NavLink class="nav-link" href="broadcastdisplay/f1_2006">
-                <span class="bi bi-plus-square-fill-nav-menu" aria-hidden="true"></span> Broadcast Display
-            </NavLink>
-        </div>
-
-        <div class="nav-item px-3">
-            <NavLink class="nav-link" href="Drivers">
-                <span class="bi bi-person-nav-menu" aria-hidden="true"></span> Edit Drivers
-            </NavLink>
-        </div>
-        
-        <div class="nav-item px-3">
-            <NavLink class="nav-link" href="Series">
-                <span class="bi bi-list-nested-nav-menu" aria-hidden="true"></span> Edit Series
-            </NavLink>
-        </div>
-        
-        <div class="nav-item px-3">
-            <NavLink class="nav-link" href="Logos">
-                <span class="bi bi-image-nav-menu" aria-hidden="true"></span> Edit Logos
-            </NavLink>
-        </div>
-
-        <div class="nav-item px-3">
-            <NavLink class="nav-link" href="Scoringtables">
-                <span class="bi bi-card-list-nav-menu" aria-hidden="true"></span> Edit Scoring Tables
-            </NavLink>
-        </div>
-        
-        <div class="nav-item px-3">
-            <NavLink class="nav-link" href="Thumbnails">
-                <span class="bi bi-card-image-nav-menu" aria-hidden="true"></span> Thumbnail Generator
-            </NavLink>
-        </div>
-    </nav>
-</div>
-
+@code {
+    private static RenderFragment MenuItem(string href, string text, string icon) =>
+        @<NavLink class="menu-item" href="@href" Match="@(href == "" ? NavLinkMatch.All : NavLinkMatch.Prefix)">
+            <MudIcon Icon="@icon" /> @text
+        </NavLink>;
+}

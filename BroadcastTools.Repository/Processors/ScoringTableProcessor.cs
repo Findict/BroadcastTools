@@ -19,13 +19,31 @@ public class ScoringTableProcessor : IScoringTableProcessor
     
     public async Task<List<ScoringTableSummaryResult>> GetScoringTables()
     {
-        return await _dbContext.ScoringTables.Select(t => new ScoringTableSummaryResult
+        var tables = await _dbContext.ScoringTables.Select(t => new ScoringTableSummaryResult
         {
             Id = t.Id,
             Name = t.Name,
             FastestLapPoints = t.FastestLapPoints,
             Points = t.Scorings.OrderBy(s => s.Position).Select(s => s.Points).ToList(),
         }).ToListAsync();
+        var races = (await _dbContext.Races
+            .Where(r => r.ScoringTableId != null)
+            .Select(r => new { r.ScoringTableId, r.SeriesId, r.StartTime, Series = r.Series!.ShortName ?? r.Series.Title })
+            .ToListAsync()).ToLookup(r => r.ScoringTableId);
+
+        foreach (var table in tables)
+        {
+            table.Series = races[table.Id]
+                .GroupBy(r => r.SeriesId)
+                .OrderByDescending(s => s.Max(r => r.StartTime))
+                .Select(s => new ScoringTableSeries(s.First().Series ?? "", s.Count()))
+                .ToList();
+        }
+
+        return [.. tables
+            .OrderByDescending(t => t.Series.Count > 0)
+            .ThenByDescending(t => races[t.Id].Max(r => r.StartTime))
+            .ThenBy(t => t.Name, StringComparer.CurrentCultureIgnoreCase)];
     }
 
     public async Task<ScoringTableResult> GetScoringTable(int scoringTableId)
@@ -82,6 +100,20 @@ public class ScoringTableProcessor : IScoringTableProcessor
         await _dbContext.SaveChangesAsync();
 
         return true;
+    }
+
+    public async Task<bool> DeleteScoringTable(int scoringTableId)
+    {
+        await using var transaction = await _dbContext.Database.BeginTransactionAsync();
+
+        if (await _dbContext.Races.AnyAsync(r => r.ScoringTableId == scoringTableId)) return false;
+
+        await _dbContext.Set<DbScoring>().Where(s => s.TableId == scoringTableId).ExecuteDeleteAsync();
+        var deleted = await _dbContext.ScoringTables.Where(t => t.Id == scoringTableId).ExecuteDeleteAsync();
+
+        await transaction.CommitAsync();
+
+        return deleted > 0;
     }
 
     public async Task<ScoringTableUsage> GetUsage(int scoringTableId)

@@ -9,6 +9,23 @@
     isolation: isolate;
 }
 
+.no-style {
+    max-width: 30rem;
+    margin: 20vh auto 0;
+    padding: 1.5rem;
+    color: white;
+    font-family: 'Helvetica Neue', Helvetica, Arial, sans-serif;
+    font-weight: normal;
+    background: var(--panel-bg);
+    border: 1px solid var(--panel-line);
+    border-radius: 14px;
+}
+
+.no-style h1 {
+    font-size: 1.5rem;
+    font-weight: 600;
+}
+
 /* Practically invisible, but not 0: the browser doesn't draw fully transparent elements at all. */
 .warm-up {
     position: absolute;

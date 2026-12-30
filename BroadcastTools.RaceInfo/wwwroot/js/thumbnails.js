@@ -6,9 +6,12 @@ let imageUrl;
 // Copied into memory, because the link breaks if the file on disk changes afterwards.
 export async function useImage(fileInput) {
     const file = fileInput.files[0];
-    if (!file) return null;
+    if (!file?.type.startsWith("image/")) return null;
 
     const image = new Blob([await file.arrayBuffer()], { type: file.type });
+
+    // Otherwise picking the same file again, after removing it, wouldn't be noticed.
+    fileInput.value = "";
 
     if (imageUrl) URL.revokeObjectURL(imageUrl);
     imageUrl = URL.createObjectURL(image);

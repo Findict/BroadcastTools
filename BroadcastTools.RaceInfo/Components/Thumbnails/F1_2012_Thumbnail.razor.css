@@ -1,0 +1,83 @@
+.logo {
+    position: absolute;
+    top: 24px;
+    right: 24px;
+    width: 224px;
+    height: 224px;
+}
+
+/* The bars are slanted by 30 degrees. Each one starts further left than the one above it, so their sides form one line. */
+.bars {
+    position: absolute;
+    left: 70px;
+    bottom: 48px;
+    width: 1130px;
+    /* Keeps the shapes behind the texts in front of the background. */
+    isolation: isolate;
+    text-transform: uppercase;
+    white-space: nowrap;
+}
+
+.round {
+    position: relative;
+    width: 480px;
+    height: 72px;
+    margin-left: 105px;
+    overflow: hidden;
+    transform: skew(-30deg);
+    background-image: linear-gradient(to bottom, #222, #622);
+    border: 4px #444 solid;
+    border-radius: 12px;
+}
+
+.round-flag {
+    position: absolute;
+    inset: 0 -40px 0 0;
+    transform: skew(30deg);
+    background-image: url("../assets/banner-flag.png");
+    background-size: cover;
+    background-repeat: no-repeat;
+    mask-image: linear-gradient(to left, #ffff, transparent 45%);
+}
+
+.round-text {
+    position: relative;
+    padding-left: 32px;
+    transform: skew(30deg);
+    color: white;
+    font: bold 44px/64px sans-serif;
+}
+
+/* The same shapes as in the graphics, with borders and corners to match the larger size. */
+.bars .skew-bg {
+    margin: 0;
+    padding: 0 40px;
+}
+
+.bars .skew-bg::before {
+    box-sizing: border-box;
+    border-width: 4px;
+    border-radius: 12px;
+}
+
+.bars .race {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    width: 1077px;
+    height: 110px;
+    margin-left: 53px;
+}
+
+.series {
+    width: 1077px;
+    height: 72px;
+    line-height: 72px;
+}
+
+.flag {
+    width: 98px;
+    height: 74px;
+    border: 3px #444 solid;
+    border-radius: 10px;
+}

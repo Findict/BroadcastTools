@@ -1,0 +1,23 @@
+@* The display styles to choose from. *@
+@using BroadcastTools.RaceInfo.Constants
+
+<div class="display-styles">
+    @foreach (var style in BroadcastStyles.All)
+    {
+        <a class="display-style" href="BroadcastDisplay/@style.Key" target="@(OpenInNewTab ? "_blank" : null)" title="@($"Open the {style.Name} style{(OpenInNewTab ? " in a new tab" : "")}")">
+            <span class="look look-@style.Key" aria-hidden="true">
+                @for (var position = 1; position <= 3; position++)
+                {
+                    <span class="look-position"></span>
+                    <span class="look-name"></span>
+                }
+            </span>
+            @style.Name
+        </a>
+    }
+</div>
+
+@code {
+    [Parameter]
+    public bool OpenInNewTab { get; set; } = true;
+}

@@ -13,6 +13,9 @@ public class Logo
 
     /// <summary>The teams that use this logo, the latest first.</summary>
     public List<LogoTeam> Teams { get; set; } = [];
+
+    /// <summary>A colour this logo looks good on, as a team uses it.</summary>
+    public string? LatestColor => Teams.Select(t => t.Color).FirstOrDefault(c => !string.IsNullOrEmpty(c));
 }
 
 public class LogoTeam

@@ -1,19 +1,77 @@
-﻿@page "/ScoringTables"
-@using BroadcastTools.RaceInfo.ViewModels
-@inject ScoringTablesPageViewModel ViewModel
+@page "/ScoringTables"
+@using BroadcastTools.RaceInfo.Components.Views
+@using BroadcastTools.Repository.Models.Output
+@using BroadcastTools.Repository.Processors.Interfaces
+@inject IDialogService DialogService
+@inject IScoringTableProcessor ScoringTableProcessor
 
-<div class="col-8">
-    <div class="row">
-        <h3 class="col">Scoring tables</h3>
-        <MudIconButton class="col align-self-end" Size="Size.Medium" Style="color: white; width: 48px; height: 48px;" Icon="@Icons.Material.Filled.Add" title="New scoring table" OnClick="() => ViewModel.EditScoringTable(null)"/>
-    </div>
+<PageTitle>Scoring tables</PageTitle>
 
-    <div class="drivers-container">
-        @foreach (var scoringTable in ViewModel.ScoringTables)
+<div class="edit-page">
+    <PageHeader Title="Scoring tables" Subtitle="The points for each finishing position, to choose from for every race.">
+        <MudButton OnClick="() => Edit(null)" Color="Color.Primary" Variant="Variant.Filled" StartIcon="@Icons.Material.Filled.Add">New scoring table</MudButton>
+    </PageHeader>
+
+    <div class="table-list">
+        @foreach (var table in _tables)
         {
-            <div class="driver-item" @onclick="() => ViewModel.EditScoringTable(scoringTable.Id)">
-                <div>@scoringTable.Name</div>
-            </div>
+            <button type="button" class="panel table-card" @key="table.Id" @onclick="() => Edit(table.Id)">
+                <span class="table-top">
+                    <span class="table-name">@table.Name</span>
+                    @if (table.FastestLapPoints > 0)
+                    {
+                        <span class="chip">+@table.FastestLapPoints fastest lap</span>
+                    }
+                </span>
+
+                @if (table.Points.Any(p => p > 0))
+                {
+                    <span class="table-points">
+                        @foreach (var (index, points) in table.Points.Index())
+                        {
+                            <span class="table-position position-@(index + 1)" title="@($"Points for position {index + 1}: {points}")">
+                                <span>@(index + 1)</span>
+                                <b>@points</b>
+                            </span>
+                        }
+                    </span>
+                }
+                else
+                {
+                    <span class="muted">No points for any position.</span>
+                }
+
+                <span class="table-usage">
+                    @if (table.Series.Count == 0)
+                    {
+                        <span class="muted">Not used by any race</span>
+                    }
+                    else
+                    {
+                        <span class="muted">Used in</span>
+                        @foreach (var series in table.Series)
+                        {
+                            <span class="chip" title="@(series.Races == 1 ? "1 race" : $"{series.Races} races")">@series.Name</span>
+                        }
+                    }
+                </span>
+            </button>
         }
     </div>
 </div>
+
+@code {
+    private List<ScoringTableSummaryResult> _tables = [];
+
+    protected override async Task OnInitializedAsync() => _tables = await ScoringTableProcessor.GetScoringTables();
+
+    /// <summary>Opens a table, or a new one when no id is given.</summary>
+    private async Task Edit(int? id)
+    {
+        var parameters = new DialogParameters<EditScoringTableDialog> { { x => x.ScoringTableId, id } };
+        var dialog = await DialogService.ShowAsync<EditScoringTableDialog>(id == null ? "New scoring table" : "Edit scoring table", parameters);
+
+        await dialog.Result;
+        _tables = await ScoringTableProcessor.GetScoringTables();
+    }
+}

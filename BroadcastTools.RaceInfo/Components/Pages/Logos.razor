@@ -5,25 +5,36 @@
 @inject ILogoProcessor LogoProcessor
 @inject IDialogService DialogService
 
-<div class="col-8">
-    <div class="row">
-        <h3 class="col">Logos</h3>
-        <MudIconButton class="col align-self-end" Size="Size.Medium" Style="color: white; width: 48px; height: 48px;" Icon="@Icons.Material.Filled.Add" title="New logo" OnClick="() => Edit(null)"/>
-    </div>
+<PageTitle>Logos</PageTitle>
 
-    <div class="logos-container">
+<div class="edit-page">
+    <PageHeader Title="Logos" Subtitle="@($"{_logos.Count} logos, each shown on the colour of the latest team that uses it.")">
+        <MudButton Variant="Variant.Filled" Color="Color.Primary" StartIcon="@Icons.Material.Filled.Add" OnClick="() => Edit(null)">New logo</MudButton>
+    </PageHeader>
+
+    <div class="logo-list">
         @foreach (var logo in _logos)
         {
-            <div class="logo-item" @onclick="() => Edit(logo)">
-                <div class="logo-image" style="background: @(logo.Teams.FirstOrDefault()?.Color ?? "black");">
-                    <img src="@TeamLogos.GetUrl(logo.Id, logo.Version)" alt="" />
-                </div>
-                <div class="logo-text">
-                    <div class="logo-name">@logo.Name</div>
-                    <div>@logo.Description</div>
-                    <div class="logo-usage">@(logo.Teams.Count == 0 ? "Not used" : string.Join(", ", logo.Teams.Select(t => t.Series)))</div>
-                </div>
-            </div>
+            <button type="button" class="panel logo-card" @key="logo.Id" @onclick="() => Edit(logo)">
+                <TeamBadge Class="logo-card-image" Color="@logo.LatestColor" LogoUrl="@TeamLogos.GetUrl(logo.Id, logo.Version)" />
+                <span class="logo-card-text">
+                    <span class="logo-card-name">@logo.Name</span>
+                    @if (!string.IsNullOrEmpty(logo.Description))
+                    {
+                        <span class="muted">@logo.Description</span>
+                    }
+                    <span class="logo-card-usage">
+                        @if (logo.Teams.Count == 0)
+                        {
+                            <span class="muted">Not used by any team</span>
+                        }
+                        @foreach (var team in logo.Teams)
+                        {
+                            <span class="chip" title="@team.Name">@team.Series</span>
+                        }
+                    </span>
+                </span>
+            </button>
         }
     </div>
 </div>

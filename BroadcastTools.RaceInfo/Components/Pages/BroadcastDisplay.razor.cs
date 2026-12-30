@@ -14,9 +14,13 @@ namespace BroadcastTools.RaceInfo.Components.Pages
         private HubConnection? hubConnection;
         private BroadcastPageViewModel? _warmUpViewModel;
 
-        [Parameter] public string Style { get; set; }
+        /// <summary>Null when there is no such style.</summary>
+        [Parameter] public string? Style { get; set; }
         
         public BroadcastPageViewModel? ViewModel { get; set; }
+
+        protected override void OnParametersSet() =>
+            Style = BroadcastStyles.All.Select(s => s.Key).FirstOrDefault(k => k.Equals(Style, StringComparison.OrdinalIgnoreCase));
 
         protected override async Task OnInitializedAsync()
         {

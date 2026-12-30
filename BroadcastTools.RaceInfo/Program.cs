@@ -47,8 +47,6 @@ namespace BroadcastTools.RaceInfo
             builder.Services.AddScoped<ISeriesProcessor, SeriesProcessor>();
             builder.Services.AddScoped<IScoringTableProcessor, ScoringTableProcessor>();
             
-            builder.Services.AddTransient<ScoringTablesPageViewModel>();
-
             builder.Services.AddSingleton<PreloadStore>();
             builder.Services.AddSingleton<FlagCatalog>();
             builder.Services.AddSingleton(services => new SettingsStore(
@@ -96,6 +94,7 @@ namespace BroadcastTools.RaceInfo
                 }
             }
 
+            app.UseStatusCodePagesWithReExecute("/not-found", createScopeForStatusCodePages: true);
             app.UseHttpsRedirection();
             app.UseResponseCompression();
             app.UseStaticFiles();

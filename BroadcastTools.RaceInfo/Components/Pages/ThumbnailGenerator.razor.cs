@@ -85,7 +85,8 @@ public partial class ThumbnailGenerator : ComponentBase
 
     private Task OnImagePicked() => RunInBrowser(async module =>
     {
-        _backgroundUrl = await module.InvokeAsync<string?>("useImage", _fileInput!.Element);
+        if (await module.InvokeAsync<string?>("useImage", _fileInput!.Element) is { } url) _backgroundUrl = url;
+        else _error = "That file is not an image.";
     });
 
     private async Task Save()

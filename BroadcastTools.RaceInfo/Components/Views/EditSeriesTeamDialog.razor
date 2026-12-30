@@ -49,7 +49,7 @@
             <button type="button" class="logo-choice @(_logoId == null ? "selected" : "")" title="No logo" aria-pressed="@(_logoId == null ? "true" : "false")" @onclick="() => _logoId = null">None</button>
             @foreach (var logo in _logos)
             {
-                <button type="button" class="logo-choice @(_logoId == logo.Id ? "selected" : "")" title="@GetTitle(logo)" aria-pressed="@(_logoId == logo.Id ? "true" : "false")" @onclick="() => _logoId = logo.Id">
+                <button type="button" class="logo-choice @(_logoId == logo.Id ? "selected" : "")" title="@GetTitle(logo)" aria-pressed="@(_logoId == logo.Id ? "true" : "false")" style="@(_logoId == logo.Id || logo.LatestColor == null ? null : $"background: {logo.LatestColor};")" @onclick="() => ChooseLogo(logo)">
                     <img src="@TeamLogos.GetUrl(logo.Id, logo.Version)" alt="@logo.Name" />
                 </button>
             }

@@ -1,4 +1,4 @@
-﻿@page "/BroadcastDisplay/{Style}"
+﻿@page "/BroadcastDisplay/{Style?}"
 @layout FullScreenLayout
 @inject NavigationManager Navigation
 @using BroadcastTools.RaceInfo.Components.BroadcastingPages.F1_1992
@@ -9,7 +9,17 @@
 @using BroadcastTools.RaceInfo.ViewModels
 @implements IAsyncDisposable
 
-<PageTitle>Broadcasting</PageTitle>
+<PageTitle>@($"Display {BroadcastStyles.All.FirstOrDefault(s => s.Key == Style).Name}".Trim())</PageTitle>
+
+@if (Style == null)
+{
+    <div class="no-style">
+        <h1>Choose a display style</h1>
+        <p>The address of this display has no style in it, or one that doesn't exist.</p>
+        <DisplayStyles OpenInNewTab="false" />
+    </div>
+    return;
+}
 
 @Stage(ViewModel)
 

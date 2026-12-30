@@ -1,0 +1,24 @@
+@inherits ThumbnailTemplate
+
+<img class="logo" src="assets/SSR_Round_Logo.png" alt="" />
+<div class="f1_2012 bars">
+    @if (Model.RoundNumber != null)
+    {
+        <div class="round">
+            <div class="round-flag"></div>
+            <div class="round-text">Round @Model.RoundNumber</div>
+        </div>
+    }
+    <div class="skew-bg light-gradient-bg race" style="@FitFontSize(Model.RaceTitle, 840, 72, CapitalWidth)">
+        <div>@Model.RaceTitle</div>
+        @if (Model.FlagUrl != null)
+        {
+            <img class="flag" src="@Model.FlagUrl" alt="" />
+        }
+    </div>
+    <div class="skew-bg dark-gradient-bg series" style="@FitFontSize(Model.SeriesTitle, 980, 44, CapitalWidth)">@Model.SeriesTitle</div>
+</div>
+
+@code {
+    private const double CapitalWidth = 0.66;
+}

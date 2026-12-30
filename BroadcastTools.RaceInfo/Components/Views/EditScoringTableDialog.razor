@@ -1,4 +1,4 @@
-<EditDialog CanSubmit="IsValid" SubmitText="@(ScoringTableId == null ? "Add table" : "Save")" OnSubmit="Save">
+<EditDialog CanSubmit="IsValid" SubmitText="@(ScoringTableId == null ? "Add table" : "Save")" OnSubmit="Save" DeleteText="@(_usage?.Races == 0 ? "Delete" : null)" OnDelete="Delete">
     <ExtraActions>
         @if (ScoringTableId != null)
         {

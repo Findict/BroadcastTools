@@ -1,0 +1,9 @@
+@* Shows a thumbnail, which is always 1280x720 pixels, as wide as the space there is. *@
+<div class="scaled-thumbnail">
+    <div class="scaled-thumbnail-content">@ChildContent</div>
+</div>
+
+@code {
+    [Parameter]
+    public RenderFragment? ChildContent { get; set; }
+}
