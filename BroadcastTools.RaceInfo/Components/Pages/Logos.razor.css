@@ -1,0 +1,42 @@
+.logos-container {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(20rem, 1fr));
+    gap: 8px;
+}
+
+.logo-item {
+    display: flex;
+    min-height: 5rem;
+    overflow: hidden;
+    background: #002050;
+    border-radius: 8px;
+    cursor: pointer;
+}
+
+.logo-image {
+    display: flex;
+    flex: 0 0 5rem;
+    align-items: center;
+    justify-content: center;
+}
+
+.logo-image img {
+    width: 4rem;
+    height: 4rem;
+    object-fit: contain;
+}
+
+.logo-text {
+    min-width: 0;
+    padding: 8px;
+    overflow-wrap: anywhere;
+}
+
+.logo-name {
+    font-size: 1.2rem;
+}
+
+.logo-usage {
+    color: gray;
+    font-size: 0.75rem;
+}

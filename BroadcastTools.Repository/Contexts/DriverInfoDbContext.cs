@@ -19,7 +19,7 @@ namespace BroadcastTools.Repository.Contexts
 
         internal DbSet<DbTeam> Teams { get; set; }
 
-        internal DbSet<DbTeamLogo> TeamLogos { get; set; }
+        internal DbSet<DbLogo> Logos { get; set; }
 
         internal DbSet<DbSeries> Series { get; set; }
         
@@ -110,9 +110,26 @@ namespace BroadcastTools.Repository.Contexts
                     .WithMany(s => s.Teams)
                     .HasForeignKey(t => t.CarSpecId);
 
-                entity.HasOne<DbTeamLogo>()
+                entity.HasOne(t => t.Logo)
+                    .WithMany(l => l.Teams)
+                    .HasForeignKey(t => t.LogoId)
+                    .OnDelete(DeleteBehavior.SetNull);
+            });
+
+            modelBuilder.Entity<DbLogo>(entity =>
+            {
+                entity.HasOne(l => l.Image)
                     .WithOne()
-                    .HasForeignKey<DbTeamLogo>(l => l.TeamId);
+                    .HasForeignKey<DbLogoImage>(i => i.LogoId);
+
+                entity.Navigation(l => l.Image).IsRequired();
+            });
+
+            modelBuilder.Entity<DbLogoImage>(entity =>
+            {
+                entity.ToTable(nameof(Logos));
+                entity.Property(i => i.LogoId).HasColumnName(nameof(DbLogo.Id));
+                entity.Property(i => i.Data).HasColumnName(nameof(DbLogo.Image));
             });
             
             modelBuilder.Entity<DbScoring>(entity =>

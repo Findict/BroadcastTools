@@ -8,26 +8,18 @@
         <MudTextField MaxLength="2" @bind-Value="FlagCode" Label="Flag code" />
         <MudColorPicker @bind-Text="TeamColor" Editable="true" ShowAlpha="false" Label="Color" />
 
-        <div class="logo-field">
-            <div class="logo-preview" style="background-color: @(TeamColor ?? "black");">
-                @if (LogoUrl != null)
-                {
-                    <img src="@LogoUrl" alt="Icon of @Name" />
-                }
-            </div>
-            <label>
-                Icon
-                <InputFile OnChange="OnLogoPicked" accept="image/*" />
-            </label>
-            @if (LogoUrl != null)
+        <div class="logo-label">Logo</div>
+        <div class="logo-choices" style="--team-color: @(TeamColor ?? "black");">
+            <button type="button" class="logo-choice @(_logoId == null ? "selected" : "")" title="No logo" aria-pressed="@(_logoId == null ? "true" : "false")" @onclick="() => _logoId = null">None</button>
+            @foreach (var logo in _logos)
             {
-                <MudButton Size="Size.Small" OnClick="RemoveLogo">Remove icon</MudButton>
+                <button type="button" class="logo-choice @(_logoId == logo.Id ? "selected" : "")" title="@GetTitle(logo)" aria-pressed="@(_logoId == logo.Id ? "true" : "false")" @onclick="() => _logoId = logo.Id">
+                    <img src="@TeamLogos.GetUrl(logo.Id, logo.Version)" alt="@logo.Name" />
+                </button>
             }
+            <button type="button" class="logo-choice" title="New logo" @onclick="AddLogo">New</button>
         </div>
-        @if (_logoError != null)
-        {
-            <MudAlert Severity="Severity.Error">@_logoError</MudAlert>
-        }
+        <MudText Typo="Typo.caption">@(_logos.FirstOrDefault(l => l.Id == _logoId) is { } selected ? GetTitle(selected) : "No logo")</MudText>
     </DialogContent>
     <DialogActions>
         @if (TeamId != null)

@@ -9,4 +9,6 @@ public class CreateSeriesTeamModel
     public string? FlagCode { get; set; }
     
     public string? Color { get; set; }
+
+    public int? LogoId { get; set; }
 }

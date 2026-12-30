@@ -95,7 +95,6 @@ public class DataManagementTests
         using var series = new SeriesFixture(races: 1);
         await series.Submit(1, [1, 2, 3, 4]);
         var teams = new TeamProcessor(series.Context);
-        await teams.SetLogo(1, [1, 2, 3]);
 
         await teams.DeleteTeam(1);
 
@@ -103,7 +102,6 @@ public class DataManagementTests
         Assert.Equal([2, 3, 4], details.Teams.Select(t => t.Id).Order());
         Assert.Null(details.Participants[0].Team);
         Assert.Equal(10, details.Participants[0].Points);
-        Assert.Null(await teams.GetLogo(1));
     }
 
     [Fact]
@@ -140,26 +138,6 @@ public class DataManagementTests
         using var series = new SeriesFixture(races: 0);
 
         Assert.Equal(2, (await new SeriesProcessor(series.Context).GetSeriesDriver(SeriesFixture.SeriesId, 2)).TeamId);
-    }
-
-    [Fact]
-    public async Task A_logo_can_be_set_replaced_and_removed()
-    {
-        using var series = new SeriesFixture(races: 0);
-        var teams = new TeamProcessor(series.Context);
-
-        await teams.SetLogo(1, [1, 2, 3]);
-        var first = (await teams.GetTeam(1))!.LogoVersion;
-        await teams.SetLogo(1, [4, 5]);
-        var second = (await teams.GetTeam(1))!.LogoVersion;
-
-        Assert.NotNull(first);
-        Assert.NotEqual(first, second);
-        Assert.Equal([4, 5], await teams.GetLogo(1));
-
-        await teams.SetLogo(1, null);
-        Assert.Null((await teams.GetTeam(1))!.LogoVersion);
-        Assert.Null(await teams.GetLogo(1));
     }
 
     [Fact]

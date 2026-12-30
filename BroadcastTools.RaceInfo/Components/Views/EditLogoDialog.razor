@@ -1,0 +1,35 @@
+<MudDialog>
+    <DialogContent>
+        <MudTextField @bind-Value="_name" Label="Name" Immediate="true" />
+        <MudTextField @bind-Value="_description" Label="Description" Lines="2" />
+
+        <div class="logo-field">
+            <div class="logo-preview" style="background-color: @(Logo?.Teams.FirstOrDefault()?.Color ?? "black");">
+                @if (_imageUrl != null)
+                {
+                    <img src="@_imageUrl" alt="Preview" />
+                }
+            </div>
+            <label>
+                Image
+                <InputFile OnChange="OnImagePicked" accept="image/*" />
+            </label>
+        </div>
+        @if (_error != null)
+        {
+            <MudAlert Severity="Severity.Error">@_error</MudAlert>
+        }
+        @if (Logo?.Teams.Count > 0)
+        {
+            <MudText Typo="Typo.caption">Changes apply to every team that uses this logo: @UsedBy.</MudText>
+        }
+    </DialogContent>
+    <DialogActions>
+        @if (Logo != null)
+        {
+            <MudButton Color="Color.Error" Class="me-auto" OnClick="Delete">Delete</MudButton>
+        }
+        <MudButton OnClick="Cancel">Cancel</MudButton>
+        <MudButton Color="Color.Primary" Disabled="@(string.IsNullOrWhiteSpace(_name) || _imageUrl == null)" OnClick="Submit">Ok</MudButton>
+    </DialogActions>
+</MudDialog>

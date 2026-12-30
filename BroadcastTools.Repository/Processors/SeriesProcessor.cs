@@ -38,8 +38,9 @@ public class SeriesProcessor : ISeriesProcessor
                 .ThenInclude(s => s.Results.Where(r => r.Race.SeriesId == id))
                 .ThenInclude(s => s.Race)
             .Include(s => s.Entries).ThenInclude(s => s.Team).ThenInclude(t => t.CarSpec)
+            .Include(s => s.Entries).ThenInclude(s => s.Team).ThenInclude(t => t.Logo)
             .Include(s => s.Races)
-            .Include(s => s.Teams)
+            .Include(s => s.Teams).ThenInclude(t => t.Logo)
             .FirstOrDefaultAsync(s => s.Id == id);
 
         var scoringTableIds = localSeries.Races.Select(r => r.ScoringTableId).ToList();
@@ -213,6 +214,7 @@ public class SeriesProcessor : ISeriesProcessor
             Name = seriesTeamForm.Name,
             FlagCode = seriesTeamForm.FlagCode,
             Color = seriesTeamForm.Color,
+            LogoId = seriesTeamForm.LogoId,
         });
         
         await _dbContext.SaveChangesAsync();
@@ -230,6 +232,7 @@ public class SeriesProcessor : ISeriesProcessor
         existingTeam.Name = seriesTeamForm.Name;
         existingTeam.FlagCode = seriesTeamForm.FlagCode;
         existingTeam.Color = seriesTeamForm.Color;
+        existingTeam.LogoId = seriesTeamForm.LogoId;
 
         await _dbContext.SaveChangesAsync();
         
@@ -283,6 +286,7 @@ public class SeriesProcessor : ISeriesProcessor
         var dbItem = await _dbContext.SeriesEntry.AsNoTracking()
             .Include(e => e.Driver)
             .Include(e => e.Team).ThenInclude(t => t.CarSpec)
+            .Include(e => e.Team).ThenInclude(t => t.Logo)
             .FirstOrDefaultAsync(d => d.SeriesId == seriesId && d.DriverId == driverId);
 
         return new SeriesDriverResult()

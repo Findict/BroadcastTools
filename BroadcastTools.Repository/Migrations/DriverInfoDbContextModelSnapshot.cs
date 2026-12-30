@@ -90,6 +90,47 @@ namespace BroadcastTools.Repository.Migrations
                     b.ToTable("DriverResults");
                 });
 
+            modelBuilder.Entity("BroadcastTools.Repository.Contexts.Models.DbLogo", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("INTEGER");
+
+                    b.Property<string>("Description")
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("Name")
+                        .IsRequired()
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("Version")
+                        .IsRequired()
+                        .HasColumnType("TEXT");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("Version")
+                        .IsUnique();
+
+                    b.ToTable("Logos");
+                });
+
+            modelBuilder.Entity("BroadcastTools.Repository.Contexts.Models.DbLogoImage", b =>
+                {
+                    b.Property<int>("LogoId")
+                        .HasColumnType("INTEGER")
+                        .HasColumnName("Id");
+
+                    b.Property<byte[]>("Data")
+                        .IsRequired()
+                        .HasColumnType("BLOB")
+                        .HasColumnName("Image");
+
+                    b.HasKey("LogoId");
+
+                    b.ToTable("Logos", (string)null);
+                });
+
             modelBuilder.Entity("BroadcastTools.Repository.Contexts.Models.DbRace", b =>
                 {
                     b.Property<int>("Id")
@@ -219,8 +260,8 @@ namespace BroadcastTools.Repository.Migrations
                     b.Property<string>("FlagCode")
                         .HasColumnType("TEXT");
 
-                    b.Property<string>("LogoVersion")
-                        .HasColumnType("TEXT");
+                    b.Property<int?>("LogoId")
+                        .HasColumnType("INTEGER");
 
                     b.Property<string>("Name")
                         .HasColumnType("TEXT");
@@ -232,23 +273,11 @@ namespace BroadcastTools.Repository.Migrations
 
                     b.HasIndex("CarSpecId");
 
+                    b.HasIndex("LogoId");
+
                     b.HasIndex("SeriesId");
 
                     b.ToTable("Teams");
-                });
-
-            modelBuilder.Entity("BroadcastTools.Repository.Contexts.Models.DbTeamLogo", b =>
-                {
-                    b.Property<int>("TeamId")
-                        .HasColumnType("INTEGER");
-
-                    b.Property<byte[]>("Image")
-                        .IsRequired()
-                        .HasColumnType("BLOB");
-
-                    b.HasKey("TeamId");
-
-                    b.ToTable("TeamLogos");
                 });
 
             modelBuilder.Entity("BroadcastTools.Repository.Contexts.Models.DbDriverResult", b =>
@@ -274,6 +303,15 @@ namespace BroadcastTools.Repository.Migrations
                     b.Navigation("Race");
 
                     b.Navigation("Team");
+                });
+
+            modelBuilder.Entity("BroadcastTools.Repository.Contexts.Models.DbLogoImage", b =>
+                {
+                    b.HasOne("BroadcastTools.Repository.Contexts.Models.DbLogo", null)
+                        .WithOne("Image")
+                        .HasForeignKey("BroadcastTools.Repository.Contexts.Models.DbLogoImage", "LogoId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
                 });
 
             modelBuilder.Entity("BroadcastTools.Repository.Contexts.Models.DbRace", b =>
@@ -333,6 +371,11 @@ namespace BroadcastTools.Repository.Migrations
                         .WithMany("Teams")
                         .HasForeignKey("CarSpecId");
 
+                    b.HasOne("BroadcastTools.Repository.Contexts.Models.DbLogo", "Logo")
+                        .WithMany("Teams")
+                        .HasForeignKey("LogoId")
+                        .OnDelete(DeleteBehavior.SetNull);
+
                     b.HasOne("BroadcastTools.Repository.Contexts.Models.DbSeries", "Series")
                         .WithMany("Teams")
                         .HasForeignKey("SeriesId")
@@ -341,16 +384,9 @@ namespace BroadcastTools.Repository.Migrations
 
                     b.Navigation("CarSpec");
 
-                    b.Navigation("Series");
-                });
+                    b.Navigation("Logo");
 
-            modelBuilder.Entity("BroadcastTools.Repository.Contexts.Models.DbTeamLogo", b =>
-                {
-                    b.HasOne("BroadcastTools.Repository.Contexts.Models.DbTeam", null)
-                        .WithOne()
-                        .HasForeignKey("BroadcastTools.Repository.Contexts.Models.DbTeamLogo", "TeamId")
-                        .OnDelete(DeleteBehavior.Cascade)
-                        .IsRequired();
+                    b.Navigation("Series");
                 });
 
             modelBuilder.Entity("BroadcastTools.Repository.Contexts.Models.DbCarSpec", b =>
@@ -363,6 +399,14 @@ namespace BroadcastTools.Repository.Migrations
                     b.Navigation("Entries");
 
                     b.Navigation("Results");
+                });
+
+            modelBuilder.Entity("BroadcastTools.Repository.Contexts.Models.DbLogo", b =>
+                {
+                    b.Navigation("Image")
+                        .IsRequired();
+
+                    b.Navigation("Teams");
                 });
 
             modelBuilder.Entity("BroadcastTools.Repository.Contexts.Models.DbRace", b =>

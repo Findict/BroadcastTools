@@ -11,4 +11,6 @@ public class EditSeriesTeamModel
     public string? FlagCode { get; set; }
     
     public string? Color { get; set; }
+
+    public int? LogoId { get; set; }
 }

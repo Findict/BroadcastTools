@@ -40,6 +40,7 @@ namespace BroadcastTools.RaceInfo
 
             builder.Services.AddScoped<IDriverProcessor, DriverProcessor>();
             builder.Services.AddScoped<ITeamProcessor, TeamProcessor>();
+            builder.Services.AddScoped<ILogoProcessor, LogoProcessor>();
             builder.Services.AddScoped<IRaceProcessor, RaceProcessor>();
             builder.Services.AddScoped<IResultProcessor, ResultProcessor>();
             builder.Services.AddScoped<ISeriesProcessor, SeriesProcessor>();
@@ -88,7 +89,10 @@ namespace BroadcastTools.RaceInfo
 
                 if (TeamLogos.NeedImport(appliedMigrations))
                 {
-                    await TeamLogos.ImportFiles(scope.ServiceProvider.GetRequiredService<ITeamProcessor>(), app.Environment.WebRootFileProvider);
+                    await TeamLogos.ImportFiles(
+                        scope.ServiceProvider.GetRequiredService<ITeamProcessor>(),
+                        scope.ServiceProvider.GetRequiredService<ILogoProcessor>(),
+                        app.Environment.WebRootFileProvider);
                 }
             }
 

@@ -1,0 +1,41 @@
+@page "/Logos"
+@using BroadcastTools.RaceInfo.Components.Views
+@using BroadcastTools.Repository.Models.Output
+@using BroadcastTools.Repository.Processors.Interfaces
+@inject ILogoProcessor LogoProcessor
+@inject IDialogService DialogService
+
+<div class="col-8">
+    <div class="row">
+        <h3 class="col">Logos</h3>
+        <MudIconButton class="col align-self-end" Size="Size.Medium" Style="color: white; width: 48px; height: 48px;" Icon="@Icons.Material.Filled.Add" title="New logo" OnClick="() => Edit(null)"/>
+    </div>
+
+    <div class="logos-container">
+        @foreach (var logo in _logos)
+        {
+            <div class="logo-item" @onclick="() => Edit(logo)">
+                <div class="logo-image" style="background: @(logo.Teams.FirstOrDefault()?.Color ?? "black");">
+                    <img src="@TeamLogos.GetUrl(logo.Id, logo.Version)" alt="" />
+                </div>
+                <div class="logo-text">
+                    <div class="logo-name">@logo.Name</div>
+                    <div>@logo.Description</div>
+                    <div class="logo-usage">@(logo.Teams.Count == 0 ? "Not used" : string.Join(", ", logo.Teams.Select(t => t.Series)))</div>
+                </div>
+            </div>
+        }
+    </div>
+</div>
+
+@code {
+    private List<Logo> _logos = [];
+
+    protected override async Task OnInitializedAsync() => _logos = await LogoProcessor.GetLogos();
+
+    private async Task Edit(Logo? logo)
+    {
+        await EditLogoDialog.Show(DialogService, logo);
+        _logos = await LogoProcessor.GetLogos();
+    }
+}

@@ -17,8 +17,7 @@ namespace BroadcastTools.Repository.Contexts.Models
 
         public string? Color { get; set; }
 
-        /// <summary>Changes with every new logo, null when there is none.</summary>
-        public string? LogoVersion { get; set; }
+        public int? LogoId { get; set; }
 
         public List<DbSeriesEntry>? Entries { get; set; }
         
@@ -27,5 +26,7 @@ namespace BroadcastTools.Repository.Contexts.Models
         public DbSeries Series { get; set; }
 
         public DbCarSpec? CarSpec { get; set; }
+
+        public DbLogo? Logo { get; set; }
     }
 }

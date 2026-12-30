@@ -1,3 +1,4 @@
+using BroadcastTools.Repository.Models.Create;
 using BroadcastTools.Repository.Models.Output;
 using BroadcastTools.Repository.Processors.Interfaces;
 using Microsoft.Extensions.FileProviders;
@@ -8,12 +9,14 @@ namespace BroadcastTools.RaceInfo;
 public static class TeamLogos
 {
     /// <summary>The address contains the version, so browsers can cache a logo and still notice a new one.</summary>
-    public static string? GetUrl(Team? team) => team?.LogoVersion == null ? null : $"teamlogos/{team.Id}?v={team.LogoVersion}";
+    public static string? GetUrl(Team? team) => team?.LogoVersion == null ? null : GetUrl(team.LogoId!.Value, team.LogoVersion);
+
+    public static string GetUrl(int logoId, string version) => $"teamlogos/{logoId}?v={version}";
 
     public static void MapTeamLogos(this WebApplication app) =>
-        app.MapGet("/teamlogos/{teamId:int}", async (int teamId, ITeamProcessor teamProcessor, HttpResponse response) =>
+        app.MapGet("/teamlogos/{logoId:int}", async (int logoId, ILogoProcessor logoProcessor, HttpResponse response) =>
         {
-            var logo = await teamProcessor.GetLogo(teamId);
+            var logo = await logoProcessor.GetImage(logoId);
 
             if (logo == null) return Results.NotFound();
 
@@ -26,7 +29,7 @@ public static class TeamLogos
     public static bool NeedImport(IEnumerable<string> appliedMigrations) => appliedMigrations.Any(m => m.EndsWith("_AddTeamLogos"));
 
     /// <summary>Copies the logos that used to be files named after the id of their team.</summary>
-    public static async Task ImportFiles(ITeamProcessor teamProcessor, IFileProvider webRoot)
+    public static async Task ImportFiles(ITeamProcessor teamProcessor, ILogoProcessor logoProcessor, IFileProvider webRoot)
     {
         foreach (var team in await teamProcessor.GetTeams())
         {
@@ -38,7 +41,11 @@ public static class TeamLogos
             using var image = new MemoryStream();
             await stream.CopyToAsync(image);
 
-            await teamProcessor.SetLogo(team.Id, image.ToArray());
+            var data = image.ToArray();
+            var logoId = (await logoProcessor.FindByImage(data))?.Id
+                ?? await logoProcessor.AddLogo(new CreateLogoModel { Name = team.Name ?? $"Team {team.Id}", Image = data });
+
+            await teamProcessor.SetLogo(team.Id, logoId);
         }
     }
 }
