@@ -9,6 +9,8 @@ namespace BroadcastTools.Repository.Contexts
 
         internal DbSet<DbDriver> Drivers { get; set; }
 
+        internal DbSet<DbDriverGameName> DriverGameNames { get; set; }
+
         internal DbSet<DbRace> Races { get; set; }
 
         internal DbSet<DbScoring> Scoring { get; set; }
@@ -50,6 +52,17 @@ namespace BroadcastTools.Repository.Contexts
                 entity.HasMany(d => d.Results)
                     .WithOne(r => r.Driver)
                     .HasForeignKey(r => r.DriverId);
+            });
+
+            modelBuilder.Entity<DbDriverGameName>(entity =>
+            {
+                entity.HasOne(n => n.Driver)
+                    .WithMany(d => d.GameNames)
+                    .HasForeignKey(n => n.DriverId);
+
+                // Names are compared without looking at capitals, everywhere.
+                entity.Property(n => n.Name).UseCollation("NOCASE");
+                entity.HasIndex(n => n.Name).IsUnique();
             });
 
             modelBuilder.Entity<DbSeries>(entity =>

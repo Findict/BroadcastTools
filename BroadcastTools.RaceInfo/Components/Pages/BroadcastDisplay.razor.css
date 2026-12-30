@@ -35,6 +35,13 @@
 }
 
 /* layouts */
+.ri-driver-card {
+    position: absolute;
+    right: 5vw;
+    /* On the same line as the small graphic of a driver. */
+    bottom: 10vh;
+}
+
 .f1_1992 {
     --page-scroll-duration: 0.5s;
     /* Everything in capitals, also names that are entered in lower case. */
@@ -48,6 +55,11 @@
         background: #000000E0;
     }
     
+    /* Above the bar with the small graphic of a driver. */
+    .ri-driver-card {
+        bottom: 28vh;
+    }
+
     .ri-central-rectangle {
         position: absolute;
         width: 60vw;

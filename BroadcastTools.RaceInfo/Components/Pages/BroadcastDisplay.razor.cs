@@ -131,6 +131,7 @@ namespace BroadcastTools.RaceInfo.Components.Pages
                 BroadcastPopupItem.Calendar => ViewModel?.CalendarElement,
                 BroadcastPopupItem.PressConference => ViewModel?.PressConferenceElement,
                 BroadcastPopupItem.ChampionshipSummary => ViewModel?.ChampionshipSummaryElement,
+                BroadcastPopupItem.DriverCard => ViewModel?.DriverCardElement,
                 _ => null,
             };
         }
@@ -160,7 +161,12 @@ namespace BroadcastTools.RaceInfo.Components.Pages
         {
             not { IsActive: true } => null,
             PagedBroadcastAnimationItemViewModel paged => new OnAirGraphic(item, paged.ActivePageIndex + 1, paged.PageCount),
-            _ => new OnAirGraphic(item, DriverId: item == BroadcastPopupItem.SingleDriver ? ViewModel?.ActiveDriver?.Driver?.DriverId : null),
+            _ => new OnAirGraphic(item, DriverId: item switch
+            {
+                BroadcastPopupItem.SingleDriver => ViewModel?.ActiveDriver?.Driver?.DriverId,
+                BroadcastPopupItem.DriverCard => ViewModel?.DriverCard?.DriverId,
+                _ => null,
+            }),
         };
 
         public async ValueTask DisposeAsync()

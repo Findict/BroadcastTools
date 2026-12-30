@@ -32,6 +32,12 @@ public partial class LiveSessionPanel
     /// <summary>Whether the graphic of a driver is on air, as asking for it again takes it off.</summary>
     [Parameter] public bool IsDriverOnAir { get; set; }
 
+    /// <summary>Asks for the info card of a driver.</summary>
+    [Parameter] public EventCallback<int> OnShowCard { get; set; }
+
+    /// <summary>Whether the info card of a driver is on air, as asking for it again takes it off.</summary>
+    [Parameter] public bool IsCardOnAir { get; set; }
+
     [Inject] private LiveRace Live { get; set; } = default!;
 
     [Inject] private IDriverProcessor DriverProcessor { get; set; } = default!;
@@ -86,7 +92,7 @@ public partial class LiveSessionPanel
             .Select(d => d.Name)
             .Distinct(StringComparer.OrdinalIgnoreCase)
             .ToList();
-        var present = gameNames.Select(FindDriver).OfType<Driver>().ToList();
+        var present = gameNames.Select(FindDriver).OfType<Driver>().Distinct().ToList();
         var available = Drivers.Except(present).ToList();
 
         _unlinked = gameNames.Where(n => FindDriver(n) == null).Select(n => (n, FindSuggestion(n, available))).ToList();
@@ -98,7 +104,7 @@ public partial class LiveSessionPanel
         // Someone in this series is far more likely than anyone else with a similar name.
         foreach (var candidates in new[] { available.Where(IsInSeries), available })
         {
-            var id = NameMatcher.FindBest(gameName, candidates.Select(d => KeyValuePair.Create(d.Id, d.Name ?? string.Empty)));
+            var id = NameMatcher.FindBest(gameName, candidates.SelectMany(d => d.GameNames.Prepend(d.Name ?? string.Empty), (d, name) => KeyValuePair.Create(d.Id, name)));
 
             if (id != null) return available.First(d => d.Id == id);
         }
@@ -106,7 +112,7 @@ public partial class LiveSessionPanel
         return null;
     }
 
-    private Driver? FindDriver(string gameName) => Drivers.FirstOrDefault(d => string.Equals(d.GameName, gameName, StringComparison.OrdinalIgnoreCase));
+    private Driver? FindDriver(string gameName) => Drivers.FirstOrDefault(d => d.HasGameName(gameName));
 
     private bool IsInSeries(Driver driver) => Serie?.Participants.Any(p => p.DriverId == driver.Id) == true;
 
@@ -128,7 +134,8 @@ public partial class LiveSessionPanel
             .Select(d => new SelectionItem<int>(d.Id, d.Name ?? "")
             {
                 FlagCode = d.FlagCode,
-                Subtitle = d.GameName == null ? null : $"Now linked to {d.GameName}",
+                Subtitle = d.GameNames.Count == 0 ? null : $"In the game: {string.Join(", ", d.GameNames)}",
+                Keywords = string.Join(" ", d.GameNames),
                 Group = IsInSeries(d) ? "In this series" : "Other drivers",
             })
             .Prepend(new SelectionItem<int>(NewDriverKey, $"New driver: {newName}") { Icon = Icons.Material.Filled.PersonAdd })
@@ -150,7 +157,7 @@ public partial class LiveSessionPanel
         }
         else if (driverId == NewDriverKey)
         {
-            await ChangeDrivers(() => DriverProcessor.AddDriver(new CreateDriverModel { Name = newName, GameName = gameName }));
+            await ChangeDrivers(() => DriverProcessor.AddDriver(new CreateDriverModel { Name = newName, GameNames = [gameName] }));
         }
         else
         {

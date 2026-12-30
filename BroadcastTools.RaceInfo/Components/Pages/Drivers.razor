@@ -9,7 +9,7 @@
 <PageTitle>Drivers</PageTitle>
 
 <div class="edit-page">
-    <PageHeader Title="Drivers" Subtitle="@($"{_drivers.Count} drivers, {_drivers.Count(d => d.GameName != null)} linked to a name in the game")">
+    <PageHeader Title="Drivers" Subtitle="@($"{_drivers.Count} drivers, {_drivers.Count(d => d.GameNames.Count > 0)} linked to a name in the game")">
         <input class="drivers-search" type="search" placeholder="Search by name, nickname, series or team" aria-label="Search" @bind="_search" @bind:event="oninput" />
         <MudButton OnClick="Add" Color="Color.Primary" Variant="Variant.Filled" StartIcon="@Icons.Material.Filled.Add">New driver</MudButton>
     </PageHeader>
@@ -43,7 +43,7 @@
                                 }
                             </a>
                         </td>
-                        <td class="@(driver.GameName == null ? "muted" : "")">@(driver.GameName ?? "Not linked")</td>
+                        <td class="game-names @(driver.GameNames.Count == 0 ? "muted" : "")">@(driver.GameNames.Count == 0 ? "Not linked" : string.Join(", ", driver.GameNames))</td>
                         <td class="number">@Count(driver.Seasons)</td>
                         <td class="number">@Count(driver.Races)</td>
                         <td class="number">@Count(driver.Wins)</td>
@@ -67,7 +67,7 @@
     private static readonly Column[] _columns =
     [
         new("Name", d => d.Name?.ToLowerInvariant()),
-        new("Name in the game", d => d.GameName?.ToLowerInvariant()),
+        new("Names in the game", d => d.GameNames.FirstOrDefault()?.ToLowerInvariant()),
         new("Seasons", d => d.Seasons, "number", StartsDescending: true),
         new("Races", d => d.Races, "number", StartsDescending: true),
         new("Wins", d => d.Wins, "number", StartsDescending: true),
@@ -99,7 +99,8 @@
     private static string Count(int number) => number == 0 ? "–" : number.ToString();
 
     private static bool Matches(DriverOverview driver, string search) =>
-        new[] { driver.Name, driver.Nickname, driver.GameName }
+        new[] { driver.Name, driver.Nickname }
+            .Concat(driver.GameNames)
             .Concat(driver.Series.SelectMany(s => new[] { s.Name, s.Team?.Name }))
             .Any(t => t?.Contains(search, StringComparison.CurrentCultureIgnoreCase) == true);
 

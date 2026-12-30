@@ -14,6 +14,7 @@
         Calendar,
         DriverScoringTable,
         PressConference,
-        ChampionshipSummary
+        ChampionshipSummary,
+        DriverCard
     }
 }

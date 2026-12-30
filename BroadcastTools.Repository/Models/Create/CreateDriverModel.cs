@@ -8,7 +8,8 @@
 
         public string? FlagCode { get; set; }
 
-        public string? GameName { get; set; }
+        /// <summary>The names they use in the game. Whoever had one before loses it.</summary>
+        public IReadOnlyList<string> GameNames { get; set; } = [];
 
         public string? Nickname { get; set; }
 

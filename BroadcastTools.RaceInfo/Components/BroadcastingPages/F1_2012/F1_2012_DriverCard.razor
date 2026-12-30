@@ -1,0 +1,65 @@
+@using BroadcastTools.RaceInfo.ViewModels
+
+@if (Card is { } card)
+{
+    <div class="card-panel">
+        <div class="skew-bg light-gradient-bg card-name">
+            <div class="card-text">@card.Name</div>
+            <ReserveToken Show="card.IsReserveDriver"/>
+            @if (!string.IsNullOrEmpty(card.FlagCode))
+            {
+                <div class="fi fi-@card.FlagCode flag-medium"></div>
+            }
+        </div>
+        @if (card.Nickname != null)
+        {
+            <div class="skew-bg dark-gradient-bg card-row">“@card.Nickname”</div>
+        }
+        @if (card.Team is { } team)
+        {
+            <div class="skew-bg blue-tint-gradient-bg card-team">
+                <F1_2012_TeamLogo Team="@team"/>
+                <div class="card-text">@team.Name</div>
+                <F1_2012_CarType Team="@team"/>
+            </div>
+        }
+
+        @if (card.FirstTimeIn != null)
+        {
+            <div class="skew-bg dark-gradient-bg card-welcome">
+                <div class="card-text">Joining @card.FirstTimeIn</div>
+                <div class="card-text">for the first time</div>
+            </div>
+        }
+        @if (card.Season is { } season)
+        {
+            <div class="card-season">
+                <div class="skew-bg dark-gradient-bg card-row">Current season</div>
+                <div class="skew-bg medium-gradient-bg card-position">@season.Position</div>
+                <div class="skew-bg dark-gradient-bg card-row">@season.Points @(season.Points == 1 ? "point" : "points")</div>
+            </div>
+        }
+        @if (card.Facts.Count > 0)
+        {
+            <div class="card-facts">
+                @foreach (var fact in card.Facts)
+                {
+                    <div class="skew-bg dark-gradient-bg card-row @(fact.Detail == null ? "" : "with-detail")">
+                        <div class="card-text">
+                            <div>@fact.Label</div>
+                            @if (fact.Detail != null)
+                            {
+                                <div class="card-detail">@fact.Detail</div>
+                            }
+                        </div>
+                        <div class="card-value">@(fact.IsPosition ? $"P{fact.Value}" : fact.Value)</div>
+                    </div>
+                }
+            </div>
+        }
+    </div>
+}
+
+@code {
+    [Parameter] public DriverCardViewModel? Card { get; set; }
+}

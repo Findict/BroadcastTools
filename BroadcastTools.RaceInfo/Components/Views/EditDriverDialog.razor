@@ -4,11 +4,25 @@
     <Field Label="Name">
         <input @bind="Name" @bind:event="oninput" />
     </Field>
-    <Field Label="Nickname" Hint="Like “The Bullet”. Shown on the driver's page and in the list of drivers.">
+    <Field Label="Nickname" Hint="Like “The Bullet”. Shown on the info card, the driver's page and in the list of drivers.">
         <input @bind="Nickname" />
     </Field>
     <FlagField @bind-Code="FlagCode" />
-    <Field Label="Name in the game" Hint="The name this driver uses in Automobilista 2. It is used to follow the race.">
-        <input @bind="GameName" />
+    <Field Label="Names in the game" IsGroup="true" IsWarning="@(TakenNames != null)" Hint="@(TakenNames ?? "Every name this driver uses in Automobilista 2. They are used to follow the race.")">
+        @for (var i = 0; i < _gameNames.Count; i++)
+        {
+            var index = i;
+
+            <div class="game-name">
+                <input @ref="_gameNameInput" aria-label="Name in the game" @bind="_gameNames[index]" />
+                @if (_gameNames.Count > 1)
+                {
+                    <MudIconButton Icon="@Icons.Material.Filled.Close" Size="Size.Small" title="Remove this name" aria-label="Remove this name" OnClick="() => _gameNames.RemoveAt(index)" />
+                }
+            </div>
+        }
+        <div>
+            <MudButton Size="Size.Small" StartIcon="@Icons.Material.Filled.Add" OnClick="AddGameName">Add another name</MudButton>
+        </div>
     </Field>
 </EditDialog>

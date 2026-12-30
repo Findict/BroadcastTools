@@ -31,4 +31,14 @@ public class NameMatcherTests
     [InlineData("Speedy", "Speedy")]
     [InlineData("[TAG]", "[TAG]")]
     public void RemoveTag(string gameName, string expected) => Assert.Equal(expected, NameMatcher.RemoveTag(gameName));
+
+    [Fact]
+    public void SeveralNamesOfTheSamePerson_AreNotAmbiguous()
+    {
+        KeyValuePair<int, string>[] names = [new(1, "randers"), new(1, "randers027_[SSR]"), new(2, "Findict")];
+
+        Assert.Equal(1, NameMatcher.FindBest("randers_[TAG]", names));
+        Assert.Equal(1, NameMatcher.FindBest("randers99", names));
+        Assert.Null(NameMatcher.FindBest("randers99", [.. names, new(3, "Randers1")]));
+    }
 }

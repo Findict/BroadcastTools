@@ -1,5 +1,10 @@
-﻿.driver-item-flag {
-    height: 1.5rem;
-    width: 2rem;
-    border-radius: 4px;
+.game-name {
+    display: flex;
+    align-items: center;
+    gap: 0.25rem;
+}
+
+.game-name input {
+    flex: 1;
+    min-width: 0;
 }

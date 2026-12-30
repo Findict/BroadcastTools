@@ -59,7 +59,7 @@
         <div class="displays @(Monitor.Displays.Count == 0 ? "no-displays" : "")">@DisplaySummary</div>
     </div>
 
-    <LiveSessionPanel Serie="_selectedSerie" Drivers="_drivers" OnDriversChanged="ReloadDrivers" OnShowDriver="id => Send(BroadcastPopupItem.SingleDriver, id)" IsDriverOnAir="@(DriverOnAir != null)" />
+    <LiveSessionPanel Serie="_selectedSerie" Drivers="_drivers" OnDriversChanged="ReloadDrivers" OnShowDriver="id => Send(BroadcastPopupItem.SingleDriver, id)" IsDriverOnAir="@(DriverOnAir != null)" OnShowCard="SendCard" IsCardOnAir="@(CardOnAir != null)" />
 
     <div class="results-bar">
         <h5>Drivers</h5>
@@ -152,7 +152,8 @@
                 <span class="driver-buttons">
                     <button type="button" class="@(_fastestLapDriver == context.Id ? "fastest-lap" : "")" title="@(_fastestLapDriver == context.Id ? "Has the fastest lap" : "Give the fastest lap")" aria-label="Fastest lap of @context.Name" aria-pressed="@(_fastestLapDriver == context.Id ? "true" : "false")" disabled="@(_fastestLapDriver == context.Id || IsFollowingGame)" @onclick="() => SetFLDriver(context.Id)"><MudIcon Icon="@Icons.Material.Filled.Timer" Size="Size.Small" /></button>
                     <button type="button" title="Choose the team for this race" aria-label="Team of @context.Name" @onclick="() => EditDriver(context.Id)"><MudIcon Icon="@Icons.Material.Filled.Edit" Size="Size.Small" /></button>
-                    <button type="button" class="@(DriverOnAir?.DriverId == context.Id ? "driver-on-air" : "")" title="@GetDriverAction(context)" aria-label="Graphic of @context.Name" aria-pressed="@(DriverOnAir?.DriverId == context.Id ? "true" : "false")" @onclick="() => Send(BroadcastPopupItem.SingleDriver, context.Id)"><MudIcon Icon="@Icons.Material.Filled.Tv" Size="Size.Small" /></button>
+                    <button type="button" class="@(DriverOnAir?.DriverId == context.Id ? "driver-on-air" : "")" title="@GetDriverAction(context, DriverOnAir, "graphic")" aria-label="Graphic of @context.Name" aria-pressed="@(DriverOnAir?.DriverId == context.Id ? "true" : "false")" @onclick="() => Send(BroadcastPopupItem.SingleDriver, context.Id)"><MudIcon Icon="@Icons.Material.Filled.Tv" Size="Size.Small" /></button>
+                    <button type="button" class="@(CardOnAir?.DriverId == context.Id ? "driver-on-air" : "")" title="@GetDriverAction(context, CardOnAir, "info card")" aria-label="Info card of @context.Name" aria-pressed="@(CardOnAir?.DriverId == context.Id ? "true" : "false")" @onclick="() => SendCard(context.Id)"><MudIcon Icon="@Icons.Material.Filled.ContactPage" Size="Size.Small" /></button>
                 </span>
             </div>
         </ItemRenderer>

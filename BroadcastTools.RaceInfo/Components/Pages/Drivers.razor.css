@@ -1,5 +1,5 @@
 ﻿.edit-page .drivers-search {
-    flex: 0 1 20rem;
+    flex: 0 1 24rem;
     width: auto;
 }
 
@@ -68,6 +68,15 @@
 .number {
     text-align: right;
     font-variant-numeric: tabular-nums;
+}
+
+/* As wide as there is room for, on one line. */
+.game-names {
+    width: 40%;
+    max-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
 }
 
 .last-race {

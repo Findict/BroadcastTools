@@ -18,6 +18,9 @@ namespace BroadcastTools.RaceInfo.SignalR.Models
 
         public int? ActiveDriverId { get; set; }
 
+        /// <summary>Only with the info card of a driver.</summary>
+        public DriverCardViewModel? DriverCard { get; set; }
+
         public int? FastestLapDriverId { get; set; }
 
         public Race? Race { get; set; }

@@ -5,6 +5,7 @@ namespace BroadcastTools.Ams2;
 /// <summary>Guesses who is behind a name in the game, like "Caphalor_[SSR]" or "randers027".</summary>
 public static partial class NameMatcher
 {
+    /// <param name="candidates">The names to choose from. The same key can have several.</param>
     /// <returns>The key of the only candidate that fits best, or null when there is none or more than one.</returns>
     public static int? FindBest(string gameName, IEnumerable<KeyValuePair<int, string>> candidates)
     {
@@ -13,9 +14,11 @@ public static partial class NameMatcher
             .Where(c => c.Score > 0)
             .GroupBy(c => c.Score)
             .MaxBy(g => g.Key)?
+            .Select(c => c.Key)
+            .Distinct()
             .ToList();
 
-        return best?.Count == 1 ? best[0].Key : null;
+        return best?.Count == 1 ? best[0] : null;
     }
 
     /// <summary>Removes the tag of a team or league: "[SSR]_GTIDustin" becomes "GTIDustin".</summary>

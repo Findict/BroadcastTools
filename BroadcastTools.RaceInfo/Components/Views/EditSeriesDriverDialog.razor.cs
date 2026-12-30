@@ -107,7 +107,7 @@ namespace BroadcastTools.RaceInfo.Components.Views
 
         private async Task ChooseDriver()
         {
-            var items = _availableDrivers.Select(d => new SelectionItem<Driver?>(d, d.Name ?? "") { FlagCode = d.FlagCode, Keywords = d.GameName }).ToList();
+            var items = _availableDrivers.Select(d => new SelectionItem<Driver?>(d, d.Name ?? "") { FlagCode = d.FlagCode, Keywords = string.Join(" ", d.GameNames) }).ToList();
             var chosen = await SelectionDialog<Driver?>.Show(DialogService, "Choose a driver", items, _driver, hasCurrent: _driver != null);
 
             if (chosen != null) _driver = chosen.Value;
@@ -127,7 +127,7 @@ namespace BroadcastTools.RaceInfo.Components.Views
                 {
                     Name = _name?.Trim(),
                     FlagCode = _flagCode,
-                    GameName = _gameName,
+                    GameNames = _gameName == null ? [] : [_gameName],
                     SeriesId = SeriesId,
                     TeamId = _teamId,
                     DriverNumber = _number

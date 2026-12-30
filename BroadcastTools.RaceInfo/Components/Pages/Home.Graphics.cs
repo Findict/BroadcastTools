@@ -1,6 +1,7 @@
 using BroadcastTools.RaceInfo.Constants;
 using BroadcastTools.RaceInfo.SignalR;
 using BroadcastTools.RaceInfo.ViewModels;
+using BroadcastTools.Repository.Processors.Interfaces;
 using Microsoft.AspNetCore.Components;
 using MudBlazor;
 
@@ -41,12 +42,18 @@ namespace BroadcastTools.RaceInfo.Components.Pages
             ]),
         ];
 
-        private OnAirGraphic? _shownDriver;
+        private (OnAirGraphic?, OnAirGraphic?) _shownDrivers;
+        private bool _isPreparingCard;
 
         [Inject]
         private DisplayMonitor Monitor { get; set; } = default!;
 
+        [Inject]
+        private IServiceScopeFactory Scopes { get; set; } = default!;
+
         private OnAirGraphic? DriverOnAir => Monitor.Find(BroadcastPopupItem.SingleDriver);
+
+        private OnAirGraphic? CardOnAir => Monitor.Find(BroadcastPopupItem.DriverCard);
 
         private string DisplaySummary
         {
@@ -73,9 +80,9 @@ namespace BroadcastTools.RaceInfo.Components.Pages
             StateHasChanged();
 
             // The lists only draw their drivers again when asked to.
-            if (_shownDriver == DriverOnAir) return;
+            if (_shownDrivers == (DriverOnAir, CardOnAir)) return;
 
-            _shownDriver = DriverOnAir;
+            _shownDrivers = (DriverOnAir, CardOnAir);
             _dropContainer?.Refresh();
         });
 
@@ -85,9 +92,49 @@ namespace BroadcastTools.RaceInfo.Components.Pages
             onAir.Page < onAir.PageCount ? $"Show page {onAir.Page + 1} of {onAir.PageCount}" :
             "Take off air";
 
-        private string GetDriverAction(DriverDropItemViewModel driver)
+        /// <summary>Shows the info card of a driver, or takes the card that is on air off.</summary>
+        private async Task SendCard(int driverId)
         {
-            if (DriverOnAir is not { } onAir) return "Show the graphic of this driver";
+            // A second click while the first is still busy would take the card off again.
+            if (_isPreparingCard) return;
+
+            _isPreparingCard = true;
+
+            try
+            {
+                var signal = CreateSignal(BroadcastPopupItem.DriverCard);
+
+                if (!signal.OnlyWhereOnAir)
+                {
+                    signal.DriverCard = await CreateCard(driverId);
+
+                    if (signal.DriverCard == null) return;
+                }
+
+                await Send(signal);
+            }
+            finally
+            {
+                _isPreparingCard = false;
+            }
+        }
+
+        private async Task<DriverCardViewModel?> CreateCard(int driverId)
+        {
+            var team = _driverDropItems.Find(d => d.Id == driverId)?.LiveTeam;
+
+            // With a connection of its own, as this page can be busy with the other one when the game changes something.
+            await using var scope = Scopes.CreateAsyncScope();
+            var services = scope.ServiceProvider;
+            var career = await DriverCareer.Load(driverId, services.GetRequiredService<IDriverProcessor>(), services.GetRequiredService<IResultProcessor>(), services.GetRequiredService<ISeriesProcessor>());
+
+            return career == null ? null : DriverCardViewModel.Create(career, _selectedSerie, _selectedRace, team);
+        }
+
+        /// <param name="onAir">What is on air of this kind of graphic, for any driver.</param>
+        private string GetDriverAction(DriverDropItemViewModel driver, OnAirGraphic? onAir, string name)
+        {
+            if (onAir == null) return $"Show the {name} of this driver";
             if (onAir.DriverId == driver.Id) return "Take off air";
 
             return $"Take {_driverDropItems.Find(d => d.Id == onAir.DriverId)?.Name ?? "the current driver"} off air first";

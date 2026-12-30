@@ -20,7 +20,7 @@ namespace BroadcastTools.Repository.Processors
 
         public async Task<Driver?> GetDriver(int id)
         {
-            var dbResult = await _dbContext.Drivers.AsNoTracking().FirstOrDefaultAsync(x => x.Id == id);
+            var dbResult = await _dbContext.Drivers.AsNoTracking().Include(d => d.GameNames).FirstOrDefaultAsync(x => x.Id == id);
 
             if (dbResult == null) return null;
 
@@ -29,16 +29,9 @@ namespace BroadcastTools.Repository.Processors
 
         public async Task<List<Driver>> GetDrivers()
         {
-            var dbResult = await _dbContext.Drivers.AsNoTracking().ToListAsync();
+            var dbResult = await _dbContext.Drivers.AsNoTracking().Include(d => d.GameNames).ToListAsync();
             
-            return dbResult.Select(d => new Driver()
-            {
-                Id = d.Id,
-                Name = d.Name,
-                FlagCode = d.FlagCode,
-                GameName = d.GameName,
-                Nickname = d.Nickname,
-            }).OrderBy(d => d.Name).ToList();
+            return dbResult.Select(DriverFromDbObject).OrderBy(d => d.Name).ToList();
         }
 
         public async Task<List<DriverOverview>> GetDriverOverviews()
@@ -48,7 +41,7 @@ namespace BroadcastTools.Repository.Processors
                 Id = d.Id,
                 Name = d.Name,
                 FlagCode = d.FlagCode,
-                GameName = d.GameName,
+                GameNames = d.GameNames.OrderBy(n => n.Id).Select(n => n.Name).ToList(),
                 Nickname = d.Nickname,
                 Races = d.Results.Count,
                 Seasons = d.Results.Select(r => r.Race.SeriesId).Distinct().Count(),
@@ -80,14 +73,10 @@ namespace BroadcastTools.Repository.Processors
 
         public async Task<bool> AddDriver(CreateDriverModel model)
         {
-            var gameName = Clean(model.GameName);
-            await ReleaseGameName(gameName);
-
             var newDriver = new DbDriver
             { 
                 Name = model.Name,
                 FlagCode = model.FlagCode,
-                GameName = gameName,
                 Nickname = Clean(model.Nickname),
             };
 
@@ -102,6 +91,7 @@ namespace BroadcastTools.Repository.Processors
             }
 
             await _dbContext.Drivers.AddAsync(newDriver);
+            await LinkGameNames(newDriver, model.GameNames);
 
             var changes = await _dbContext.SaveChangesAsync();
 
@@ -117,10 +107,14 @@ namespace BroadcastTools.Repository.Processors
 
             if (model.Nickname != null) existing.Nickname = Clean(model.Nickname);
 
-            if (model.GameName != null)
+            if (model.GameNames != null)
             {
-                existing.GameName = Clean(model.GameName);
-                await ReleaseGameName(existing.GameName, exceptDriverId: model.Id);
+                await _dbContext.Entry(existing).Collection(d => d.GameNames).LoadAsync();
+
+                var removed = existing.GameNames.Where(n => !Clean(model.GameNames).Contains(n.Name, StringComparer.OrdinalIgnoreCase));
+
+                _dbContext.DriverGameNames.RemoveRange([.. removed]);
+                await LinkGameNames(existing, model.GameNames);
             }
 
             var changes = await _dbContext.SaveChangesAsync();
@@ -132,8 +126,7 @@ namespace BroadcastTools.Repository.Processors
         {
             var driver = await _dbContext.Drivers.FindAsync(driverId) ?? throw new InvalidEditModelException($"Driver with id {driverId} was not found.");
 
-            driver.GameName = Clean(gameName);
-            await ReleaseGameName(driver.GameName, exceptDriverId: driverId);
+            await LinkGameNames(driver, [gameName]);
 
             await _dbContext.SaveChangesAsync();
         }
@@ -144,6 +137,7 @@ namespace BroadcastTools.Repository.Processors
 
             await _dbContext.DriverResults.Where(r => r.DriverId == id).ExecuteDeleteAsync();
             await _dbContext.SeriesEntry.Where(e => e.DriverId == id).ExecuteDeleteAsync();
+            await _dbContext.DriverGameNames.Where(n => n.DriverId == id).ExecuteDeleteAsync();
             await _dbContext.Drivers.Where(d => d.Id == id).ExecuteDeleteAsync();
 
             await transaction.CommitAsync();
@@ -154,20 +148,35 @@ namespace BroadcastTools.Repository.Processors
             Id = dbResult.Id,
             Name = dbResult.Name,
             FlagCode = dbResult.FlagCode,
-            GameName = dbResult.GameName,
+            GameNames = [.. dbResult.GameNames.OrderBy(n => n.Id).Select(n => n.Name)],
             Nickname = dbResult.Nickname,
         };
 
         private static string? Clean(string? text) => string.IsNullOrWhiteSpace(text) ? null : text.Trim();
 
-        /// <summary>A name in the game belongs to one driver. Saved together with the change that needs it.</summary>
-        private async Task ReleaseGameName(string? gameName, int? exceptDriverId = null)
+        private static List<string> Clean(IEnumerable<string> gameNames) =>
+            [.. gameNames.Select(n => Clean(n)).OfType<string>().Distinct(StringComparer.OrdinalIgnoreCase)];
+
+        /// <summary>
+        /// Adds names in the game to those a driver already has. A name belongs to one driver, so whoever had it before
+        /// loses it. Saved together with the change that needs it.
+        /// </summary>
+        private async Task LinkGameNames(DbDriver driver, IEnumerable<string> gameNames)
         {
-            if (gameName == null) return;
+            foreach (var gameName in Clean(gameNames))
+            {
+                var link = await _dbContext.DriverGameNames.FirstOrDefaultAsync(n => n.Name == gameName);
 
-            var others = await _dbContext.Drivers.Where(d => d.GameName == gameName && d.Id != exceptDriverId).ToListAsync();
-
-            foreach (var other in others) other.GameName = null;
+                if (link == null)
+                {
+                    _dbContext.DriverGameNames.Add(new DbDriverGameName { Driver = driver, Name = gameName });
+                }
+                else
+                {
+                    link.Driver = driver;
+                    link.Name = gameName;
+                }
+            }
         }
 
         private string GetCountbackString(IEnumerable<int> positionsRecord)

@@ -49,9 +49,6 @@ namespace BroadcastTools.Repository.Migrations
                     b.Property<string>("FlagCode")
                         .HasColumnType("TEXT");
 
-                    b.Property<string>("GameName")
-                        .HasColumnType("TEXT");
-
                     b.Property<string>("Name")
                         .HasColumnType("TEXT");
 
@@ -61,6 +58,30 @@ namespace BroadcastTools.Repository.Migrations
                     b.HasKey("Id");
 
                     b.ToTable("Drivers");
+                });
+
+            modelBuilder.Entity("BroadcastTools.Repository.Contexts.Models.DbDriverGameName", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("INTEGER");
+
+                    b.Property<int>("DriverId")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<string>("Name")
+                        .IsRequired()
+                        .HasColumnType("TEXT")
+                        .UseCollation("NOCASE");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("DriverId");
+
+                    b.HasIndex("Name")
+                        .IsUnique();
+
+                    b.ToTable("DriverGameNames");
                 });
 
             modelBuilder.Entity("BroadcastTools.Repository.Contexts.Models.DbDriverResult", b =>
@@ -283,6 +304,17 @@ namespace BroadcastTools.Repository.Migrations
                     b.ToTable("Teams");
                 });
 
+            modelBuilder.Entity("BroadcastTools.Repository.Contexts.Models.DbDriverGameName", b =>
+                {
+                    b.HasOne("BroadcastTools.Repository.Contexts.Models.DbDriver", "Driver")
+                        .WithMany("GameNames")
+                        .HasForeignKey("DriverId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("Driver");
+                });
+
             modelBuilder.Entity("BroadcastTools.Repository.Contexts.Models.DbDriverResult", b =>
                 {
                     b.HasOne("BroadcastTools.Repository.Contexts.Models.DbDriver", "Driver")
@@ -400,6 +432,8 @@ namespace BroadcastTools.Repository.Migrations
             modelBuilder.Entity("BroadcastTools.Repository.Contexts.Models.DbDriver", b =>
                 {
                     b.Navigation("Entries");
+
+                    b.Navigation("GameNames");
 
                     b.Navigation("Results");
                 });

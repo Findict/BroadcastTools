@@ -8,6 +8,9 @@ namespace BroadcastTools.RaceInfo.ViewModels
     {
         public BroadcastAnimationItemViewModel SingleDriverElement { get; set; } = new(BroadcastAnimationTypes.ManualToggle);
         
+        /// <summary>The info card at the side, which can be on air together with the small one.</summary>
+        public BroadcastAnimationItemViewModel DriverCardElement { get; set; } = new(BroadcastAnimationTypes.ManualToggle);
+
         public BroadcastAnimationItemViewModel PressConferenceElement { get; set; } = new(BroadcastAnimationTypes.ManualToggle);
 
         public BroadcastAnimationItemViewModel RaceWinnerElement { get; set; } = new(BroadcastAnimationTypes.ManualToggle);
@@ -39,6 +42,8 @@ namespace BroadcastTools.RaceInfo.ViewModels
         public int? FastestLapDriverId { get; set; }
 
         public SingleDriverViewModel? ActiveDriver { get; set; }
+
+        public DriverCardViewModel? DriverCard { get; set; }
 
         public List<SingleDriverViewModel>? Drivers { get; set; }
 
@@ -106,7 +111,7 @@ namespace BroadcastTools.RaceInfo.ViewModels
         [
             SingleDriverElement, PressConferenceElement, RaceWinnerElement, ChampionshipWinnerElement, StandingsElement,
             TeamsStandingsElement, RaceResultsElement, StartingGridElement, TeamDriversElement, DriverScoringTableElement,
-            CalendarElement, SafetyCarElement, ChampionshipSummaryElement
+            CalendarElement, SafetyCarElement, ChampionshipSummaryElement, DriverCardElement
         ];
 
         public bool IsOnAir => Elements.Any(e => e.IsActive);
@@ -135,6 +140,10 @@ namespace BroadcastTools.RaceInfo.ViewModels
             SeriesName = driverInfo.SeriesName;
             ActiveDriver = driverInfo.ActiveDriverId == null ? null : driverInfo.Drivers?.FirstOrDefault(d => d.Driver != null && d.Driver.DriverId == driverInfo.ActiveDriverId);
             Drivers = driverInfo.Drivers;
+
+            // Other graphics come without one, and shouldn't empty the card while it is on air.
+            if (driverInfo.DriverCard != null) DriverCard = driverInfo.DriverCard;
+
             FastestLapDriverId = driverInfo.FastestLapDriverId;
             Race = driverInfo.Race;
             Teams = driverInfo.Teams;

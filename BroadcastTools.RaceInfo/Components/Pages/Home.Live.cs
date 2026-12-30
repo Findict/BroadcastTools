@@ -39,7 +39,7 @@ namespace BroadcastTools.RaceInfo.Components.Pages
 
             foreach (var driver in live.Drivers)
             {
-                if (FindDropItem(driver.Name) is { } item) present[item] = driver.Name;
+                if (FindDropItem(driver.Name) is { } item) present.TryAdd(item, driver.Name);
             }
 
             foreach (var item in _driverDropItems)
@@ -60,11 +60,14 @@ namespace BroadcastTools.RaceInfo.Components.Pages
 
         private void ArrangeDrivers(LiveSnapshot live)
         {
-            var placed = live.Standings
+            var found = live.Standings
                 .Select(d => (Live: d, Item: FindDropItem(d.Name)))
                 .Where(d => d.Item != null)
                 .Select(d => (d.Live, Item: d.Item!))
                 .ToList();
+
+            // Someone who left and came back with another of their names is there twice, and still driving.
+            var placed = found.OrderBy(d => d.Live.IsDnf).DistinctBy(d => d.Item).ToList();
 
             Place(placed.Where(d => !d.Live.IsDnf).Select(d => d.Item), DriverStateColumn.Driving);
             Place(placed.Where(d => d.Live.IsDnf).Select(d => d.Item), DriverStateColumn.Dnf);
@@ -72,7 +75,7 @@ namespace BroadcastTools.RaceInfo.Components.Pages
 
             // Only a race has a fastest lap that counts. Without one, results can't be submitted either.
             _fastestLapDriver = live.StandingsAreFromRace
-                ? placed.Where(d => d.Live.BestLap != null).OrderBy(d => d.Live.BestLap).FirstOrDefault().Item?.Id
+                ? found.Where(d => d.Live.BestLap != null).OrderBy(d => d.Live.BestLap).FirstOrDefault().Item?.Id
                 : null;
         }
 
@@ -87,7 +90,7 @@ namespace BroadcastTools.RaceInfo.Components.Pages
 
         private DriverDropItemViewModel? FindDropItem(string gameName)
         {
-            var driver = _drivers.FirstOrDefault(d => string.Equals(d.GameName, gameName, StringComparison.OrdinalIgnoreCase));
+            var driver = _drivers.FirstOrDefault(d => d.HasGameName(gameName));
 
             return driver == null ? null : _driverDropItems.FirstOrDefault(d => d.Id == driver.Id);
         }

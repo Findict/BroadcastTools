@@ -13,8 +13,8 @@ namespace BroadcastTools.Repository.Contexts.Models
 
         public string? FlagCode { get; set; }
 
-        /// <summary>The name this driver uses in the game.</summary>
-        public string? GameName { get; set; }
+        /// <summary>The names this driver uses in the game.</summary>
+        public List<DbDriverGameName> GameNames { get; set; } = [];
 
         /// <summary>What they are called besides their name, like "The Bullet".</summary>
         public string? Nickname { get; set; }

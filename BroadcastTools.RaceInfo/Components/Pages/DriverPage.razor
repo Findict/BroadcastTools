@@ -10,12 +10,12 @@
 @inject ISeriesProcessor SeriesProcessor
 @inject NavigationManager Navigation
 
-<PageTitle>@(_driver?.Name ?? "Driver")</PageTitle>
+<PageTitle>@(_career?.Driver.Name ?? "Driver")</PageTitle>
 
 <div class="edit-page">
-    @if (_driver != null)
+    @if (_career is { Driver: var driver })
     {
-        <PageHeader Title="@_driver.Name" FlagCode="@_driver.FlagCode" Subtitle="@(_driver.Nickname == null ? null : $"“{_driver.Nickname}”")" BackHref="/Drivers" BackText="All drivers">
+        <PageHeader Title="@driver.Name" FlagCode="@driver.FlagCode" Subtitle="@(driver.Nickname == null ? null : $"“{driver.Nickname}”")" BackHref="/Drivers" BackText="All drivers">
             <MudButton OnClick="Edit" Variant="Variant.Outlined" StartIcon="@Icons.Material.Filled.Edit">Edit driver</MudButton>
         </PageHeader>
 
@@ -26,7 +26,7 @@
             @Stat("Podiums", _career.Podiums)
             @Stat("Fastest laps", _career.FastestLaps)
             @Stat("Points", _career.Points)
-            @Stat("Best finish", _career.BestFinish is { } best ? $"P{best}" : "–")
+            @Stat("Best finish", _career.BestResult is { } best ? $"P{best.Result.Position}" : "–")
             @Stat("Average finish", _career.AverageFinish?.ToString("0.0", CultureInfo.InvariantCulture) ?? "–")
             @Stat("Not finished", _career.Retirements)
         </dl>
@@ -77,7 +77,7 @@
 
         @if (_career.Seasons.Count == 0)
         {
-            <section class="panel"><div class="selection-empty">@_driver.Name is not in any series yet.</div></section>
+            <section class="panel"><div class="selection-empty">@driver.Name is not in any series yet.</div></section>
         }
     }
     else if (_isLoaded)
@@ -87,8 +87,7 @@
 </div>
 
 @code {
-    private Driver? _driver;
-    private DriverCareer _career = new([], [], 0);
+    private DriverCareer? _career;
     private bool _isLoaded;
 
     [Parameter] public int Id { get; set; }
@@ -97,23 +96,7 @@
 
     private async Task Load()
     {
-        var driver = await DriverProcessor.GetDriver(Id);
-
-        if (driver != null)
-        {
-            var results = await ResultProcessor.GetResults(driverId: Id);
-            var series = new List<SeriesProgress>();
-
-            // One at a time, as they share a connection.
-            foreach (var seriesId in await DriverProcessor.GetSeriesIds(Id))
-            {
-                if (await SeriesProcessor.GetSerieAsync(seriesId) is { } serie) series.Add(new SeriesProgress(serie));
-            }
-
-            _career = new DriverCareer(results, series, Id);
-        }
-
-        _driver = driver;
+        _career = await DriverCareer.Load(Id, DriverProcessor, ResultProcessor, SeriesProcessor);
         _isLoaded = true;
     }
 
@@ -142,6 +125,6 @@
         await Load();
 
         // Deleted in the dialog.
-        if (_driver == null) Navigation.NavigateTo("/Drivers");
+        if (_career == null) Navigation.NavigateTo("/Drivers");
     }
 }

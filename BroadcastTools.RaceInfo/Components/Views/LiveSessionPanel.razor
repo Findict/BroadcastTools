@@ -51,6 +51,7 @@
                 }
             </span>
             <MudButton Size="Size.Small" Variant="Variant.Outlined" Color="Color.Primary" Disabled="@(focused == null || !IsInSeries(focused))" OnClick="() => OnShowDriver.InvokeAsync(focused!.Id)">@(IsDriverOnAir ? "Take driver off air" : "Show driver")</MudButton>
+            <MudButton Size="Size.Small" Variant="Variant.Outlined" Color="Color.Primary" Disabled="@(focused == null || !IsInSeries(focused))" OnClick="() => OnShowCard.InvokeAsync(focused!.Id)">@(IsCardOnAir ? "Take info card off air" : "Show info card")</MudButton>
         }
 
         <MudSwitch T="bool" Value="Live.AutomaticOrder" ValueChanged="value => Live.AutomaticOrder = value" Color="Color.Success" Size="Size.Small" Label="Automatic order" title="Follow the order in the game. Turn off to arrange the drivers yourself." />

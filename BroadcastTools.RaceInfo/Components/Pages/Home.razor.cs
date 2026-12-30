@@ -284,13 +284,12 @@ namespace BroadcastTools.RaceInfo.Components.Pages
             await Send(popUpType);
         }
 
-        private async Task Send(BroadcastPopupItem popUpType)
+        private Task Send(BroadcastPopupItem popUpType) => Send(CreateSignal(popUpType));
+
+        private Task Send(RaceInfoSignalModel signal) => RunUnlessClosed(async () =>
         {
-            await RunUnlessClosed(async () =>
-            {
-                if (await EnsureConnected()) await hubConnection!.SendAsync("SendMessage", CreateSignal(popUpType));
-            });
-        }
+            if (await EnsureConnected()) await hubConnection!.SendAsync("SendMessage", signal);
+        });
 
         /// <summary>Lets the overlays draw everything once, invisibly, so the first fade-in runs smoothly.</summary>
         private async Task Preload()
