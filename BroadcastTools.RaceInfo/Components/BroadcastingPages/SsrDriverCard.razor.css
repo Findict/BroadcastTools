@@ -1,0 +1,307 @@
+.card {
+    --edge: 3.5rem;
+
+    position: relative;
+    width: 36rem;
+    overflow: hidden;
+    color: white;
+    font-family: Bahnschrift, 'Segoe UI', sans-serif;
+    font-size: 1.6rem;
+    line-height: 1.2;
+    text-transform: none;
+    white-space: nowrap;
+    border-radius: 1rem;
+    isolation: isolate;
+}
+
+/* A golden border that catches the light in two places. A gradient can't follow round corners as a real border. */
+.card::after {
+    position: absolute;
+    z-index: 1;
+    inset: 0;
+    padding: 0.22rem;
+    content: '';
+    background: linear-gradient(115deg, #8f5f14, #e0aa35 14%, #fff3bd 22%, #e3ae3a 30%, #a87219 48%, #efc255 62%, #fffbe2 70%, #e0a935 78%, #8f5f14);
+    border-radius: inherit;
+    -webkit-mask: linear-gradient(black, black) content-box, linear-gradient(black, black);
+    -webkit-mask-composite: xor;
+    mask: linear-gradient(black, black) content-box, linear-gradient(black, black);
+    mask-composite: exclude;
+}
+
+/* One picture behind the whole card. It gets thinner further down, so the race shows through. */
+.card::before {
+    position: absolute;
+    z-index: -3;
+    inset: 0;
+    content: '';
+    background: #0c1a20 url('/assets/SSR_Streaks.webp') top / 100% auto no-repeat;
+    -webkit-mask-image: linear-gradient(black 10rem, rgb(0 0 0 / 70%) 20rem);
+    mask-image: linear-gradient(black 10rem, rgb(0 0 0 / 70%) 20rem);
+}
+
+.heavy {
+    font-family: 'Segoe UI Black', 'Arial Black', sans-serif;
+    font-style: italic;
+    font-weight: 900;
+}
+
+.card-row {
+    display: flex;
+    align-items: center;
+    gap: 0.9rem;
+}
+
+.card-head {
+    position: relative;
+    padding: 1.4rem 1.75rem calc(var(--edge) - 0.25rem);
+    text-shadow: 0 2px 6px rgb(0 0 0 / 75%);
+    background: linear-gradient(100deg, rgb(7 20 26 / 75%), rgb(7 20 26 / 30%) 60%, transparent);
+}
+
+/* The height keeps the number below the flag when a long name is smaller. */
+.has-flag .card-top {
+    min-height: 4rem;
+    padding-right: 7.4rem;
+}
+
+.card-name {
+    min-width: 0;
+    margin-right: auto;
+    padding-right: 0.4rem;
+    overflow: hidden;
+    line-height: 1.25;
+    text-overflow: ellipsis;
+}
+
+/* Right above the edge of the glass, under the flag. White that turns into the gold of the border.
+   The padding is there because the slanted digits stick out of their box, where they would be cut off. */
+.card-number {
+    align-self: flex-end;
+    margin-right: -0.35rem;
+    margin-left: auto;
+    padding-right: 0.35rem;
+    color: transparent;
+    font-size: 4.4rem;
+    line-height: 1;
+    text-shadow: none;
+    background: linear-gradient(white 35%, #f3cf6b 80%, #c98a17);
+    -webkit-background-clip: text;
+    background-clip: text;
+    filter: drop-shadow(0 0.12rem 0.15rem rgb(0 0 0 / 60%));
+}
+
+/* Fills the corner of the card. Its lower side runs along with the edge of the glass, with a golden line around it. */
+.card-flag {
+    position: absolute;
+    top: 0;
+    right: 0;
+    width: 8.2rem;
+    height: 5.7rem;
+    background: linear-gradient(115deg, #a87219, #fff3bd 45%, #e0aa35);
+    clip-path: polygon(0.7rem 0, 100% 0, 100% 5.2rem, 0 100%);
+}
+
+.card-flag > .fi {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    background-position: center;
+    background-size: cover;
+    clip-path: polygon(0.93rem 0, 100% 0, 100% 4.99rem, 0.27rem 5.47rem);
+}
+
+.card-nickname {
+    color: #dcf48c;
+    font-size: 1.7rem;
+    font-style: italic;
+}
+
+.card-team {
+    margin-top: 0.9rem;
+    font-size: 1.8rem;
+}
+
+.card-team-name {
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+
+.card-logo {
+    flex: none;
+    width: 3.25rem;
+    height: 3.25rem;
+    background-position: center;
+    background-repeat: no-repeat;
+    background-size: 80%;
+    border-radius: 0.4rem;
+    box-shadow: 0 2px 6px rgb(0 0 0 / 50%);
+}
+
+.card-body {
+    position: relative;
+    padding: 0 1.75rem 1.4rem;
+}
+
+/* A sheet of dark glass with a slanted edge, over the lower part of the picture. */
+.card-body::before {
+    position: absolute;
+    z-index: -1;
+    inset: calc(-1 * var(--edge)) 0 0;
+    content: '';
+    background: linear-gradient(rgb(7 18 25 / 82%), rgb(7 18 25 / 66%));
+    clip-path: polygon(0 var(--edge), 100% 0, 100% 100%, 0 100%);
+}
+
+.card-body::after {
+    position: absolute;
+    z-index: -1;
+    top: calc(-1 * var(--edge));
+    right: 0;
+    left: 0;
+    height: calc(var(--edge) + 0.2rem);
+    content: '';
+    background: linear-gradient(90deg, #4fc3a5, #dcf48c 70%, white);
+    clip-path: polygon(0 var(--edge), 100% 0, 100% 0.2rem, 0 100%);
+}
+
+/* As large as the logo of a team. */
+.card-reserve {
+    display: grid;
+    place-items: center;
+    width: 3.25rem;
+    height: 3.25rem;
+}
+
+.card-reserve > ::deep .reserve-token {
+    width: 3.1rem;
+    height: 3.1rem;
+}
+
+.card-chip {
+    flex: none;
+    padding: 0 0.6rem;
+    font-size: 1.4rem;
+    line-height: 1.4;
+    border-radius: 0.25rem;
+    transform: skew(-12deg);
+}
+
+.card-chip > span,
+.card-standing span {
+    display: block;
+    transform: skew(12deg);
+}
+
+/* The position and the points, joined together. */
+.card-standing {
+    display: flex;
+    overflow: hidden;
+    font-size: 2.1rem;
+    line-height: 1.35;
+    text-shadow: 0 1px 3px rgb(0 0 0 / 60%);
+    border-radius: 0.3rem;
+    box-shadow: 0 2px 8px rgb(0 0 0 / 45%);
+    transform: skew(-12deg);
+}
+
+.card-standing > div {
+    min-width: 3.4rem;
+    padding: 0.15rem 1rem;
+    text-align: center;
+    background: linear-gradient(100deg, #1f7f6c, #3fae95);
+}
+
+.card-standing > .gold {
+    background: linear-gradient(100deg, #a86f0c, #e2a92c 55%, #b67a12);
+}
+
+.card-standing > .silver {
+    background: linear-gradient(100deg, #626c73, #a5b0b6 55%, #717b82);
+}
+
+.card-standing > .bronze {
+    background: linear-gradient(100deg, #7a4219, #c98047 55%, #8a4c20);
+}
+
+.card-standing > .card-points {
+    background: rgb(255 255 255 / 14%);
+}
+
+.gold.medal-text {
+    background-image: linear-gradient(100deg, #c98a17, #ffd964 55%, #d79a22);
+}
+
+.silver.medal-text {
+    background-image: linear-gradient(100deg, #8f979c, #f2f5f6 55%, #a3abb0);
+}
+
+.bronze.medal-text {
+    background-image: linear-gradient(100deg, #9a5a2b, #efb07c 55%, #a8642f);
+}
+
+.medal-text {
+    width: max-content;
+    padding-right: 0.4rem;
+    color: transparent;
+    -webkit-background-clip: text;
+    background-clip: text;
+}
+
+.card-season-label,
+.card-races-count {
+    margin-right: auto;
+}
+
+.card-facts {
+    display: grid;
+    grid-auto-columns: minmax(0, 1fr);
+    grid-auto-flow: column;
+    gap: 1.25rem;
+}
+
+.card-season + .card-facts {
+    margin-top: 1.1rem;
+    padding-top: 1rem;
+    border-top: 1px solid rgb(255 255 255 / 25%);
+}
+
+.card-value {
+    font-size: 3.4rem;
+    line-height: 1.15;
+}
+
+/* Words instead of a number, on the same line as the numbers next to it. */
+.card-value-text {
+    font-size: 2rem;
+    line-height: 1.955;
+}
+
+.card-label {
+    color: #b7ead9;
+    font-size: 1.35rem;
+}
+
+.card-detail {
+    margin-top: 0.2rem;
+    font-size: 1.15rem;
+    white-space: normal;
+}
+
+.card-races {
+    margin-top: 1.1rem;
+    padding-top: 0.9rem;
+    font-size: 1.4rem;
+    border-top: 1px solid rgb(255 255 255 / 25%);
+}
+
+.card-races b {
+    font-size: 1.7rem;
+}
+
+.card-welcome {
+    font-size: 2.1rem;
+    line-height: 1.3;
+}

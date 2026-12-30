@@ -72,7 +72,7 @@ public partial class DriverCardViewModel
     /// <summary>The most impressive first.</summary>
     private static IEnumerable<DriverFact> GetHighlights(DriverCareer career)
     {
-        if (career.Titles > 0) yield return new DriverFact(career.Titles == 1 ? "Championship" : "Championships", career.Titles.ToString());
+        if (career.Titles > 0) yield return new DriverFact(career.Titles == 1 ? "Championship" : "Championships", career.Titles.ToString(), IsTitle: true);
 
         if (career.Wins > 0)
         {
@@ -93,7 +93,7 @@ public partial class DriverCardViewModel
 
         if (career.FastestLaps > 0) yield return new DriverFact(career.FastestLaps == 1 ? "Fastest lap" : "Fastest laps", career.FastestLaps.ToString());
 
-        if (career.PointsFinishes > 0) yield return new DriverFact(career.PointsFinishes == 1 ? "Finish in the points" : "Finishes in the points", career.PointsFinishes.ToString());
+        if (career.PointsFinishes > 0) yield return new DriverFact(career.PointsFinishes == 1 ? "Points finish" : "Points finishes", career.PointsFinishes.ToString());
 
         // With a single race this is the same race as the best finish.
         if (career is { Races: > 1, Debut: { } debut } && career.GetSeason(debut) is { } first)
@@ -134,4 +134,5 @@ public partial class DriverCardViewModel
 public record SeasonFact(int Position, int Points);
 
 /// <param name="IsPosition">The value is a position, which has a look of its own in each style.</param>
-public record DriverFact(string Label, string Value, string? Detail = null, bool IsPosition = false);
+/// <param name="IsTitle">The value is a number of championships.</param>
+public record DriverFact(string Label, string Value, string? Detail = null, bool IsPosition = false, bool IsTitle = false);

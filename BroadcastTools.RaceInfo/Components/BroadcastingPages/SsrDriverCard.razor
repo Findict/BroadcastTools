@@ -1,0 +1,123 @@
+@* The info card of a driver in the style of SemiSlickRacing itself, for the styles whose bars don't suit a card. *@
+@using System.Globalization
+@using BroadcastTools.RaceInfo.ViewModels
+
+@if (Card is { } card)
+{
+    <div class="card">
+        <div class="card-head @(HasFlag ? "has-flag" : "")">
+            @if (HasFlag)
+            {
+                <div class="card-flag">
+                    <div class="fi fi-@card.FlagCode"></div>
+                </div>
+            }
+            <div class="card-row card-top">
+                <div class="card-name heavy" style="font-size: @NameSize">@card.Name</div>
+                <ReserveToken Show="IsReserveInTeam"/>
+            </div>
+            @if (card.Nickname != null)
+            {
+                <div class="card-nickname">“@card.Nickname”</div>
+            }
+            @* Always there, as it also makes room for the number. *@
+            <div class="card-row card-team">
+                @if (card.Team is { } team)
+                {
+                    @if (TeamLogos.GetUrl(team) is { } logoUrl)
+                    {
+                        <div class="card-logo" style="background-color: @(team.Color ?? "black"); background-image: url('@logoUrl');"></div>
+                    }
+                    <div class="card-team-name">@team.Name</div>
+                    @if (team.CarSpec is { } carSpec)
+                    {
+                        <div class="card-chip heavy" style="background: @carSpec.Color;"><span>@carSpec.Short</span></div>
+                    }
+                }
+                else if (card.IsReserveDriver)
+                {
+                    <div class="card-reserve"><ReserveToken Show="true"/></div>
+                }
+                @if (card.DriverNumber != null)
+                {
+                    <div class="card-number heavy">@card.DriverNumber</div>
+                }
+            </div>
+        </div>
+
+        <div class="card-body">
+            @if (card.FirstTimeIn != null)
+            {
+                <div class="card-welcome">
+                    <div>Joining @card.FirstTimeIn</div>
+                    <div>for the first time</div>
+                </div>
+            }
+            @if (card.Season is { } season)
+            {
+                <div class="card-row card-season">
+                    <div class="card-season-label">Current season</div>
+                    <div class="card-standing heavy">
+                        <div class="@GetMedal(season.Position)"><span>@season.Position</span></div>
+                        <div class="card-points"><span>@season.Points</span></div>
+                    </div>
+                </div>
+            }
+            @if (card.Facts.Count > 1)
+            {
+                <div class="card-facts">
+                    @foreach (var fact in card.Facts.SkipLast(1))
+                    {
+                        <div>
+                            <div class="card-label">@fact.Label</div>
+                            <div class="card-value heavy @GetLook(fact)">@(fact.IsPosition ? $"P{fact.Value}" : fact.Value)</div>
+                            @if (fact.Detail != null)
+                            {
+                                <div class="card-detail">@fact.Detail</div>
+                            }
+                        </div>
+                    }
+                </div>
+            }
+            @if (card.Facts.LastOrDefault() is { } races)
+            {
+                <div class="card-row card-races">
+                    <div class="card-races-count"><b>@races.Value</b> @races.Label.ToLowerInvariant()</div>
+                    <div>@races.Detail</div>
+                </div>
+            }
+        </div>
+    </div>
+}
+
+@code {
+    private const double _largestName = 3.2;
+
+    [Parameter] public DriverCardViewModel? Card { get; set; }
+
+    private bool HasFlag => !string.IsNullOrEmpty(Card?.FlagCode);
+
+    /// <summary>A reserve driver who has a team for this race. Without one, the token takes the place of the logo.</summary>
+    private bool IsReserveInTeam => Card is { IsReserveDriver: true, Team: not null };
+
+    /// <summary>Long names are smaller, so they fit next to the flag.</summary>
+    private string NameSize
+    {
+        get
+        {
+            var room = 32.0 - (HasFlag ? 6.6 : 0) - (IsReserveInTeam ? 2.7 : 0);
+            var size = Math.Min(_largestName, room / (0.6 * Math.Max(1, Card!.Name?.Length ?? 0)));
+
+            return string.Create(CultureInfo.InvariantCulture, $"{size:0.##}rem");
+        }
+    }
+
+    private static string GetMedal(int position) => position switch { 1 => "gold", 2 => "silver", 3 => "bronze", _ => "" };
+
+    private static string GetLook(DriverFact fact)
+    {
+        var medal = fact.IsTitle ? "gold" : fact.IsPosition && int.TryParse(fact.Value, out var position) ? GetMedal(position) : "";
+
+        return $"{(medal == "" ? "" : $"{medal} medal-text")} {(fact.Value.Length > 4 ? "card-value-text" : "")}";
+    }
+}

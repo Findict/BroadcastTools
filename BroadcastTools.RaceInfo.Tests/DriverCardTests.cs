@@ -76,7 +76,7 @@ public class DriverCardTests
 
         Assert.Null(card.FirstTimeIn);
         Assert.Equal(new SeasonFact(4, 6), card.Season);
-        Assert.Equal([new("Championships", "2"), new("Wins", "3"), new("Podiums", "5"), new("Races", "6", "In 3 seasons")], card.Facts);
+        Assert.Equal([new("Championships", "2", IsTitle: true), new("Wins", "3"), new("Podiums", "5"), new("Races", "6", "In 3 seasons")], card.Facts);
     }
 
     [Fact]
@@ -84,7 +84,7 @@ public class DriverCardTests
     {
         var card = CreateCard(new Season(1, 8, Finishes(6, 4, 0)), new Season(2, 9, Finishes(4, 9), RacesToCome: 1));
 
-        Assert.Equal([new("Best finish", "4", "Race 2, Season 1", IsPosition: true), new("Finishes in the points", "4"), new("Debut", "Season 1", "Race 1"), new("Races", "5", "In 2 seasons")], card.Facts);
+        Assert.Equal([new("Best finish", "4", "Race 2, Season 1", IsPosition: true), new("Points finishes", "4"), new("Debut", "Season 1", "Race 1"), new("Races", "5", "In 2 seasons")], card.Facts);
     }
 
     [Fact]
@@ -100,7 +100,7 @@ public class DriverCardTests
     {
         var card = CreateCard(new Season(1, 1, Finishes(1, 1), RacesToCome: 1));
 
-        Assert.Equal(["Wins", "Podiums", "Finishes in the points", "Races"], card.Facts.Select(f => f.Label));
+        Assert.Equal(["Wins", "Podiums", "Points finishes", "Races"], card.Facts.Select(f => f.Label));
         Assert.Equal(1, card.Season?.Position);
     }
 
