@@ -1,4 +1,5 @@
 using System.Text.Json;
+using BroadcastTools.Ams2;
 
 namespace BroadcastTools.RaceInfo;
 
@@ -21,6 +22,13 @@ public class SettingsStore
     {
         get => _settings.SelectedSeriesId;
         set => Save(_settings with { SelectedSeriesId = value });
+    }
+
+    /// <summary>Which compound the game means with the name of a tyre, as chosen by the broadcaster.</summary>
+    public IReadOnlyDictionary<string, TyreCompound> TyreLinks
+    {
+        get => _settings.TyreLinks ?? new Dictionary<string, TyreCompound>();
+        set => Save(_settings with { TyreLinks = value });
     }
 
     private Settings Load()
@@ -51,5 +59,5 @@ public class SettingsStore
         }
     }
 
-    private record Settings(int? SelectedSeriesId = null);
+    private record Settings(int? SelectedSeriesId = null, IReadOnlyDictionary<string, TyreCompound>? TyreLinks = null);
 }

@@ -11,6 +11,15 @@ internal enum State : byte
     Retired = 5,
 }
 
+internal enum Pit : byte
+{
+    None = 0,
+    DrivingIn = 1,
+    InBox = 2,
+    DrivingOut = 3,
+    InGarage = 4,
+}
+
 /// <summary>A car in the game. Cars are given a slot in the order in which they are in the list.</summary>
 internal class Car(string name, ushort index, bool isHuman = true)
 {
@@ -20,6 +29,7 @@ internal class Car(string name, ushort index, bool isHuman = true)
     public int Position { get; set; }
     public int Lap { get; set; } = 1;
     public State State { get; set; } = State.NotStarted;
+    public Pit Pit { get; set; }
     public float BestLap { get; set; } = -123;
 }
 
@@ -101,10 +111,11 @@ internal class GameSimulator
         Send(packet);
     }
 
-    public void SendFocus(int slot)
+    public void SendFocus(int slot, string compound = "")
     {
         var packet = CreatePacket(0, 559);
         packet[12] = (byte)(sbyte)slot;
+        WriteText(packet, 378, compound);
         Send(packet);
     }
 
@@ -139,12 +150,19 @@ internal class GameSimulator
             var data = packet.AsSpan(33 + slot * 32, 32);
             data[14] = (byte)(car.Position | 0x80);
             BinaryPrimitives.WriteUInt16LittleEndian(data[18..], (ushort)(car.IsHuman ? 0xFFFF : 1));
+            data[17] = (byte)car.Pit;
             data[20] = (byte)car.State;
             data[21] = (byte)car.Lap;
             BinaryPrimitives.WriteUInt16LittleEndian(data[30..], car.Index);
         }
 
         Send(packet);
+    }
+
+    public void Send(string name, Pit pit, int lap)
+    {
+        (this[name].Pit, this[name].Lap) = (pit, lap);
+        SendTimings();
     }
 
     public void SendBestLaps()

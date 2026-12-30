@@ -6,4 +6,8 @@
     <Nullable>enable</Nullable>
   </PropertyGroup>
 
+  <ItemGroup>
+    <InternalsVisibleTo Include="BroadcastTools.Ams2.Tests" />
+  </ItemGroup>
+
 </Project>

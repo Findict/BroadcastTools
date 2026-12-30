@@ -120,6 +120,11 @@
     gap: 0.75rem;
 }
 
+/* Those who are driving have more to show. */
+.race-control ::deep .with-live-cars {
+    grid-template-columns: 1.5fr minmax(0, 1fr) minmax(0, 1fr);
+}
+
 .driver-list {
     display: flex;
     flex-direction: column;
@@ -224,6 +229,33 @@
 .driver-details {
     color: var(--panel-muted);
     font-size: 0.78rem;
+}
+
+.driver-stint {
+    color: white;
+}
+
+.driver-pitting {
+    flex: none;
+    padding: 0.1rem 0.45rem;
+    color: white;
+    font-size: 0.8rem;
+    font-weight: 600;
+    background: #2f8de4;
+    border-radius: 4px;
+}
+
+.driver-tyre {
+    display: flex;
+    flex: none;
+    padding: 0;
+    background: none;
+    border: none;
+    border-radius: 50%;
+}
+
+.driver-tyre:hover {
+    box-shadow: 0 0 0 2px var(--panel-accent);
 }
 
 .driver-in-session {

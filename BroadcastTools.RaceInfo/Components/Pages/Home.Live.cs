@@ -1,5 +1,6 @@
 using BroadcastTools.Ams2;
 using BroadcastTools.RaceInfo.Ams2;
+using BroadcastTools.RaceInfo.Components.Views;
 using BroadcastTools.RaceInfo.Constants;
 using BroadcastTools.RaceInfo.Extensions;
 using BroadcastTools.RaceInfo.ViewModels;
@@ -33,12 +34,19 @@ namespace BroadcastTools.RaceInfo.Components.Pages
         private bool FollowGame()
         {
             var live = Live.Current;
-            var present = live.Drivers.Select(d => FindDropItem(d.Name)).OfType<DriverDropItemViewModel>().ToHashSet();
+            var present = new Dictionary<DriverDropItemViewModel, string>();
             var onCamera = live.FocusedDriver == null ? null : FindDropItem(live.FocusedDriver);
+
+            foreach (var driver in live.Drivers)
+            {
+                if (FindDropItem(driver.Name) is { } item) present[item] = driver.Name;
+            }
 
             foreach (var item in _driverDropItems)
             {
-                item.IsInSession = present.Contains(item);
+                item.GameName = present.GetValueOrDefault(item);
+                item.IsInSession = item.GameName != null;
+                item.Car = item.GameName == null ? null : live.Cars.GetValueOrDefault(item.GameName);
                 item.IsOnCamera = item == onCamera;
             }
 
@@ -86,10 +94,42 @@ namespace BroadcastTools.RaceInfo.Components.Pages
 
         private List<object?> GetListState() =>
             [
-                .. _driverDropItems.OrderBy(d => d.Id).Select(d => (object)(d.Id, d.Column, d.Index, d.IsInSession, d.IsOnCamera)),
+                .. _driverDropItems.OrderBy(d => d.Id).Select(d => (object)(d.Id, d.Column, d.Index, d.IsInSession, d.IsOnCamera, d.Car)),
+                Live.Current.Session,
                 _fastestLapDriver,
                 IsFollowingGame,
             ];
+
+        /// <summary>The laps on these tyres and the stops so far, which only mean something during a race.</summary>
+        private static string? GetStint(LiveSnapshot live, LiveCar? car)
+        {
+            if (car == null || live.Session != SessionType.Race) return null;
+
+            var stint = car.StintLaps switch { null => "Stint unknown", 1 => "Stint 1 lap", var laps => $"Stint {laps} laps" };
+
+            return car.Stops switch { 0 => stint, 1 => $"{stint} · 1 stop", var stops => $"{stint} · {stops} stops" };
+        }
+
+        private static string GetTyreTitle(LiveCar car)
+        {
+            var name = car.TyreName == null ? "" : $" (\"{car.TyreName}\" in the game)";
+
+            return car.Tyre == null ? $"Tyres not known{name}, choose them" : $"{car.Tyre} tyres{name}";
+        }
+
+        private async Task ChooseTyre(DriverDropItemViewModel driver)
+        {
+            // The order can change while the dialog is open, so this holds on to the name.
+            if (driver.GameName is not { } gameName) return;
+
+            var items = Enum.GetValues<TyreCompound>()
+                .Select(t => new SelectionItem<TyreCompound?>(t, t.ToString()) { Mark = TyreMarkOf(t) })
+                .Append(new SelectionItem<TyreCompound?>(null, "Unknown") { Mark = TyreMarkOf(null) })
+                .ToList();
+            var chosen = await SelectionDialog<TyreCompound?>.Show(DialogService, $"Tyres of {driver.Name} until the next stop", items, driver.Car?.Tyre);
+
+            if (chosen != null) Live.SetTyre(gameName, chosen.Value);
+        }
 
         /// <summary>After linking a driver or adding one to the series.</summary>
         private async Task ReloadDrivers()

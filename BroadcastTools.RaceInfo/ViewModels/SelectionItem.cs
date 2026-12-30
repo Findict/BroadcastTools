@@ -1,3 +1,5 @@
+using Microsoft.AspNetCore.Components;
+
 namespace BroadcastTools.RaceInfo.ViewModels;
 
 /// <summary>Something to choose, with whatever helps to recognise it.</summary>
@@ -16,6 +18,9 @@ public record SelectionItem<T>(T Value, string Title)
     public string? LogoUrl { get; init; }
 
     public string? Icon { get; init; }
+
+    /// <summary>Drawn in front, for anything the others don't cover.</summary>
+    public RenderFragment? Mark { get; init; }
 
     /// <summary>A short remark at the end, such as "Next".</summary>
     public string? Note { get; init; }

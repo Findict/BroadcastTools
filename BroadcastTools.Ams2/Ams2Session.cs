@@ -10,6 +10,7 @@ public class Ams2Session
     private readonly SlotName[] _names = new SlotName[Packets.Slots];
     private readonly LiveDriver?[] _driversBySlot = new LiveDriver?[Packets.Slots];
     private readonly Dictionary<string, float> _bestLaps = [];
+    private readonly PitTracker _pits = new();
 
     private DateTime? _lastPacket;
     private SessionType _session;
@@ -36,6 +37,7 @@ public class Ams2Session
         {
             case PacketType.Telemetry:
                 _focusedSlot = Packets.ReadFocusedSlot(packet);
+                if (FocusedDriver is { } focused && Packets.ReadFocusedTyre(packet) is { } tyre) _pits.SetTyreName(focused.Name, tyre);
                 break;
             case PacketType.Race:
                 (_track, _totalLaps) = Packets.ReadRace(packet);
@@ -70,6 +72,15 @@ public class Ams2Session
         else if (_session != SessionType.Race) _race = null;
     }
 
+    /// <summary>What the names of the tyres mean. Applies right away to everyone who is on them.</summary>
+    public TyreNames TyreNames { get; set; } = new();
+
+    /// <summary>The name of someone's tyres, when it is known from elsewhere than the packets.</summary>
+    public void SetTyreName(string name, string tyreName) => _pits.SetTyreName(name, tyreName);
+
+    /// <summary>For when the game doesn't tell. Forgotten after the next stop.</summary>
+    public void SetTyre(string name, TyreCompound? tyre) => _pits.SetTyre(name, tyre);
+
     public LiveSnapshot GetSnapshot(DateTime now)
     {
         var isReceiving = now - _lastPacket < _quietAfter;
@@ -85,7 +96,8 @@ public class Ams2Session
             TotalLaps = isInSession ? _totalLaps : null,
             TimeRemaining = isInSession && _totalLaps == null && _timeRemaining is >= 0 and < SecondsPerDay ? TimeSpan.FromSeconds(_timeRemaining) : null,
             Drivers = isInSession ? _drivers : [],
-            FocusedDriver = isInSession && _focusedSlot >= 0 && _focusedSlot < _driversBySlot.Length ? _driversBySlot[_focusedSlot]?.Name : null,
+            Cars = isInSession ? _pits.GetCars(_drivers.Select(d => d.Name), TyreNames) : LiveSnapshot.Empty.Cars,
+            FocusedDriver = isInSession ? FocusedDriver?.Name : null,
             Standings = race?.GetStandings() ?? _drivers,
             StandingsAreFromRace = race != null,
             IsHoldingRace = _heldRace != null || (_race != null && _session != SessionType.Race),
@@ -93,6 +105,8 @@ public class Ams2Session
             UnnamedCars = isInSession ? _unnamedCars : 0,
         };
     }
+
+    private LiveDriver? FocusedDriver => _focusedSlot >= 0 && _focusedSlot < _driversBySlot.Length ? _driversBySlot[_focusedSlot] : null;
 
     private void ChangeSession(SessionType session)
     {
@@ -107,6 +121,7 @@ public class Ams2Session
         if (session is SessionType.None or SessionType.Race) return;
 
         _drivers = [];
+        _pits.Clear();
 
         // A race that never got going is not worth keeping.
         if (_race is { LeaderLap: < 2 }) _race = null;
@@ -117,6 +132,7 @@ public class Ams2Session
         if (_session == SessionType.None) return;
 
         var present = new List<(LiveDriver Driver, RaceState State)>();
+        var cars = new List<SlotTiming>();
         Array.Clear(_driversBySlot);
         _unnamedCars = 0;
 
@@ -132,10 +148,11 @@ public class Ams2Session
 
             if (IsSafetyCar(name) || present.Any(p => p.Driver.Name == name)) continue;
 
-            var driver = new LiveDriver(name, car.Position, car.Lap, car.InPits, IsDnf: false, _bestLaps.TryGetValue(name, out var best) ? best : null);
+            var driver = new LiveDriver(name, car.Position, car.Lap, IsDnf: false, _bestLaps.TryGetValue(name, out var best) ? best : null);
 
             _driversBySlot[car.Slot] = driver;
             present.Add((driver, car.State));
+            cars.Add(car);
         }
 
         // Nobody at all means that the session is still loading.
@@ -143,13 +160,19 @@ public class Ams2Session
 
         _drivers = present.Select(p => p.Driver).OrderBy(d => d.Position).ToList();
 
-        if (_session != SessionType.Race) return;
+        if (_session == SessionType.Race) UpdateRace(present, now);
 
+        foreach (var ((driver, _), car) in present.Zip(cars)) _pits.Update(driver.Name, car);
+    }
+
+    private void UpdateRace(List<(LiveDriver Driver, RaceState State)> present, DateTime now)
+    {
         if (_race == null || _race.IsOtherRace(present))
         {
             // A race that is stopped and started again replaces the first attempt, but a finished one has to be submitted.
             if (_race?.IsLeaderFinished == true) _heldRace ??= _race;
             _race = new RaceTracker();
+            _pits.Clear();
         }
 
         _race.Update(present, now);

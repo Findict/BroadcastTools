@@ -91,7 +91,7 @@
         <MudButton Color="Color.Primary" Variant="Variant.Filled" StartIcon="@Icons.Material.Filled.Save" OnClick="SubmitResults" Disabled="@(_selectedRace?.Id == null || _fastestLapDriver == null)">@(_selectedRace == null ? "Submit results" : $"Submit results of round {_selectedRace.RoundNumber}")</MudButton>
     </div>
 
-    <MudDropContainer T="DriverDropItemViewModel" @ref="_dropContainer" Items="@_driverDropItems" ItemDisabled="@(_ => IsFollowingGame)" ItemsSelector="@((item,column) => item.Column == column)" ItemDropped="ItemMoved" Class="driver-lists" ItemDraggingClass="driver-dragged">
+    <MudDropContainer T="DriverDropItemViewModel" @ref="_dropContainer" Items="@_driverDropItems" ItemDisabled="@(_ => IsFollowingGame)" ItemsSelector="@((item,column) => item.Column == column)" ItemDropped="ItemMoved" Class="@($"driver-lists {(Live.Current.Cars.Count > 0 ? "with-live-cars" : "")}")" ItemDraggingClass="driver-dragged">
         <ChildContent>
             @DriverList("Driving", DriverStateColumn.Driving)
             @DriverList("Did not finish", DriverStateColumn.Dnf)
@@ -119,8 +119,27 @@
                         }
                         @context.Name
                     </span>
-                    <span class="driver-details">P@(context.LeaguePosition), @context.LeaguePoints pts · @(context.LiveTeam?.Name ?? "Reserve driver")</span>
+                    @{
+                        var stint = GetStint(Live.Current, context.Car);
+                        var championship = $"P{context.LeaguePosition}, {context.LeaguePoints} pts · {context.LiveTeam?.Name ?? "Reserve driver"}";
+                    }
+                    <span class="driver-details" title="@(stint == null ? championship : $"{stint} · {championship}")">
+                        @if (stint != null)
+                        {
+                            <span class="driver-stint">@stint</span>
+                            @(" · ")
+                        }
+                        @championship
+                    </span>
                 </span>
+                @if (context.Car?.IsPitting == true)
+                {
+                    <span class="driver-pitting">Pitting</span>
+                }
+                @if (context.Car != null)
+                {
+                    <button type="button" class="driver-tyre" title="@GetTyreTitle(context.Car)" aria-label="Tyres of @context.Name: @(context.Car.Tyre?.ToString() ?? "unknown")" @onclick="() => ChooseTyre(context)"><TyreMark Tyre="context.Car.Tyre" /></button>
+                }
                 @if (context.IsOnCamera)
                 {
                     <MudIcon Icon="@Icons.Material.Filled.Videocam" Size="Size.Small" title="On camera" />
@@ -141,6 +160,8 @@
 </div>
 
 @code {
+    private static RenderFragment TyreMarkOf(BroadcastTools.Ams2.TyreCompound? tyre) => @<TyreMark Tyre="tyre" />;
+
     private RenderFragment DriverList(string title, string column) => @<div class="panel driver-list">
         <div class="driver-list-header">
             <span>@title</span>

@@ -24,10 +24,31 @@
 
         @if (Current.FocusedDriver != null)
         {
-            var focused = FindDriver(Current.FocusedDriver);
+            var focusedName = Current.FocusedDriver;
+            var focused = FindDriver(focusedName);
 
             <span class="live-focus" title="On camera">
                 <MudIcon Icon="@Icons.Material.Filled.Videocam" Size="Size.Small" /> @(focused?.Name ?? Current.FocusedDriver)
+            </span>
+            var car = Current.Cars.GetValueOrDefault(focusedName);
+            var tyreName = car?.TyreName;
+
+            @if (tyreName == null)
+            {
+                <span class="live-muted" title="The game doesn't always send the tyres of the car on camera. Choose them yourself, for this driver until their next stop.">No tyre name from the game</span>
+            }
+            else
+            {
+                <span class="@(car!.Tyre == null ? "live-notice" : "")" title="This is what the game calls the tyres. Choose which ones they are, and that is remembered for everyone.">Tyres: "@tyreName"@(car.Tyre == null ? ", which are:" : "")</span>
+            }
+            <span class="live-tyres" role="group" aria-label="Tyres of the driver on camera">
+                @foreach (var tyre in Enum.GetValues<TyreCompound>())
+                {
+                    var isCurrent = car?.Tyre == tyre;
+                    var action = tyreName == null ? $"{tyre} tyres for this driver" : $"Save \"{tyreName}\" as {tyre}";
+
+                    <button type="button" class="@(isCurrent ? "current" : "")" title="@action" aria-label="@action" aria-pressed="@(isCurrent ? "true" : "false")" @onclick="() => ChooseTyre(focusedName, tyreName, tyre)"><TyreMark Tyre="tyre" /></button>
+                }
             </span>
             <MudButton Size="Size.Small" Variant="Variant.Outlined" Color="Color.Primary" Disabled="@(focused == null || !IsInSeries(focused))" OnClick="() => OnShowDriver.InvokeAsync(focused!.Id)">@(IsDriverOnAir ? "Take driver off air" : "Show driver")</MudButton>
         }

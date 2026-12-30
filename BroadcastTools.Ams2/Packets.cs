@@ -35,12 +35,22 @@ internal enum RaceState
     DidNotFinish = 6,
 }
 
+internal enum PitMode
+{
+    None = 0,
+    DrivingIn = 1,
+    InBox = 2,
+    DrivingOut = 3,
+    InGarage = 4,
+    LeavingGarage = 5,
+}
+
 /// <param name="Index">
 /// Identifies the player within the lobby. Not unique: the safety car has the same one as the host.
 /// </param>
 internal readonly record struct SlotName(int Slot, ushort Index, string Name);
 
-internal readonly record struct SlotTiming(int Slot, ushort Index, bool IsActive, bool IsHuman, int Position, int Lap, bool InPits, RaceState State);
+internal readonly record struct SlotTiming(int Slot, ushort Index, bool IsActive, bool IsHuman, int Position, int Lap, PitMode PitMode, RaceState State);
 
 /// <summary>
 /// Reads the "Project CARS 2" UDP packets that Automobilista 2 sends. The game gives every car a slot; the data about
@@ -55,6 +65,9 @@ internal static class Packets
     private const int NameLength = 64;
     private const int TimingLength = 32;
     private const int StatsLength = 32;
+    private const int CompoundOffset = 378;
+    private const int CompoundLength = 40;
+    private const int Tyres = 4;
 
     /// <summary>Null when this is not a complete packet of a type we use.</summary>
     public static PacketType? GetType(ReadOnlySpan<byte> packet)
@@ -78,6 +91,20 @@ internal static class Packets
 
     /// <summary>The slot of the car the camera follows, or -1.</summary>
     public static int ReadFocusedSlot(ReadOnlySpan<byte> packet) => (sbyte)packet[12];
+
+    /// <summary>
+    /// The name of the tyres on the car the camera follows. Null when the game doesn't tell, which is often the case for
+    /// cars that are driven on another computer.
+    /// </summary>
+    public static string? ReadFocusedTyre(ReadOnlySpan<byte> packet)
+    {
+        for (var offset = CompoundOffset; offset < CompoundOffset + Tyres * CompoundLength && packet.Length >= offset + CompoundLength; offset += CompoundLength)
+        {
+            if (ReadText(packet.Slice(offset, CompoundLength)) is { Length: > 0 } name) return name;
+        }
+
+        return null;
+    }
 
     public static SessionType ReadSession(ReadOnlySpan<byte> packet) => (SessionType)(packet[14] >> 4);
 
@@ -131,7 +158,7 @@ internal static class Packets
                 IsHuman: (BinaryPrimitives.ReadUInt16LittleEndian(data[18..]) & 0x8000) != 0,
                 Position: data[14] & 0x7F,
                 Lap: data[21],
-                InPits: (data[17] & 0x07) != 0,
+                (PitMode)(data[17] & 0x07),
                 (RaceState)(data[20] & 0x07)));
         }
 
@@ -152,7 +179,7 @@ internal static class Packets
         return bestLaps;
     }
 
-    private static string ReadText(ReadOnlySpan<byte> data)
+    internal static string ReadText(ReadOnlySpan<byte> data)
     {
         var end = data.IndexOf((byte)0);
 

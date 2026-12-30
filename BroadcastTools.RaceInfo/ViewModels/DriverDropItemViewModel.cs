@@ -1,4 +1,5 @@
-﻿using BroadcastTools.RaceInfo.Constants;
+﻿using BroadcastTools.Ams2;
+using BroadcastTools.RaceInfo.Constants;
 using BroadcastTools.Repository.Models.Output;
 
 namespace BroadcastTools.RaceInfo.ViewModels
@@ -31,6 +32,12 @@ namespace BroadcastTools.RaceInfo.ViewModels
         public bool IsInSession { get; set; }
 
         public bool IsOnCamera { get; set; }
+
+        /// <summary>The name in the game, while they are in it.</summary>
+        public string? GameName { get; set; }
+
+        /// <summary>The pit stops and tyres, while they are in the game.</summary>
+        public LiveCar? Car { get; set; }
 
         public int Position => Index + 1;
     }

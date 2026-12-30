@@ -12,6 +12,8 @@ In the order we plan to do them.
 - [x] UDP listener running in the background of the app
 - [x] Replay mode for recorded packets, for testing without the game
 - [x] Fill in driver order, DNFs and fastest lap, with a switch between automatic and manual. Submitting results stays manual
+- [x] Show who is pitting, the laps in the stint, the number of stops and the tyres on the control page
+- [ ] Find out whether the game ever tells the tyre compound of the car on camera. It didn't in the recording. The control page shows the name when there is one, from the packets or the shared memory of the game
 - [ ] Try it during a live session
 
 In the game, set Options > System > UDP Protocol Version to "Project CARS 2" and UDP Frequency above 0. The port is in `appsettings.json` (5606, as in the game).

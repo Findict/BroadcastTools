@@ -273,6 +273,40 @@
     object-fit: contain;
 }
 
+.tyre-mark {
+    flex: none;
+    width: 1.5rem;
+    height: 1.5rem;
+    color: #9aa3b8;
+    fill: currentColor;
+}
+
+.tyre-line {
+    fill: none;
+    stroke: currentColor;
+    stroke-width: 2.3;
+}
+
+.tyre-soft {
+    color: #ff3b3b;
+}
+
+.tyre-medium {
+    color: #ffd12e;
+}
+
+.tyre-hard {
+    color: white;
+}
+
+.tyre-intermediate {
+    color: #43d05b;
+}
+
+.tyre-wet {
+    color: #3d9bff;
+}
+
 /* Choosing one of many */
 
 .app-dialog.selection-dialog .mud-dialog-content {

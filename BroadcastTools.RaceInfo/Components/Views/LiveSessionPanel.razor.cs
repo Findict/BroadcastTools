@@ -38,6 +38,19 @@ public partial class LiveSessionPanel
 
     private LiveSnapshot Current => Live.Current;
 
+    private void ChooseTyre(string driver, string? tyreName, TyreCompound tyre)
+    {
+        if (tyreName == null)
+        {
+            Live.SetTyre(driver, tyre);
+            return;
+        }
+
+        // Something chosen for just this driver would hide what the name now means.
+        Live.SetTyre(driver, null);
+        Live.LinkTyre(tyreName, tyre);
+    }
+
     private string SessionTitle => Current.Session switch
     {
         SessionType.None => "In the menu",

@@ -9,6 +9,13 @@ public class LiveRace
     private readonly Ams2Session _session = new();
     private TimeSpan _delay;
     private bool _automaticOrder = true;
+    private readonly SettingsStore _settings;
+
+    public LiveRace(SettingsStore settings)
+    {
+        _settings = settings;
+        _session.TyreNames = new TyreNames(settings.TyreLinks);
+    }
 
     /// <summary>Raised twice a second while the game is sending, and not on the thread of the page.</summary>
     public event Action? Updated;
@@ -44,17 +51,36 @@ public class LiveRace
     {
         var wasReceiving = Current.IsReceiving;
 
-        lock (_lock) Current = _session.GetSnapshot(DateTime.UtcNow - _delay);
+        // During a replay, the game on this computer has nothing to do with it.
+        var tyre = IsReplay ? null : SharedMemory.ReadTyre();
+
+        lock (_lock)
+        {
+            if (tyre != null) _session.SetTyreName(tyre.Value.Driver, tyre.Value.Tyre);
+            Current = _session.GetSnapshot(DateTime.UtcNow - _delay);
+        }
 
         if (wasReceiving || Current.IsReceiving) Updated?.Invoke();
     }
 
+    /// <summary>Remembers the tyres someone is on, until their next stop.</summary>
+    public void SetTyre(string driver, TyreCompound? tyre) => Change(session => session.SetTyre(driver, tyre));
+
+    /// <summary>Remembers for good which compound the game means with a name.</summary>
+    public void LinkTyre(string tyreName, TyreCompound tyre) => Change(session =>
+    {
+        session.TyreNames = session.TyreNames.With(tyreName, tyre);
+        _settings.TyreLinks = session.TyreNames.Links;
+    });
+
     /// <summary>Lets go of the order of a race that is over, to follow the current session again.</summary>
-    public void ReleaseRace()
+    public void ReleaseRace() => Change(session => session.ReleaseRace());
+
+    private void Change(Action<Ams2Session> change)
     {
         lock (_lock)
         {
-            _session.ReleaseRace();
+            change(_session);
             Current = _session.GetSnapshot(DateTime.UtcNow - _delay);
         }
 
