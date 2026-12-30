@@ -77,10 +77,19 @@ namespace BroadcastTools.Repository.Processors
             var newDriver = new DbDriver
             { 
                 Name = model.Name,
-                DriverNumber = model.DriverNumber,
                 FlagCode = model.FlagCode,
                 GameName = gameName,
             };
+
+            // Saved together, so there is never a new driver who didn't make it into the series.
+            if (model.SeriesId == null)
+            {
+                newDriver.DriverNumber = model.DriverNumber;
+            }
+            else
+            {
+                newDriver.Entries = [new DbSeriesEntry { SeriesId = model.SeriesId.Value, TeamId = model.TeamId, DriverNumber = model.DriverNumber }];
+            }
 
             await _dbContext.Drivers.AddAsync(newDriver);
 

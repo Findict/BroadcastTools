@@ -83,6 +83,8 @@
 .field-row {
     display: grid;
     grid-template-columns: 1fr 1fr;
+    /* A hint below one field doesn't make the other one taller. */
+    align-items: start;
     gap: 1rem;
 }
 
@@ -188,9 +190,19 @@
     gap: 0.4rem;
 }
 
-.choices-teams {
+.choices-teams,
+.choices-row {
     display: grid;
     grid-template-columns: 1fr 1fr;
+}
+
+.same-driver {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 1rem;
+    margin-top: -0.5rem;
+    font-size: 0.9rem;
 }
 
 .choice {

@@ -1,0 +1,17 @@
+.car-type {
+    display: flex;
+    flex: none;
+    align-items: center;
+    justify-content: center;
+    width: 2rem;
+    height: 2rem;
+    color: white;
+    border-radius: 12%;
+    font: bold 1.5rem/1 Arial, sans-serif;
+    text-shadow: 0 0 2px black;
+}
+
+.align-right {
+    margin-left: auto;
+    margin-right: 8px;
+}

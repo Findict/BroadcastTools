@@ -29,6 +29,9 @@ public partial class LiveSessionPanel
     /// <summary>Asks for the graphic of a driver.</summary>
     [Parameter] public EventCallback<int> OnShowDriver { get; set; }
 
+    /// <summary>Whether the graphic of a driver is on air, as asking for it again takes it off.</summary>
+    [Parameter] public bool IsDriverOnAir { get; set; }
+
     [Inject] private LiveRace Live { get; set; } = default!;
 
     [Inject] private IDriverProcessor DriverProcessor { get; set; } = default!;
@@ -123,7 +126,16 @@ public partial class LiveSessionPanel
 
         var driverId = chosen.Value;
 
-        if (driverId == NewDriverKey)
+        if (driverId == NewDriverKey && Serie != null)
+        {
+            await AddToSeries(new DialogParameters<EditSeriesDriverDialog>
+            {
+                { x => x.StartWithNew, true },
+                { x => x.SuggestedName, newName },
+                { x => x.SuggestedGameName, gameName },
+            });
+        }
+        else if (driverId == NewDriverKey)
         {
             await ChangeDrivers(() => DriverProcessor.AddDriver(new CreateDriverModel { Name = newName, GameName = gameName }));
         }
@@ -133,18 +145,16 @@ public partial class LiveSessionPanel
         }
     }
 
-    private async Task AddToSeries(Driver driver)
+    private Task AddToSeries(Driver driver) => AddToSeries(new DialogParameters<EditSeriesDriverDialog>
+    {
+        { x => x.SuggestedDriverId, driver.Id },
+    });
+
+    private async Task AddToSeries(DialogParameters<EditSeriesDriverDialog> parameters)
     {
         if (Serie == null) return;
 
-        var dialog = await DialogService.ShowAsync<EditSeriesDriverDialog>("Add driver", new DialogParameters<EditSeriesDriverDialog>
-        {
-            { x => x.SeriesId, Serie.Id },
-            { x => x.SuggestedDriverId, driver.Id },
-        });
-
-        await dialog.Result;
-        await OnDriversChanged.InvokeAsync();
+        if (await EditSeriesDriverDialog.ShowToAdd(DialogService, Serie, parameters)) await OnDriversChanged.InvokeAsync();
     }
 
     private async Task ChangeDrivers(Func<Task> change)

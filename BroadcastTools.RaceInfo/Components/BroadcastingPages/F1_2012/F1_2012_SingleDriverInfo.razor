@@ -1,16 +1,14 @@
 ﻿<div class="single-driver-info-container">
     <div class="skew-bg dark-gradient-bg driver-name">
         <div>@ActiveDriver?.Driver?.Name?.ToUpper()</div>
+        <ReserveToken Show="@(ActiveDriver?.IsReserveDriver ?? false)"/>
         <div class="fi fi-@ActiveDriver?.Driver?.FlagCode flag-medium"></div>
     </div>
 
     <div class="skew-bg blue-tint-gradient-bg team-name">
         <F1_2012_TeamLogo Team="@ActiveDriver?.LiveTeam"/>
         <div>@(ActiveDriver?.LiveTeam?.Name ?? "Reserve Driver")</div>
-        @if (ActiveDriver is { IsReserveDriver: true, LiveTeam: not null })
-        {
-            <div class="reserve-driver-marker">R</div>
-        }
+        <F1_2012_CarType Team="@ActiveDriver?.LiveTeam"/>
     </div>
 
     @if (ActiveDriver?.Position != null && (ActiveDriver.IsDriving || ActiveDriver.IsDnf))

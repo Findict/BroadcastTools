@@ -14,6 +14,7 @@
                 <div class="skew-bg blue-tint-gradient-bg team-name-item">
                     <F1_2012_TeamLogo Team="@driver?.Driver?.Team"/>
                     <div>@(driver?.Driver?.Team?.Name?.ToUpper() ?? "RESERVE DRIVER")</div>
+                    <F1_2012_CarType Team="@driver?.Driver?.Team"/>
                 </div>
                 <div class="skew-bg dark-gradient-bg race-points">@driver?.Driver?.Points</div>
             }

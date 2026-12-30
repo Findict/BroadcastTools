@@ -1,5 +1,5 @@
 ﻿.ri-bottom-bar-content {
-    font-family: 'Malgun Gothic', Bahnschrift;
+    font-family: 'Malgun Gothic Centered', 'Malgun Gothic', Bahnschrift;
     font-weight: bold;
     position: relative;
     margin: 1vh 20%;
@@ -10,6 +10,20 @@
     display: flex;
     align-items: center;
     gap: 0.5vw;
+}
+
+.row-end {
+    display: flex;
+    align-items: center;
+    gap: 0.5vw;
+    margin-left: auto;
+}
+
+/* Name and team below each other, both as wide as the longest, so what is at the end lines up. */
+.driver-block {
+    display: grid;
+    width: max-content;
+    min-width: 26rem;
 }
 
 .ri-float.driver-position-square {

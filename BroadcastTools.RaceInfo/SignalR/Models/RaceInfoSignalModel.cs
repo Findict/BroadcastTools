@@ -23,5 +23,11 @@ namespace BroadcastTools.RaceInfo.SignalR.Models
         public Race? Race { get; set; }
 
         public required BroadcastPopupItem PopUpType { get; set; }
+
+        /// <summary>
+        /// The graphic is on air already, so this is about its next page or about hiding it. A display that doesn't
+        /// show it, for example because it was opened later, has to leave it off.
+        /// </summary>
+        public bool OnlyWhereOnAir { get; set; }
     }
 }

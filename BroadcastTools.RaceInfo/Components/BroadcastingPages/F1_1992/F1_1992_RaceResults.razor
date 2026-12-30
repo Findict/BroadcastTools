@@ -29,16 +29,14 @@
                         {
                             <i class="bi bi-stopwatch-fill fastest-lap-icon"></i>
                         }
-                        @if (driver.IsReserveDriver)
-                        {
-                            <div class="reserve-driver-marker"><span>R</span></div>
-                        }
+                        <ReserveToken Show="driver.IsReserveDriver"/>
                     </div>
                 </div>
                 <div class="fi fi-@driver.Driver?.FlagCode flag-medium"></div>
                 <div class="ri-row">
                     <F1_1992_TeamLogo Team="@driver?.LiveTeam"/>
                     <div class="team-name" style="filter: none;">@(driver?.LiveTeam?.Name?.ToUpper() ?? "RESERVE DRIVER")</div>
+                    <F1_1992_CarType Team="@driver?.LiveTeam" AlignRight="true"/>
                 </div>
                 <div class="driver-points">+@ViewModel.GetRacePoints(driver)</div>
             }

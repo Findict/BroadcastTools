@@ -9,17 +9,15 @@
                     <div class="skew-bg blue-tint-gradient-bg team-element">
                         <F1_2012_TeamLogo Team="@team"/>
                         <div>@team.Name</div>
+                        <F1_2012_CarType Team="@team"/>
                         <div class="fi fi-@team.FlagCode flag-medium"></div>
                     </div>
                     @foreach (var driver in drivers)
                     {
                         <div class="skew-bg dark-gradient-bg driver-element">
                             <div>@driver.Driver?.Name?.ToUpper()</div>
+                            <ReserveToken Show="driver.IsReserveDriver"/>
                             <div class="fi fi-@driver.Driver?.FlagCode flag-medium"></div>
-                            @if (driver.IsReserveDriver)
-                            {
-                                <div class="reserve-driver-marker">R</div>
-                            }
                         </div>
                     }
                 </div>

@@ -6,6 +6,7 @@ using BroadcastTools.RaceInfo.ViewModels;
 using BroadcastTools.Repository.Contexts;
 using BroadcastTools.Repository.Processors;
 using BroadcastTools.Repository.Processors.Interfaces;
+using Microsoft.AspNetCore.Components.Server.Circuits;
 using Microsoft.AspNetCore.ResponseCompression;
 using Microsoft.EntityFrameworkCore;
 using MudBlazor.Services;
@@ -48,6 +49,9 @@ namespace BroadcastTools.RaceInfo
             builder.Services.AddScoped<IScoringTableProcessor, ScoringTableProcessor>();
             
             builder.Services.AddSingleton<PreloadStore>();
+            builder.Services.AddSingleton<DisplayMonitor>();
+            builder.Services.AddScoped<BrowserConnection>();
+            builder.Services.AddScoped<CircuitHandler>(services => services.GetRequiredService<BrowserConnection>());
             builder.Services.AddSingleton<FlagCatalog>();
             builder.Services.AddSingleton(services => new SettingsStore(
                 Path.Combine(Path.GetDirectoryName(dbLocation)!, "Settings.json"),

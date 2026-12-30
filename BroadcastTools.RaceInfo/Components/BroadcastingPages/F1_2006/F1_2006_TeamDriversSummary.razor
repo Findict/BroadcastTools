@@ -16,21 +16,16 @@
                     <F1_2006_Box Class="part-bg-gray part-text" Style="@(team.CarSpec == null ? "grid-column-end: span 5;" : "grid-column-end: span 4;")" GridRow="1" GridCol="2">@team.Name</F1_2006_Box>
                     @if (team.CarSpec != null)
                     {
-                        <F1_2006_Box Class="part-italic part-centered" Style="@($"color: white; background: {team.CarSpec.Color};")" GridRow="1" GridCol="7">@team.CarSpec.Short</F1_2006_Box>
+                        <F1_2006_Box Class="part-italic part-centered" Style="@($"color: white; background: {team.CarSpec.Color};")" GridRow="1" GridCol="6">@team.CarSpec.Short</F1_2006_Box>
                     }
-                    <F1_2006_FlagBox Flag="@team.FlagCode" GridRow="1" GridCol="@(team.CarSpec == null ? 7 : 6)"/>
+                    <F1_2006_FlagBox Flag="@team.FlagCode" GridRow="1" GridCol="7"/>
 
                     @foreach (var (i, driver) in drivers.Index())
                     {
                         // The first driver starts below the logo, the second one halfway.
                         var nameColumn = i == 0 ? 1 : 5;
                         var flagColumn = i == 0 ? 4 : 7;
-                        var nameEnd = driver.IsReserveDriver ? flagColumn - 1 : flagColumn;
-                        <F1_2006_Box Class="part-bg-white part-text" Style="@($"grid-column-end: {nameEnd};")" GridRow="2" GridCol="@nameColumn">@driver.Driver?.Name</F1_2006_Box>
-                        @if (driver.IsReserveDriver)
-                        {
-                            <F1_2006_Box Class="part-bg-black part-italic part-centered" GridRow="2" GridCol="@(flagColumn - 1)">R</F1_2006_Box>
-                        }
+                        <F1_2006_DriverBox Name="@driver.Driver?.Name" IsReserveDriver="driver.IsReserveDriver" Style="@($"grid-column-end: {flagColumn};")" GridRow="2" GridCol="@nameColumn"/>
                         <F1_2006_FlagBox Flag="@driver.Driver?.FlagCode" GridRow="2" GridCol="@flagColumn"/>
                     }
                 </div>

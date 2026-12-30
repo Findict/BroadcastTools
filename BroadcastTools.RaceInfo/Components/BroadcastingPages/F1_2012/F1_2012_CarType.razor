@@ -1,0 +1,11 @@
+@using BroadcastTools.Repository.Models.Output
+
+@* The letter of the car the team drives, as a slanted tile. Teams without a car of their own have none. *@
+@if (Team?.CarSpec is { } carSpec)
+{
+    <div class="car-type" style="background-color: @(carSpec.Color ?? "black");"><span>@carSpec.Short</span></div>
+}
+
+@code {
+    [Parameter] public Team? Team { get; set; }
+}

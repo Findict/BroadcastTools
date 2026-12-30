@@ -1,29 +1,72 @@
 ﻿@inject IDialogService DialogService
 
-<EditDialog CanSubmit="@(_driver != null)" SubmitText="@(DriverId == null ? "Add driver" : "Save")" OnSubmit="Submit" DeleteText="@(DriverId == null ? null : "Remove from series")" OnDelete="Remove">
+<EditDialog FocusesItself="StartWithNew" CanSubmit="CanSubmit" SubmitText="@(DriverId == null ? "Add driver" : "Save")" OnSubmit="Submit" DeleteText="@(DriverId == null ? null : "Remove from series")" OnDelete="Remove">
+    @if (DriverId == null)
+    {
+        <div class="choices choices-row" role="group" aria-label="Who to add">
+            <button type="button" class="choice @(_isNew ? "selected" : "")" aria-pressed="@(_isNew ? "true" : "false")" @onclick="() => _isNew = true">
+                <MudIcon Icon="@Icons.Material.Filled.PersonAdd" Size="Size.Small" /> New driver
+            </button>
+            <button type="button" class="choice @(_isNew ? "" : "selected")" aria-pressed="@(_isNew ? "false" : "true")" @onclick="() => _isNew = false">
+                <MudIcon Icon="@Icons.Material.Filled.Person" Size="Size.Small" /> Existing driver
+            </button>
+        </div>
+    }
     <div class="field-row field-row-number">
-        <Field Label="Driver" IsGroup="true">
-            <button type="button" class="picker-button" disabled="@(DriverId != null)" @onclick="ChooseDriver">
-                @if (_driver == null)
+        @if (_isNew)
+        {
+            <Field Label="Name">
+                <input @ref="_nameInput" @bind="_name" @bind:event="oninput" />
+            </Field>
+        }
+        else
+        {
+            <Field Label="Driver" IsGroup="true">
+                <button type="button" class="picker-button" disabled="@(DriverId != null)" @onclick="ChooseDriver">
+                    @if (_driver == null)
+                    {
+                        <span class="picker-placeholder">Choose a driver</span>
+                    }
+                    else
+                    {
+                        @if (!string.IsNullOrEmpty(_driver.FlagCode))
+                        {
+                            <span class="fi fi-@_driver.FlagCode picker-flag"></span>
+                        }
+                        <span class="picker-text">@_driver.Name</span>
+                    }
+                    @if (DriverId == null)
+                    {
+                        <MudIcon Icon="@Icons.Material.Filled.ExpandMore" Size="Size.Small" />
+                    }
+                </button>
+            </Field>
+        }
+        <NumberField Label="Number" @bind-Value="_number" IsWarning="@(NumberTakenBy != null)" Hint="@(NumberTakenBy != null ? $"Also used by {NumberTakenBy}" : _number == null ? "No number yet" : null)" />
+    </div>
+    @if (_isNew)
+    {
+        @if (SameName is { } sameName)
+        {
+            <div class="same-driver">
+                @if (_otherDrivers.Any(d => d.DriverId == sameName.Id))
                 {
-                    <span class="picker-placeholder">Choose a driver</span>
+                    <span class="field-warning">@sameName.Name is already in this series.</span>
                 }
                 else
                 {
-                    @if (!string.IsNullOrEmpty(_driver.FlagCode))
-                    {
-                        <span class="fi fi-@_driver.FlagCode picker-flag"></span>
-                    }
-                    <span class="picker-text">@_driver.Name</span>
+                    <span class="field-warning">There already is a driver called @sameName.Name.</span>
+                    <MudButton Size="Size.Small" Variant="Variant.Outlined" Color="Color.Warning" OnClick="() => UseExisting(sameName)">Use that driver</MudButton>
                 }
-                @if (DriverId == null)
-                {
-                    <MudIcon Icon="@Icons.Material.Filled.ExpandMore" Size="Size.Small" />
-                }
-            </button>
-        </Field>
-        <NumberField Label="Number" @bind-Value="_number" IsWarning="@(NumberTakenBy != null)" Hint="@(NumberTakenBy != null ? $"Also used by {NumberTakenBy}" : _number == null ? "No number yet" : null)" />
-    </div>
+            </div>
+        }
+        <div class="field-row">
+            <FlagField @bind-Code="_flagCode" />
+            <Field Label="Name in the game" Hint="Optional. Used to follow the race.">
+                <input @bind="_gameName" />
+            </Field>
+        </div>
+    }
     <Field Label="Team" IsGroup="true">
         <div class="choices choices-teams">
             <button type="button" class="choice @(_teamId == null ? "selected" : "")" aria-pressed="@(_teamId == null ? "true" : "false")" @onclick="() => _teamId = null">

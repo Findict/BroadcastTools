@@ -4,7 +4,8 @@ In the order we plan to do them.
 
 ## Live race state
 - [ ] Keep an order made by hand, DNFs and fastest lap on the server, so refreshing the control page doesn't lose them (already the case for the order that comes from the game)
-- [ ] Keep what is on air on the server too: show it on the control page, and restore it when an overlay reloads
+- [x] Show what is on air on the control page, as reported by the displays
+- [ ] Restore what is on air when an overlay reloads
 
 ## AMS2 automation (UDP)
 - [x] In-game name per driver, and a way to link unknown names during a session

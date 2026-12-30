@@ -10,12 +10,8 @@
         positionClass += " part-centered";
         <F1_2006_Box class="@positionClass">@ActiveDriver?.Position</F1_2006_Box>
     }
-    <F1_2006_Box class="part-bg-white part-text" GridRow="1" GridCol="2">@ActiveDriver?.Driver?.Name</F1_2006_Box>
+    <F1_2006_DriverBox Name="@ActiveDriver?.Driver?.Name" IsReserveDriver="@(ActiveDriver?.IsReserveDriver ?? false)" GridRow="1" GridCol="2"/>
     <F1_2006_FlagBox Flag="@ActiveDriver?.Driver?.FlagCode" GridRow="1" GridCol="3"></F1_2006_FlagBox>
-    @if (ActiveDriver?.IsReserveDriver ?? false)
-    {
-        <F1_2006_Box class="part-bg-black part-centered part-italic" GridRow="1" GridCol="4">R</F1_2006_Box>
-    }
 
     <F1_2006_Box class="part-bg-gray part-text" GridRow="2" GridCol="2">@ActiveDriver?.LiveTeam?.Name</F1_2006_Box>
     <F1_2006_TeamLogoBox Team="@ActiveDriver?.LiveTeam" GridRow="2" GridCol="3"></F1_2006_TeamLogoBox>

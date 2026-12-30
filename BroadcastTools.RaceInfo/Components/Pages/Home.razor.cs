@@ -21,6 +21,9 @@ namespace BroadcastTools.RaceInfo.Components.Pages
         private SerieDetails _selectedSerie;
         private int? _selectedDriver = null;
 
+        /// <summary>The title of the race whose results were just submitted.</summary>
+        private string? _savedRace;
+
         private HubConnection? hubConnection;
         private bool _disposed;
         private List<DriverDropItemViewModel> _driverDropItems = new();
@@ -35,6 +38,7 @@ namespace BroadcastTools.RaceInfo.Components.Pages
         protected override async Task OnInitializedAsync()
         {
             Live.Updated += OnLiveUpdated;
+            Monitor.Changed += OnDisplaysChanged;
             _drivers = await _driverProcessor.GetDrivers();
             _series = await _seriesProcessor.GetSeriesAsync();
 
@@ -94,11 +98,18 @@ namespace BroadcastTools.RaceInfo.Components.Pages
             if (forceRefresh)
             {
                 _driverDropItems = newDropItems;
+                _fastestLapDriver = null;
+                _savedRace = null;
             }
             else
             {
                 _driverDropItems.RemoveAll(d => !newDropItems.Select(n => n.Id).Contains(d.Id));
-                _driverDropItems.AddRange(newDropItems.Where(d => !_driverDropItems.Select(n => n.Id).Contains(d.Id)).ToList());
+
+                // On top of those who are not present, so whoever was just added is easy to find.
+                var added = newDropItems.Where(d => _driverDropItems.All(n => n.Id != d.Id)).ToList();
+                var notPresent = _driverDropItems.Where(d => d.Column == DriverStateColumn.NotPresent).OrderBy(d => d.Index).ToList();
+                _driverDropItems.AddRange(added);
+                Place(added.Concat(notPresent), DriverStateColumn.NotPresent);
 
                 foreach (var driverDropItem in _driverDropItems)
                 {
@@ -133,6 +144,7 @@ namespace BroadcastTools.RaceInfo.Components.Pages
 
             var selectedId = chosen.Value;
 
+            _savedRace = null;
             _selectedRace = _selectedSerie.Races.FirstOrDefault(r => r.Id == selectedId);
             var results = _selectedSerie.Participants.SelectMany(p =>
                 p.Results.Where(r => r.RaceId == selectedId)
@@ -211,8 +223,19 @@ namespace BroadcastTools.RaceInfo.Components.Pages
             
             await OnSerieSelected(_selectedSerie.Id);
 
+            // Not the next race, as these results would be saved to that one if they are submitted again.
+            _selectedRace = _selectedSerie.Races.FirstOrDefault(r => r.Id == raceResult.RaceId);
+            _savedRace = _selectedRace?.Title;
+
             await InvokeAsync(StateHasChanged);
             RefreshDropContainer();
+        }
+
+        private async Task AddDriver()
+        {
+            var parameters = new DialogParameters<EditSeriesDriverDialog> { { x => x.StartWithNew, true } };
+
+            if (await EditSeriesDriverDialog.ShowToAdd(DialogService, _selectedSerie, parameters)) await ReloadDrivers();
         }
 
         private async Task EditDriver(int? id)
@@ -311,6 +334,7 @@ namespace BroadcastTools.RaceInfo.Components.Pages
             {
                 SeriesName = _selectedSerie?.Title,
                 PopUpType = popUpType,
+                OnlyWhereOnAir = Monitor.Find(popUpType) != null,
                 FastestLapDriverId = _fastestLapDriver,
                 ActiveDriverId = _selectedDriver,
                 Race = _selectedRace,
@@ -389,6 +413,7 @@ namespace BroadcastTools.RaceInfo.Components.Pages
         {
             _disposed = true;
             Live.Updated -= OnLiveUpdated;
+            Monitor.Changed -= OnDisplaysChanged;
 
             if (hubConnection is not null)
             {

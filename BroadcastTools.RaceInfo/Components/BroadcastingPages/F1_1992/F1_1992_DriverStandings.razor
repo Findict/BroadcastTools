@@ -25,6 +25,7 @@
                 <div class="ri-row">
                     <F1_1992_TeamLogo Team="@driver.Driver?.Team"/>
                     <div class="team-name" style="filter: none;">@(driver.Driver?.Team?.Name?.ToUpper() ?? "RESERVE DRIVER")</div>
+                    <F1_1992_CarType Team="@driver.Driver?.Team" AlignRight="true"/>
                 </div>
                 <div>@driver.Driver?.Points</div>
             }

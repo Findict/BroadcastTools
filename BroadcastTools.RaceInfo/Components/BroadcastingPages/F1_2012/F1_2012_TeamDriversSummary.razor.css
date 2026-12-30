@@ -14,10 +14,15 @@
     height: 2.5rem;
     grid-column: 1 / 2 span;
     display: grid;
-    grid-template-columns: 3.25rem 1fr auto;
+    grid-template-columns: 3.25rem 1fr auto auto;
     align-items: center;
     grid-column-gap: 0.75rem;
     padding: 0 1rem 0 2px !important;
+}
+
+/* Always the last column, so the flags stay below each other when a team has no car type. */
+.team-element > .flag-medium {
+    grid-column: 4;
 }
 
 .driver-element {
@@ -26,24 +31,5 @@
     display: grid;
     align-items: center;
     grid-template-columns: 1fr auto auto;
-    padding: 0 2px 0 1.25rem !important;
-    grid-column-gap: 1rem;
-}
-
-.reserve-driver-marker::before {
-    background: black;
-    width: 2.5rem;
-    content: '';
-    z-index: -1;
-    display: block;
-    position: absolute;
-    height: 2.375rem;
-    top: 2px;
-    transform: skew(-30deg);
-    border-radius: 0 4px 4px 0;
-}
-
-.reserve-driver-marker {
-    text-align: center;
-    width: 2.5rem;
+    padding: 0 1rem 0 1.25rem !important;
 }

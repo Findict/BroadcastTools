@@ -5,12 +5,8 @@
     <div class="pl-3">Winner</div>
 </F1_2006_Box>
 <div class="single-driver-info-container">
-    <F1_2006_Box class="part-bg-white part-text" GridRow="1" GridCol="1">@WinningDriver?.Driver?.Name</F1_2006_Box>
+    <F1_2006_DriverBox Name="@WinningDriver?.Driver?.Name" IsReserveDriver="@(WinningDriver?.IsReserveDriver ?? false)" GridRow="1" GridCol="1"/>
     <F1_2006_FlagBox Flag="@WinningDriver?.Driver?.FlagCode" GridRow="1" GridCol="2"></F1_2006_FlagBox>
-    @if (WinningDriver?.IsReserveDriver ?? false)
-    {
-        <F1_2006_Box class="part-bg-black part-centered part-italic" GridRow="1" GridCol="3">R</F1_2006_Box>
-    }
 
     <F1_2006_Box class="part-bg-gray part-text" GridRow="2" GridCol="1">@WinningDriver?.LiveTeam?.Name</F1_2006_Box>
     <F1_2006_TeamLogoBox Team="@WinningDriver?.LiveTeam" GridRow="2" GridCol="2"></F1_2006_TeamLogoBox>

@@ -28,7 +28,7 @@
             }
         </Field>
     </div>
-    <Field Label="Car type" IsGroup="true" Hint="For teams that have their own car in the game. The 2006 graphics show the letter.">
+    <Field Label="Car type" IsGroup="true" Hint="For teams that have their own car in the game. The graphics show the letter.">
         <div class="car-types">
             <button type="button" class="choice @(_carSpecId == null ? "selected" : "")" aria-pressed="@(_carSpecId == null ? "true" : "false")" @onclick="() => _carSpecId = null">None</button>
             @foreach (var carSpec in _carSpecs)

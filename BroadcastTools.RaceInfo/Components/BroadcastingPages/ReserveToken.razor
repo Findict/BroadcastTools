@@ -1,0 +1,13 @@
+@* Marks a reserve driver, in every style. Goes on the driver's side, right before the flag. *@
+@if (Show)
+{
+    @* A drawing, because a letter in a text line ends up a pixel too high or too low. *@
+    <svg class="reserve-token" viewBox="0 0 28 28" role="img" aria-label="Reserve driver">
+        <circle cx="14" cy="14" r="13" />
+        <text x="14" y="20.3">R</text>
+    </svg>
+}
+
+@code {
+    [Parameter] public bool Show { get; set; }
+}

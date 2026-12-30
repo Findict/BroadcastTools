@@ -19,15 +19,13 @@
                                         <div class="skew-bg dark-gradient-bg driver-name-item">
                                             <div class="driver-position @(result.IsDnf ? "dnf" : string.Empty)">@result.Result.Position</div>
                                             <div class="driver-name">@result.Driver?.Name?.ToUpper()</div>
+                                            <ReserveToken Show="result.IsReserveDriver"/>
                                             <div class="fi fi-@result.Driver?.FlagCode flag-medium"></div>
                                         </div>
                                         <div class="skew-bg blue-tint-gradient-bg team-name-item">
                                             <F1_2012_TeamLogo Team="@result.Team"/>
                                             <div>@(result.Team?.Name?.ToUpper() ?? "RESERVE DRIVER")</div>
-                                            @if (result is { IsReserveDriver: true, Team: not null })
-                                            {
-                                                <div class="reserve-driver-marker">R</div>
-                                            }
+                                            <F1_2012_CarType Team="@result.Team"/>
                                         </div>
                                         <div class="skew-bg dark-gradient-bg race-points">+@result.Result.Points</div>
                                     }
@@ -45,6 +43,7 @@
                                         <div class="skew-bg blue-tint-gradient-bg team-name-item">
                                             <F1_2012_TeamLogo Team="@driver.Team"/>
                                             <div>@(driver.Team?.Name?.ToUpper() ?? "RESERVE DRIVER")</div>
+                                            <F1_2012_CarType Team="@driver.Team"/>
                                         </div>
                                         <div class="skew-bg dark-gradient-bg race-points">@driver.Points</div>
                                     }
@@ -58,6 +57,7 @@
                                         <div class="skew-bg blue-tint-gradient-bg team-name-item with-flag">
                                             <F1_2012_TeamLogo Team="@team"/>
                                             <div>@team.Name?.ToUpper()</div>
+                                            <F1_2012_CarType Team="@team"/>
                                             <div class="fi fi-@team.FlagCode flag-medium"></div>
                                         </div>
                                         <div class="skew-bg dark-gradient-bg race-points">@team.Points</div>

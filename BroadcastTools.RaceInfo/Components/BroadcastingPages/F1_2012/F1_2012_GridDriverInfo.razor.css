@@ -1,6 +1,6 @@
 ﻿.single-driver-info-container {
     display: grid;
-    grid-template-columns: 5rem 16rem;
+    grid-template-columns: 5rem 18rem;
     grid-template-rows: 2.5rem 2.5rem;
 }
 
@@ -24,24 +24,6 @@
     grid-column-gap: 0.5rem;
     padding: 0 2px !important;
     white-space: nowrap;
-}
-
-.reserve-driver-marker::before {
-    background: black;
-    width: 2.5rem;
-    content: '';
-    z-index: -1;
-    display: block;
-    position: absolute;
-    height: 2.375rem;
-    top: 2px;
-    transform: skew(-30deg);
-    border-radius: 0 4px 4px 0;
-}
-
-.reserve-driver-marker {
-    width: 2.5rem;
-    text-align: center;
 }
 
 .driver-position {

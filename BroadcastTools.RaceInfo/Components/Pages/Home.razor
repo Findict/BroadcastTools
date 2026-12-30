@@ -1,4 +1,4 @@
-﻿@page "/"
+@page "/"
 @inject NavigationManager Navigation;
 @inject IDialogService DialogService;
 @inject IDriverProcessor _driverProcessor;
@@ -12,102 +12,140 @@
 @implements IAsyncDisposable
 
 <PageTitle>Race control</PageTitle>
-    
-<div class="dashboard-header-row">
-    <MudChip T="string" Color="Color.Dark" style="flex-grow: 5;">
-        <span class="race-label">Series:</span> @_selectedSerie?.Title
-    </MudChip>
-    <MudChip T="string" Color="Color.Dark" style="flex-grow: 1;">
-        <span class="race-label">Round:</span> @_selectedRace?.RoundNumber
-    </MudChip>
-    <MudChip T="string" Color="Color.Dark" style="flex-grow: 5;">
-        <span class="race-label">Race: </span> @_selectedRace?.Title
-    </MudChip>
-    <div class="fi fi-@_selectedRace?.FlagCode driver-item-flag dashboard-header-item"></div>
-    <MudChip T="string" Color="Color.Dark" style="flex-grow: 1;">
-        <span class="race-label">Laps:</span> @_selectedRace?.Laps
-    </MudChip>
-    <MudIconButton Size="Size.Medium" Style="color: white;" Icon="@Icons.Material.Filled.Apps" @onclick="() => SelectSeries()"/>
-    <MudIconButton Size="Size.Medium" Style="color: white;" Icon="@Icons.Material.Filled.Flag" Disabled="@(_selectedSerie?.Id == null)" @onclick="() => SelectRace()"/>
-</div>
-<div class="dashboard-header-row">
-    <MudButton StartIcon="@Icons.Material.Filled.Mic" class="mr-2" Color="Color.Primary" Variant="Variant.Filled" @onclick="() => Send(BroadcastPopupItem.PressConference)">Press Conference</MudButton>
-    <MudButton StartIcon="@Icons.Material.Filled.CalendarMonth" class="mr-2" Color="Color.Primary" Variant="Variant.Filled" @onclick="() => Send(BroadcastPopupItem.Calendar)">Calendar</MudButton>
-    <MudButton StartIcon="@Icons.Material.Filled.People" class="mr-2" Color="Color.Primary" Variant="Variant.Filled" @onclick="() => Send(BroadcastPopupItem.RaceTeams)">Race teams</MudButton>
-    <MudButton StartIcon="@Icons.Material.Filled.Grid3x3" class="mr-2" Color="Color.Primary" Variant="Variant.Filled" @onclick="() => Send(BroadcastPopupItem.StartingGrid)">Starting grid</MudButton>
-    <MudButton StartIcon="@Icons.Material.Filled.Leaderboard" class="mr-2" Color="Color.Primary" Variant="Variant.Filled" @onclick="() => Send(BroadcastPopupItem.Standings)">Driver standings</MudButton>
-    <MudButton StartIcon="@Icons.Material.Filled.Leaderboard" class="mr-2" Color="Color.Primary" Variant="Variant.Filled" @onclick="() => Send(BroadcastPopupItem.TeamStandings)">Team standings</MudButton>
-    <MudButton StartIcon="@Icons.Material.Filled.TableChart" class="mr-8" Color="Color.Primary" Variant="Variant.Filled" @onclick="() => Send(BroadcastPopupItem.DriverScoringTable)">Scoring table</MudButton>
-</div>
 
-<hr />
+<div class="edit-page race-control">
+    <PageHeader Title="Race control">
+        <button type="button" class="picker-button series-picker" title="Choose a series" @onclick="SelectSeries">
+            <span class="@(_selectedSerie == null ? "picker-placeholder" : "picker-text")">@(_selectedSerie?.Title ?? "Choose a series")</span>
+            <MudIcon Icon="@Icons.Material.Filled.ExpandMore" Size="Size.Small" />
+        </button>
+        <button type="button" class="picker-button race-picker" title="Choose a race" disabled="@(_selectedSerie == null)" @onclick="SelectRace">
+            @if (_selectedRace == null)
+            {
+                <span class="picker-placeholder">Choose a race</span>
+            }
+            else
+            {
+                <span class="fi fi-@_selectedRace.FlagCode picker-flag"></span>
+                <span class="picker-text">@_selectedRace.RoundNumber. @_selectedRace.Title</span>
+                <span class="muted">@_selectedRace.Laps laps</span>
+            }
+            <MudIcon Icon="@Icons.Material.Filled.ExpandMore" Size="Size.Small" />
+        </button>
+    </PageHeader>
 
-<div class="dashboard-header-row mb-2">
-    <MudButton StartIcon="@Icons.Material.Filled.MilitaryTech" class="mr-2" Color="Color.Primary" Variant="Variant.Filled" @onclick="() => Send(BroadcastPopupItem.RaceWinner)">Race winner</MudButton>
-    <MudButton StartIcon="@Icons.Material.Filled.Flag" class="mr-2" Color="Color.Primary" Variant="Variant.Filled" @onclick="() => Send(BroadcastPopupItem.Results)">Race results</MudButton>
-    <MudButton StartIcon="@Icons.Material.Filled.EmojiEvents" class="mr-2" Color="Color.Primary" Variant="Variant.Filled" @onclick="() => Send(BroadcastPopupItem.ChampionshipWinner)">Declare champion</MudButton>
-    <MudButton StartIcon="@Icons.Material.Filled.Summarize" class="mr-2" Color="Color.Primary" Variant="Variant.Filled" @onclick="() => Send(BroadcastPopupItem.ChampionshipSummary)">Championship summary</MudButton>
-    <MudButton StartIcon="@Icons.Material.Filled.CarCrash" class="mr-2" Color="Color.Secondary" Variant="Variant.Outlined" @onclick="() => Send(BroadcastPopupItem.SafetyCar)">Safety car</MudButton>
-    <MudButton Color="Color.Tertiary" Variant="Variant.Filled" @onclick="() => SubmitResults()" Disabled="@(_selectedRace?.Id == null || _fastestLapDriver == null)">Submit results</MudButton>
-</div>
-
-<LiveSessionPanel Serie="_selectedSerie" Drivers="_drivers" OnDriversChanged="ReloadDrivers" OnShowDriver="id => Send(BroadcastPopupItem.SingleDriver, id)" />
-
-<MudDropContainer T="DriverDropItemViewModel" @ref="_dropContainer" Items="@_driverDropItems" ItemDisabled="@(_ => IsFollowingGame)" ItemsSelector="@((item,column) => item.Column == column)" ItemDropped="ItemMoved" Class="d-flex flex-row">
-    <ChildContent>
-        <MudPaper Elevation="0" Width="500px" MinHeight="400px" Class="px-2 pt-1 mx-2 d-flex driver-category-drop-zone flex-column rounded-lg">
-            <MudText Typo="Typo.subtitle1"><b>Driving</b></MudText>
-            <MudDropZone T="DriverDropItemViewModel" Identifier="@DriverStateColumn.Driving" Class="mud-height-full" AllowReorder="true" />
-        </MudPaper>
-        <MudPaper Elevation="0" Width="500px" MinHeight="400px" Class="px-2 pt-1 mx-2 d-flex driver-category-drop-zone flex-column rounded-lg">
-            <MudText Typo="Typo.subtitle1"><b>Dnf</b></MudText>
-            <MudDropZone T="DriverDropItemViewModel" Identifier="@DriverStateColumn.Dnf" Class="mud-height-full" AllowReorder="true" />
-        </MudPaper>
-        <MudPaper Elevation="0" Width="350px" MinHeight="400px" Class="px-2 pt-1 mx-2 d-flex driver-category-drop-zone flex-column rounded-lg">
-            <MudText Typo="Typo.subtitle1"><b>Not Present</b></MudText>
-            <MudDropZone T="DriverDropItemViewModel" Identifier="@DriverStateColumn.NotPresent" Class="mud-height-full" AllowReorder="true" />
-        </MudPaper>
-    </ChildContent>
-
-    <ItemRenderer>
-        <MudPaper Elevation="25" Class="my-2 bg-transparent">
-            <div class="driver-item rounded-lg @(context.IsOnCamera ? "driver-item-on-camera" : "")">
-                @if(context.Column != DriverStateColumn.NotPresent) {
-                    <div class="driver-item-position">
-                        <div>@(context.Position + (context.Column == DriverStateColumn.Dnf ? _driverDropItems.Count(c => c.Column == DriverStateColumn.Driving) : 0))</div>
-                        <div class="team-color-indicator team-color-padding" style="background-color: @(context.LiveTeam?.Color ?? "black");">
-                            <div class="team-color-indicator-initial" style="background-color: @(context.TeamColor);" />
-                        </div>
-                    </div>
-                } else {
-                    <div class="team-color-indicator" style="background-color: @(context.LiveTeam?.Color ?? "black");">
-                        <div class="team-color-indicator-initial" style="background-color: @(context.TeamColor);" />
-                    </div>
-                }
-                <div class="driver-item-name">
-                    @(context.DriverNumber == null ? "" : $"#{context.DriverNumber:00}") @context.Name 
-                    @if (context.Column != DriverStateColumn.NotPresent)
+    <div class="panel graphics">
+        @foreach (var group in _graphics)
+        {
+            <div class="graphic-group" style="--columns: @group.Columns;" role="group" aria-label="@group.Name">
+                <div class="field-label">@group.Name</div>
+                <div class="graphic-buttons">
+                    @foreach (var graphic in group.Graphics)
                     {
-                        <span class="driver-team-name">(@(context.LiveTeam?.Name ?? "Reserve Driver"))</span>
+                        var onAir = Monitor.Find(graphic.Item);
+
+                        <button type="button" class="choice graphic @(onAir == null ? "" : "on-air") @(graphic.Item == BroadcastPopupItem.SafetyCar ? "safety-car" : "")" title="@GetAction(onAir)" aria-pressed="@(onAir == null ? "false" : "true")" disabled="@(onAir == null && _selectedSerie == null && graphic.Item != BroadcastPopupItem.SafetyCar)" @onclick="() => Send(graphic.Item)">
+                            <MudIcon Icon="@graphic.Icon" />
+                            <span class="graphic-name">@graphic.Name</span>
+                            @if (onAir != null)
+                            {
+                                <span class="on-air-mark">@(onAir.PageCount > 1 ? $"{onAir.Page}/{onAir.PageCount}" : "On air")</span>
+                            }
+                        </button>
                     }
                 </div>
+            </div>
+        }
+        <div class="displays @(Monitor.Displays.Count == 0 ? "no-displays" : "")">@DisplaySummary</div>
+    </div>
+
+    <LiveSessionPanel Serie="_selectedSerie" Drivers="_drivers" OnDriversChanged="ReloadDrivers" OnShowDriver="id => Send(BroadcastPopupItem.SingleDriver, id)" IsDriverOnAir="@(DriverOnAir != null)" />
+
+    <div class="results-bar">
+        <h5>Drivers</h5>
+        @if (IsFollowingGame)
+        {
+            <span class="chip" title="Turn off Automatic order to arrange the drivers yourself.">In the order of the game</span>
+        }
+        <MudButton Size="Size.Small" Variant="Variant.Outlined" StartIcon="@Icons.Material.Filled.PersonAdd" Disabled="@(_selectedSerie == null)" OnClick="AddDriver">Add driver</MudButton>
+        <span class="results-status">
+            @if (_savedRace != null)
+            {
+                <MudIcon Icon="@Icons.Material.Filled.CheckCircle" Size="Size.Small" Color="Color.Success" />
+                <span>Results of the @_savedRace saved</span>
+            }
+            else if (_selectedRace == null)
+            {
+                <span class="muted">Choose a race to submit its results.</span>
+            }
+            else if (_fastestLapDriver == null)
+            {
+                <span class="muted">@(IsFollowingGame ? "Results can be submitted once the game has a fastest lap in the race." : "To submit results, first choose the fastest lap with the stopwatch.")</span>
+            }
+            else
+            {
+                <MudIcon Class="fastest-lap-icon" Icon="@Icons.Material.Filled.Timer" Size="Size.Small" />
+                <span>Fastest lap: @_driverDropItems.Find(d => d.Id == _fastestLapDriver)?.Name</span>
+            }
+        </span>
+        <MudButton Color="Color.Primary" Variant="Variant.Filled" StartIcon="@Icons.Material.Filled.Save" OnClick="SubmitResults" Disabled="@(_selectedRace?.Id == null || _fastestLapDriver == null)">@(_selectedRace == null ? "Submit results" : $"Submit results of round {_selectedRace.RoundNumber}")</MudButton>
+    </div>
+
+    <MudDropContainer T="DriverDropItemViewModel" @ref="_dropContainer" Items="@_driverDropItems" ItemDisabled="@(_ => IsFollowingGame)" ItemsSelector="@((item,column) => item.Column == column)" ItemDropped="ItemMoved" Class="driver-lists" ItemDraggingClass="driver-dragged">
+        <ChildContent>
+            @DriverList("Driving", DriverStateColumn.Driving)
+            @DriverList("Did not finish", DriverStateColumn.Dnf)
+            @DriverList("Not present", DriverStateColumn.NotPresent)
+        </ChildContent>
+
+        <ItemRenderer>
+            <div class="driver @(context.IsOnCamera ? "driver-on-camera" : "") @(IsFollowingGame ? "" : "driver-movable")">
+                @if (context.Column != DriverStateColumn.NotPresent)
+                {
+                    <span class="driver-position">@(context.Position + (context.Column == DriverStateColumn.Dnf ? _driverDropItems.Count(c => c.Column == DriverStateColumn.Driving) : 0))</span>
+                }
+                <span class="driver-team" title="@(context.LiveTeam?.Name ?? "Reserve driver")">
+                    <TeamBadge Color="@context.LiveTeam?.Color" LogoUrl="@TeamLogos.GetUrl(context.LiveTeam)">@(context.LiveTeam == null ? "R" : "")</TeamBadge>
+                    @if (context.TeamColor != (context.LiveTeam?.Color ?? "black"))
+                    {
+                        <span class="driver-own-team" style="background: @context.TeamColor;" title="@(context.IsReserveDriver ? "Reserve driver" : "The colour of the regular team")"></span>
+                    }
+                </span>
+                <span class="driver-text">
+                    <span class="driver-name">
+                        @if (context.DriverNumber != null)
+                        {
+                            <span class="driver-number">@($"{context.DriverNumber:00}")</span>
+                        }
+                        @context.Name
+                    </span>
+                    <span class="driver-details">P@(context.LeaguePosition), @context.LeaguePoints pts · @(context.LiveTeam?.Name ?? "Reserve driver")</span>
+                </span>
                 @if (context.IsOnCamera)
                 {
                     <MudIcon Icon="@Icons.Material.Filled.Videocam" Size="Size.Small" title="On camera" />
                 }
                 @if (context.IsInSession)
                 {
-                    <div class="driver-item-in-session" title="In the game"></div>
+                    <span class="driver-in-session" title="In the game"></span>
                 }
-                <div class="fi fi-@context.FlagCode driver-item-flag"></div>
-                <div class="driver-item-league-stats">
-                    <div>P@(context.LeaguePosition)</div>
-                    <div>@context.LeaguePoints</div>
-                </div>
-                <MudIconButton Size="Size.Small" Style="color: white" Icon="@Icons.Material.Filled.Timer" Disabled="@(_fastestLapDriver == context.Id || IsFollowingGame)" @onclick="() => SetFLDriver(context.Id)" />
-                <MudIconButton Size="Size.Small" Style="color: white;" Icon="@Icons.Material.Filled.Edit" @onclick="() => EditDriver(context.Id)" />
-                <MudIconButton class="mr-1" Size="Size.Small" Style="color: white;" Icon="@Icons.Material.Filled.LabelImportant" @onclick="() => Send(BroadcastPopupItem.SingleDriver, context.Id)" />
+                <span class="fi fi-@context.FlagCode driver-flag"></span>
+                <span class="driver-buttons">
+                    <button type="button" class="@(_fastestLapDriver == context.Id ? "fastest-lap" : "")" title="@(_fastestLapDriver == context.Id ? "Has the fastest lap" : "Give the fastest lap")" aria-label="Fastest lap of @context.Name" aria-pressed="@(_fastestLapDriver == context.Id ? "true" : "false")" disabled="@(_fastestLapDriver == context.Id || IsFollowingGame)" @onclick="() => SetFLDriver(context.Id)"><MudIcon Icon="@Icons.Material.Filled.Timer" Size="Size.Small" /></button>
+                    <button type="button" title="Choose the team for this race" aria-label="Team of @context.Name" @onclick="() => EditDriver(context.Id)"><MudIcon Icon="@Icons.Material.Filled.Edit" Size="Size.Small" /></button>
+                    <button type="button" class="@(DriverOnAir?.DriverId == context.Id ? "driver-on-air" : "")" title="@GetDriverAction(context)" aria-label="Graphic of @context.Name" aria-pressed="@(DriverOnAir?.DriverId == context.Id ? "true" : "false")" @onclick="() => Send(BroadcastPopupItem.SingleDriver, context.Id)"><MudIcon Icon="@Icons.Material.Filled.Tv" Size="Size.Small" /></button>
+                </span>
             </div>
-        </MudPaper>
-    </ItemRenderer>
-</MudDropContainer>
+        </ItemRenderer>
+    </MudDropContainer>
+</div>
+
+@code {
+    private RenderFragment DriverList(string title, string column) => @<div class="panel driver-list">
+        <div class="driver-list-header">
+            <span>@title</span>
+            <span class="muted">@_driverDropItems.Count(d => d.Column == column)</span>
+        </div>
+        <MudDropZone T="DriverDropItemViewModel" Identifier="@column" Class="driver-zone" AllowReorder="true" />
+    </div>;
+}

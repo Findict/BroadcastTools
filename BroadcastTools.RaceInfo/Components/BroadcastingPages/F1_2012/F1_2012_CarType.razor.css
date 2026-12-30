@@ -1,0 +1,18 @@
+.car-type {
+    display: grid;
+    place-items: center;
+    width: 2.5rem;
+    height: 2.375rem;
+    color: white;
+    /* The same shine as the bars. */
+    background-image: linear-gradient(#ffffff33, #00000088);
+    border-radius: 0 4px 4px 0;
+    font-size: 1.25rem;
+    text-shadow: 0 0 2px black;
+    transform: skew(-30deg);
+}
+
+/* The tile is slanted, the letter itself is not. */
+.car-type > span {
+    transform: skew(30deg);
+}

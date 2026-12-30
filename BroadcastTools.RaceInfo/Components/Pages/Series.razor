@@ -40,7 +40,7 @@
                         <div class="fact">
                             <TeamBadge Color="@leader.Team?.Color" LogoUrl="@TeamLogos.GetUrl(leader.Team)" />
                             <div class="fact-text">
-                                <div class="muted">@(item.IsFinished ? "Champion" : "Leader")</div>
+                                <div class="muted">@(item.IsFinished ? "Drivers Champion" : "Leader")</div>
                                 <div class="ellipsis">@leader.Name</div>
                                 <div class="muted">@leader.Points points</div>
                             </div>
@@ -51,7 +51,7 @@
                         <div class="fact">
                             <TeamBadge Color="@team.Color" LogoUrl="@TeamLogos.GetUrl(team)" />
                             <div class="fact-text">
-                                <div class="muted">@(item.IsFinished ? "Best team" : "Leading team")</div>
+                                <div class="muted">@(item.IsFinished ? "Constructors Champion" : "Leading team")</div>
                                 <div class="ellipsis">@team.Name</div>
                                 <div class="muted">@team.Points points</div>
                             </div>

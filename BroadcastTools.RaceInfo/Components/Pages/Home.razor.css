@@ -1,114 +1,276 @@
-﻿body {
+.race-control {
+    gap: 0.9rem;
 }
 
-.race-label {
-    font-weight: bold;
-    padding-right: 4px;
+.race-control ::deep .series-picker {
+    width: 20rem;
 }
 
-.dashboard-header-row {
-    display: flex;
-    align-items: center;
+.race-control ::deep .race-picker {
+    width: 25rem;
 }
 
-.driver-item-flag.dashboard-header-item{
-    height: 2rem;
-    width: 2.666666rem;
-    margin: 0 4px;
-    border-radius: 0.75rem;
+/* Graphics */
+
+.graphics {
+    display: grid;
+    /* As wide as the number of buttons next to each other in a group. */
+    grid-template-columns: 2fr 1fr 1fr 3fr;
+    gap: 0.6rem 1.25rem;
+    padding: 0.85rem 1.25rem;
 }
 
-.dashboard-header-buttons {
+.graphic-group {
     display: flex;
     flex-direction: column;
-    gap: 8px;
+    gap: 0.4rem;
+    min-width: 0;
 }
 
-.driver-item {
+.graphic-buttons {
+    display: grid;
+    flex: 1;
+    grid-template-columns: repeat(var(--columns), minmax(0, 1fr));
+    gap: 0.5rem;
+}
+
+.graphic {
+    gap: 0.5rem;
+    /* Room for two lines, so nothing moves when a graphic goes on air. */
+    height: 3.1rem;
+    padding: 0.35rem 0.65rem;
+    font-size: 0.92rem;
+    line-height: 1.15;
+}
+
+.graphic:disabled {
+    opacity: 0.45;
+}
+
+.graphic-name {
+    flex: 1;
+}
+
+.safety-car {
+    height: auto;
+    border-color: #ffc65c;
+}
+
+.on-air,
+.driver-buttons .driver-on-air {
+    color: white;
+    background: #b32121;
+    border-color: #ff6b6b;
+}
+
+.on-air:hover {
+    border-color: white;
+}
+
+.on-air-mark {
+    flex: none;
+    padding: 0.1rem 0.4rem;
+    color: #b32121;
+    font-size: 0.75rem;
+    font-weight: bold;
+    background: white;
+    border-radius: 4px;
+}
+
+.displays {
+    grid-column: 1 / -1;
+    color: var(--panel-muted);
+    font-size: 0.85rem;
+}
+
+.no-displays {
+    color: #ffc65c;
+}
+
+/* Results */
+
+.results-bar {
+    display: flex;
+    align-items: center;
+    gap: 0.75rem;
+}
+
+.results-bar h5 {
+    margin: 0;
+    font-weight: 600;
+}
+
+.results-status {
+    display: flex;
+    flex: 1;
+    align-items: center;
+    justify-content: flex-end;
+    gap: 0.4rem;
+}
+
+.results-status ::deep .fastest-lap-icon {
+    color: #c77dff;
+}
+
+/* Drivers */
+
+.race-control ::deep .driver-lists {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 0.75rem;
+}
+
+.driver-list {
+    display: flex;
+    flex-direction: column;
+    min-height: 25rem;
+    padding: 0.6rem;
+}
+
+.driver-list-header {
+    display: flex;
+    justify-content: space-between;
+    padding: 0 0.4rem 0.5rem;
+    font-weight: 600;
+}
+
+/* Fills the list, so a driver can be dropped anywhere in it. */
+.driver-list ::deep .driver-zone {
+    flex: 1;
+}
+
+/* An invisible strip over the first driver, to drop someone above it. Without this it also keeps the mouse away from
+   that driver when nobody is being dragged. */
+.race-control ::deep .driver-lists:not(:has(.driver-dragged)) .mud-drop-item-preview-start {
+    pointer-events: none;
+}
+
+.driver {
     display: flex;
     align-items: center;
     gap: 0.5rem;
+    margin-bottom: 0.3rem;
+    padding: 0.2rem 0.4rem;
+    background: var(--panel-field);
+    border: 1px solid var(--panel-line);
+    border-radius: 8px;
+}
+
+.driver-movable {
+    cursor: grab;
+}
+
+.driver-movable:hover {
+    border-color: var(--panel-accent);
+}
+
+.driver-on-camera {
+    border-color: #ffc65c;
+    box-shadow: inset 0 0 0 1px #ffc65c;
+}
+
+.driver-position {
+    flex: none;
+    width: 1.6rem;
+    font-size: 1.15rem;
+    font-weight: bold;
+    text-align: center;
+}
+
+.driver-team {
+    position: relative;
+    display: flex;
+    flex: none;
     overflow: hidden;
-    background: #222;
-    color: white;
+    border-radius: 6px;
 }
 
-.driver-item-on-camera {
-    outline: 2px solid #ffb74d;
-    outline-offset: -2px;
+.driver-team ::deep .team-badge {
+    width: 2rem;
+    height: 2rem;
 }
 
-.driver-item-in-session {
-    flex-shrink: 0;
+/* Someone who drives for another team in this race still has a strip in the colour of the regular one. */
+.driver-own-team {
+    position: absolute;
+    inset: auto 0 0;
+    height: 0.4rem;
+    border-top: 1px solid rgb(255 255 255 / 60%);
+}
+
+.driver-text {
+    display: flex;
+    flex: 1;
+    flex-direction: column;
+    min-width: 0;
+    line-height: 1.2;
+}
+
+.driver-text > span {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.driver-name {
+    font-weight: 600;
+}
+
+.driver-number {
+    margin-right: 0.3rem;
+    color: var(--panel-muted);
+}
+
+.driver-details {
+    color: var(--panel-muted);
+    font-size: 0.78rem;
+}
+
+.driver-in-session {
+    flex: none;
     width: 8px;
     height: 8px;
     border-radius: 50%;
     background: #3ddc84;
 }
 
-.driver-item-position {
-    align-items: center;
-    text-align: center;
-    font-weight: bold;
-    background: var(--driver-position-bg);
-    font-size: 1.2rem;
+.driver-flag {
+    flex: none;
+    width: 1.75rem;
+    height: 1.3rem;
+    border-radius: 3px;
+    background-size: cover;
+}
+
+.driver-buttons {
+    display: flex;
+    flex: none;
+    gap: 0.15rem;
+}
+
+.driver-buttons button {
     display: flex;
     align-items: center;
     justify-content: center;
-    margin-right: 4px;
-    width: 2rem;
-    height: 2rem;
-    color: black;
+    width: 1.8rem;
+    height: 1.8rem;
+    padding: 0;
+    color: inherit;
+    background: none;
+    border: 1px solid transparent;
+    border-radius: 6px;
 }
 
-.driver-item-name {
-    text-align: start;
-    justify-self: start;
-    flex-grow: 1;
+.driver-buttons button:hover:enabled {
+    border-color: var(--panel-accent);
 }
 
-.driver-team-name {
-    padding-left: 0.5rem;
-    font-size: 0.85rem;
-    color: #bbbbbb;
+.driver-buttons button:disabled {
+    opacity: 0.4;
 }
 
-.driver-item-flag {
-    height: 1.5rem;
-    width: 2rem;
-    border-radius: 4px;
-}
-
-.team-color-indicator {
-    width: 8px;
-    height: 2rem;
-}
-
-.team-color-indicator-initial {
-    width: 8px;
-    height: 0.5rem;
-    align-self: end;
-}
-
-.driver-item-league-stats {
-    align-self: end;
-    font-size: 0.6rem;
-    color: #cccccc;
-    width: 1rem;
-}
-
-.team-color-padding {
-    position: absolute;
-    left: 2rem;
-}
-
-.driver-item-btn {
-    text-align: center;
-    color: #fff;
-    font-weight: bold;
-    height: 2rem;
-    padding: 0 0.5rem;
-    background-color: #1b6ec2;
-    border-color: #1861ac;
-    justify-self: end;
+.driver-buttons .fastest-lap:disabled {
+    color: white;
+    background: #8a2be2;
+    opacity: 1;
 }

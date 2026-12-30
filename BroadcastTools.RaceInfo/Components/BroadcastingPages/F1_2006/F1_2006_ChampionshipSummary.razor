@@ -27,16 +27,12 @@
                                     @foreach (var result in summary.Results)
                                     {
                                         <F1_2006_Box Class="@GetPositionClass(result.Result.Position, result.IsDnf)" GridCol="1">@result.Result.Position</F1_2006_Box>
-                                        <F1_2006_Box Class="part-bg-white part-text" GridCol="2">@result.Driver?.Name</F1_2006_Box>
+                                        <F1_2006_DriverBox Name="@result.Driver?.Name" IsReserveDriver="result.IsReserveDriver" GridCol="2"/>
                                         <F1_2006_FlagBox Flag="@result.Driver?.FlagCode" GridCol="3" />
-                                        @if (result.IsReserveDriver)
-                                        {
-                                            <F1_2006_Box Class="part-bg-black part-italic part-centered" GridCol="4">R</F1_2006_Box>
-                                        }
-                                        <F1_2006_TeamLogoBox Team="@result.Team" GridCol="6" />
-                                        <F1_2006_Box Class="part-bg-gray part-text" GridCol="7">@result.Team?.Name</F1_2006_Box>
-                                        @CarSpecBox(result.Team, 8)
-                                        <F1_2006_Box Class="part-bg-white part-centered" GridCol="10">+@result.Result.Points</F1_2006_Box>
+                                        <F1_2006_TeamLogoBox Team="@result.Team" GridCol="5" />
+                                        <F1_2006_Box Class="part-bg-gray part-text" GridCol="6">@result.Team?.Name</F1_2006_Box>
+                                        @CarSpecBox(result.Team, 7)
+                                        <F1_2006_Box Class="part-bg-white part-centered" GridCol="9">+@result.Result.Points</F1_2006_Box>
                                     }
                                 </div>
                                 break;
@@ -69,9 +65,9 @@
                                     {
                                         <F1_2006_Box Class="@GetPositionClass(team.Position)" GridCol="1">@team.Position</F1_2006_Box>
                                         <F1_2006_TeamLogoBox Team="@team" GridCol="3" />
-                                        <F1_2006_Box Class="part-bg-gray part-text" GridCol="4">@team.Name</F1_2006_Box>
-                                        <F1_2006_FlagBox Flag="@team.FlagCode" GridCol="5" />
-                                        @CarSpecBox(team, 6)
+                                        <F1_2006_Box Class="part-bg-gray part-text" GridCol="4" Style="@(team.CarSpec == null ? "grid-column-end: 6;" : "")">@team.Name</F1_2006_Box>
+                                        @CarSpecBox(team, 5)
+                                        <F1_2006_FlagBox Flag="@team.FlagCode" GridCol="6" />
                                         <F1_2006_Box Class="part-bg-white part-centered" GridCol="8">@team.Points</F1_2006_Box>
                                     }
                                 </div>

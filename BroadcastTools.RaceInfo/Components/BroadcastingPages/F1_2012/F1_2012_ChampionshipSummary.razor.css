@@ -33,7 +33,7 @@
     display: grid;
     align-items: center;
     padding-left: 2px !important;
-    grid-template-columns: 2.5rem 1fr auto;
+    grid-template-columns: 2.5rem 1fr auto auto;
 }
 
 .driver-position::before {
@@ -71,25 +71,13 @@
 }
 
 .team-name-item.with-flag {
+    grid-template-columns: 3.25rem 1fr auto auto;
     padding-right: 1.25rem !important;
 }
 
-.reserve-driver-marker::before {
-    background: black;
-    width: 2.5rem;
-    content: '';
-    z-index: -1;
-    display: block;
-    position: absolute;
-    height: 2.375rem;
-    top: 2px;
-    transform: skew(-30deg);
-    border-radius: 0 4px 4px 0;
-}
-
-.reserve-driver-marker {
-    width: 2.5rem;
-    text-align: center;
+/* Always the last column, so the flags stay below each other when a team has no car type. */
+.with-flag > .flag-medium {
+    grid-column: 4;
 }
 
 .race-points {

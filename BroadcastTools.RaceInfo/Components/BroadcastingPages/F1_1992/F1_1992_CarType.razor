@@ -1,0 +1,14 @@
+@using BroadcastTools.Repository.Models.Output
+
+@* The letter of the car the team drives, as a small tile. Teams without a car of their own have none. *@
+@if (Team?.CarSpec is { } carSpec)
+{
+    <div class="car-type @(AlignRight ? "align-right" : string.Empty)" style="background: @(carSpec.Color ?? "black");">@carSpec.Short</div>
+}
+
+@code {
+    [Parameter] public Team? Team { get; set; }
+
+    /// <summary>At the end of the row, so the tiles of a table are below each other.</summary>
+    [Parameter] public bool AlignRight { get; set; }
+}

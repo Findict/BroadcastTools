@@ -71,4 +71,36 @@ public class GameNameTests
 
         Assert.Equal([null, null, null, null, "Racer"], await GameNames(fixture));
     }
+
+    [Fact]
+    public async Task AddingADriverToASeries_SavesBothAtOnce()
+    {
+        using var fixture = new SeriesFixture(races: 1);
+        var processor = new DriverProcessor(fixture.Context);
+
+        await processor.AddDriver(new CreateDriverModel { Name = "Newcomer", FlagCode = "nl", GameName = "Racer", SeriesId = SeriesFixture.SeriesId, TeamId = 2, DriverNumber = 77 });
+        await processor.AddDriver(new CreateDriverModel { Name = "Reserve", SeriesId = SeriesFixture.SeriesId });
+
+        var participants = (await fixture.Load()).Participants;
+        var newcomer = participants.Single(p => p.Name == "Newcomer");
+        var reserve = participants.Single(p => p.Name == "Reserve");
+
+        Assert.Equal(6, participants.Count);
+        Assert.Equal((77, "Team 2", "nl"), (newcomer.DriverNumber, newcomer.Team?.Name, newcomer.FlagCode));
+        Assert.Null(reserve.Team);
+        Assert.Null(reserve.DriverNumber);
+    }
+
+    [Fact]
+    public async Task AddingADriverToAMissingSeries_AddsNobody()
+    {
+        using var fixture = new SeriesFixture(races: 1);
+
+        await using (var db = fixture.CreateContext())
+        {
+            await Assert.ThrowsAnyAsync<Exception>(() => new DriverProcessor(db).AddDriver(new CreateDriverModel { Name = "Newcomer", SeriesId = 99 }));
+        }
+
+        Assert.Equal(4, (await GameNames(fixture)).Length);
+    }
 }

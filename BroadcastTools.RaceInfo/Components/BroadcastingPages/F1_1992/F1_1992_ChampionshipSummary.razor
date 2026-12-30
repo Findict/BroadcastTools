@@ -44,16 +44,14 @@
                                                 {
                                                     <i class="bi bi-stopwatch-fill fastest-lap-icon"></i>
                                                 }
-                                                @if (result.IsReserveDriver)
-                                                {
-                                                    <div class="reserve-driver-marker"><span>R</span></div>
-                                                }
+                                                <ReserveToken Show="result.IsReserveDriver"/>
                                             </div>
                                         </div>
                                         <div class="fi fi-@result.Driver?.FlagCode flag-medium"></div>
                                         <div class="ri-row">
                                             <F1_1992_TeamLogo Team="@result.Team"/>
                                             <div>@(result.Team?.Name?.ToUpper() ?? "RESERVE DRIVER")</div>
+                                            <F1_1992_CarType Team="@result.Team" AlignRight="true"/>
                                         </div>
                                         <div class="points">+@result.Result.Points</div>
                                     </div>
@@ -69,6 +67,7 @@
                                         <div class="ri-row">
                                             <F1_1992_TeamLogo Team="@driver.Team"/>
                                             <div>@(driver.Team?.Name?.ToUpper() ?? "RESERVE DRIVER")</div>
+                                            <F1_1992_CarType Team="@driver.Team" AlignRight="true"/>
                                         </div>
                                         <div class="points">@driver.Points</div>
                                     </div>
@@ -82,6 +81,7 @@
                                         <div class="ri-row">
                                             <F1_1992_TeamLogo Team="@team"/>
                                             <div class="team-name">@team.Name?.ToUpper()</div>
+                                            <F1_1992_CarType Team="@team" AlignRight="true"/>
                                         </div>
                                         <div class="fi fi-@team.FlagCode flag-medium"></div>
                                         <div class="points">@team.Points</div>

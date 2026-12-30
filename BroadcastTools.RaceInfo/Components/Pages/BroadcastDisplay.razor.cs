@@ -19,12 +19,22 @@ namespace BroadcastTools.RaceInfo.Components.Pages
         
         public BroadcastPageViewModel? ViewModel { get; set; }
 
-        protected override void OnParametersSet() =>
+        [Inject] private DisplayMonitor Monitor { get; set; } = default!;
+
+        [Inject] private BrowserConnection Browser { get; set; } = default!;
+
+        private bool _disposed;
+
+        protected override void OnParametersSet()
+        {
             Style = BroadcastStyles.All.Select(s => s.Key).FirstOrDefault(k => k.Equals(Style, StringComparison.OrdinalIgnoreCase));
+            ReportOnAir();
+        }
 
         protected override async Task OnInitializedAsync()
         {
             ViewModel = new BroadcastPageViewModel();
+            Browser.Changed += ReportOnAir;
 
             hubConnection = new HubConnectionBuilder()
                 .WithUrl(Navigation.ToAbsoluteUri("/raceinfo"))
@@ -40,6 +50,7 @@ namespace BroadcastTools.RaceInfo.Components.Pages
                 if (animationObject is IAnimationItemViewModel animationItem)
                 {
                     if (animationItem.LockWhenActive && animationItem.IsActive) return;
+                    if (driverInfo.OnlyWhereOnAir && !animationItem.IsActive) return;
 
                     if (!animationItem.IsActive)
                     {
@@ -127,8 +138,36 @@ namespace BroadcastTools.RaceInfo.Components.Pages
         public bool IsConnected =>
             hubConnection?.State == HubConnectionState.Connected;
 
+        /// <summary>Lets the control page know what this display shows.</summary>
+        private void ReportOnAir()
+        {
+            // The page is also rendered once before it is live, which is not a display.
+            if (!RendererInfo.IsInteractive) return;
+
+            if (_disposed || Browser.IsDown || Style == null)
+            {
+                Monitor.Remove(this);
+                return;
+            }
+
+            Monitor.Report(this, new DisplayState(Style, [.. Enum.GetValues<BroadcastPopupItem>().Select(GetOnAirGraphic).OfType<OnAirGraphic>()]));
+
+            // It may have been closed in the meantime, by another thread.
+            if (_disposed) Monitor.Remove(this);
+        }
+
+        private OnAirGraphic? GetOnAirGraphic(BroadcastPopupItem item) => GetItemFromString(item) switch
+        {
+            not { IsActive: true } => null,
+            PagedBroadcastAnimationItemViewModel paged => new OnAirGraphic(item, paged.ActivePageIndex + 1, paged.PageCount),
+            _ => new OnAirGraphic(item, DriverId: item == BroadcastPopupItem.SingleDriver ? ViewModel?.ActiveDriver?.Driver?.DriverId : null),
+        };
+
         public async ValueTask DisposeAsync()
         {
+            _disposed = true;
+            Browser.Changed -= ReportOnAir;
+            Monitor.Remove(this);
             ViewModel?.ChampionshipSummaryElement.Stop();
 
             if (hubConnection is not null)
@@ -140,6 +179,7 @@ namespace BroadcastTools.RaceInfo.Components.Pages
         internal async Task UpdateView()
         {
             await InvokeAsync(StateHasChanged);
+            ReportOnAir();
         }
     }
 }

@@ -16,13 +16,13 @@
                 positionClass += " part-centered";
                 <F1_2006_Box class="@positionClass" GridCol="1">@team?.Position</F1_2006_Box>
                 <F1_2006_TeamLogoBox Team="@team" GridCol="3"></F1_2006_TeamLogoBox>
-                <F1_2006_Box class="part-bg-gray part-text" GridCol="4">@team?.Name</F1_2006_Box>
-                <F1_2006_FlagBox Flag="@team?.FlagCode" GridCol="5"></F1_2006_FlagBox>
+                <F1_2006_Box class="part-bg-gray part-text" GridCol="4" Style="@(team?.CarSpec == null ? "grid-column-end: 6;" : "")">@team?.Name</F1_2006_Box>
                 @if (team?.CarSpec != null)
                 {
                     var specStyle = $"background: {team?.CarSpec?.Color}; color: white;";
-                    <F1_2006_Box class="part-italic part-centered" style="@specStyle" GridCol="6">@team?.CarSpec?.Short</F1_2006_Box>
+                    <F1_2006_Box class="part-italic part-centered" style="@specStyle" GridCol="5">@team?.CarSpec?.Short</F1_2006_Box>
                 }
+                <F1_2006_FlagBox Flag="@team?.FlagCode" GridCol="6"></F1_2006_FlagBox>
 
                 <F1_2006_Box class="part-bg-white part-centered" GridCol="8">
                     @team?.Points

@@ -1,0 +1,21 @@
+.reserve-token {
+    display: block;
+    flex: none;
+    width: 1.75rem;
+    height: 1.75rem;
+    border-radius: 50%;
+    /* A hairline around the outline, so it also shows on a white background. */
+    box-shadow: 0 0 0 1px black;
+}
+
+.reserve-token > circle {
+    fill: black;
+    stroke: white;
+    stroke-width: 2;
+}
+
+.reserve-token > text {
+    fill: white;
+    font: normal bold 17.6px Arial, sans-serif;
+    text-anchor: middle;
+}

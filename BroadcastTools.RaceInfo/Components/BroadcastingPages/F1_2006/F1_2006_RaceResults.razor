@@ -18,22 +18,18 @@
                         "part-bg-gray";
                 positionClass += " part-centered";
                 <F1_2006_Box class="@positionClass" GridCol="1">@driver?.Position</F1_2006_Box>
-                <F1_2006_Box class="part-bg-white part-text" GridCol="2">@driver?.Driver?.Name</F1_2006_Box>
+                <F1_2006_DriverBox Name="@driver?.Driver?.Name" IsReserveDriver="driver!.IsReserveDriver" GridCol="2"/>
                 <F1_2006_FlagBox Flag="@driver?.Driver?.FlagCode" GridCol="3"></F1_2006_FlagBox>
-                @if (driver.IsReserveDriver)
-                {
-                    <F1_2006_Box class="part-bg-black part-italic part-centered" GridCol="4">R</F1_2006_Box>
-                }
 
-                <F1_2006_TeamLogoBox Team="@driver?.LiveTeam" GridCol="6"></F1_2006_TeamLogoBox>
-                <F1_2006_Box class="part-bg-gray part-text" GridCol="7">@driver?.LiveTeam?.Name</F1_2006_Box>
+                <F1_2006_TeamLogoBox Team="@driver?.LiveTeam" GridCol="5"></F1_2006_TeamLogoBox>
+                <F1_2006_Box class="part-bg-gray part-text" GridCol="6">@driver?.LiveTeam?.Name</F1_2006_Box>
                 @if (driver?.LiveTeam?.CarSpec != null)
                 {
                     var specStyle = $"background: {driver?.LiveTeam?.CarSpec?.Color}; color: white;";
-                    <F1_2006_Box class="part-italic part-centered" style="@specStyle" GridCol="8">@driver?.LiveTeam?.CarSpec?.Short</F1_2006_Box>
+                    <F1_2006_Box class="part-italic part-centered" style="@specStyle" GridCol="7">@driver?.LiveTeam?.CarSpec?.Short</F1_2006_Box>
                 }
 
-                <F1_2006_Box class="part-bg-white part-centered" GridCol="10">
+                <F1_2006_Box class="part-bg-white part-centered" GridCol="9">
                     +@ViewModel?.GetRacePoints(driver)
                 </F1_2006_Box>
             }

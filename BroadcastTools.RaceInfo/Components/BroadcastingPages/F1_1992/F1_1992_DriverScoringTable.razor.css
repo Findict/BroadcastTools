@@ -12,8 +12,7 @@
 .element-backdrop {
     color: white;
     background: #000000E0;
-    /* The font sits low on its line; the space below brings it back to the middle. */
-    padding: 0 8px 0.1875rem;
+    padding: 0 8px;
     border-radius: 8px;
     overflow: hidden;
     align-content: center;
@@ -153,18 +152,6 @@
     max-width: 100%;
     border-radius: 8px;
     filter: drop-shadow(0 0 1.5px black);
-}
-
-.reserve-driver-marker {
-    color: white;
-    background: black;
-    width: 2rem;
-    height: 2rem;
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    font-size: 2rem;
-    padding: 0px 2px 2px 0px;
 }
 
 .fastest-lap-label {

@@ -1,0 +1,19 @@
+@* The name of a driver, with the reserve token at the end. The flag goes right after it. *@
+<F1_2006_Box Class="part-bg-white part-text" ContentStyle="min-width: 0;" Style="@Style" GridRow="@GridRow" GridCol="@GridCol">
+    <div class="driver-box">
+        <span class="driver-box-name">@Name</span>
+        <ReserveToken Show="IsReserveDriver"/>
+    </div>
+</F1_2006_Box>
+
+@code {
+    [Parameter] public string? Name { get; set; }
+
+    [Parameter] public bool IsReserveDriver { get; set; }
+
+    [Parameter] public string Style { get; set; } = string.Empty;
+
+    [Parameter] public int? GridRow { get; set; }
+
+    [Parameter] public int? GridCol { get; set; }
+}

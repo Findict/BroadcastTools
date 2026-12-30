@@ -41,22 +41,26 @@
 
         <div class="ri-bottom-bar @ViewModel?.SingleDriverElement.CssClass">
             <div class="ri-bottom-bar-content">
-                <div class="ri-row">
-                    <div class="driver-name">@ViewModel?.ActiveDriver?.Driver?.Name?.ToUpper()</div>
-                    @if (ViewModel?.ActiveDriver?.Driver?.DriverNumber != null)
-                    {
-                        <div class="driver-number-circle"><span class="driver-number">@ViewModel?.ActiveDriver?.Driver?.DriverNumber</span></div>
-                    }
-                    <div class="fi fi-@ViewModel?.ActiveDriver?.Driver?.FlagCode flag-medium"></div>
-                </div>
+                <div class="driver-block">
+                    <div class="ri-row">
+                        <div class="driver-name">@ViewModel?.ActiveDriver?.Driver?.Name?.ToUpper()</div>
+                        @if (ViewModel?.ActiveDriver?.Driver?.DriverNumber != null)
+                        {
+                            <div class="driver-number-circle"><span class="driver-number">@ViewModel?.ActiveDriver?.Driver?.DriverNumber</span></div>
+                        }
+                        <div class="row-end">
+                            <ReserveToken Show="@(ViewModel?.ActiveDriver?.IsReserveDriver ?? false)"/>
+                            <div class="fi fi-@ViewModel?.ActiveDriver?.Driver?.FlagCode flag-medium"></div>
+                        </div>
+                    </div>
 
-                <div class="ri-row">
-                    <F1_1992_TeamLogo Team="@ViewModel?.ActiveDriver?.LiveTeam"/>
-                    <div class="team-name">@(ViewModel?.ActiveDriver?.LiveTeam?.Name?.ToUpper() ?? "RESERVE DRIVER")</div>
-                    @if (ViewModel?.ActiveDriver is { IsReserveDriver: true, LiveTeam: not null })
-                    {
-                        <div class="reserve-driver-marker"><span>R</span></div>
-                    }
+                    <div class="ri-row">
+                        <F1_1992_TeamLogo Team="@ViewModel?.ActiveDriver?.LiveTeam"/>
+                        <div class="team-name">@(ViewModel?.ActiveDriver?.LiveTeam?.Name?.ToUpper() ?? "RESERVE DRIVER")</div>
+                        <div class="row-end">
+                            <F1_1992_CarType Team="@ViewModel?.ActiveDriver?.LiveTeam"/>
+                        </div>
+                    </div>
                 </div>
             </div>
 
@@ -87,22 +91,26 @@
 
                     if (winningDriver != null)
                     {
-                        <div class="ri-row">
-                            <div class="driver-name">@winningDriver.Driver?.Name?.ToUpper()</div>
-                            @if (winningDriver.Driver?.DriverNumber != null)
-                            {
-                                <div class="driver-number-circle"><span class="driver-number">@winningDriver.Driver?.DriverNumber</span></div>
-                            }
-                            <div class="fi fi-@winningDriver.Driver?.FlagCode flag-medium"></div>
-                        </div>
+                        <div class="driver-block">
+                            <div class="ri-row">
+                                <div class="driver-name">@winningDriver.Driver?.Name?.ToUpper()</div>
+                                @if (winningDriver.Driver?.DriverNumber != null)
+                                {
+                                    <div class="driver-number-circle"><span class="driver-number">@winningDriver.Driver?.DriverNumber</span></div>
+                                }
+                                <div class="row-end">
+                                    <ReserveToken Show="winningDriver.IsReserveDriver"/>
+                                    <div class="fi fi-@winningDriver.Driver?.FlagCode flag-medium"></div>
+                                </div>
+                            </div>
 
-                        <div class="ri-row">
-                            <F1_1992_TeamLogo Team="@winningDriver.LiveTeam"/>
-                            <div class="team-name">@(winningDriver.LiveTeam?.Name?.ToUpper() ?? "RESERVE DRIVER")</div>
-                            @if (winningDriver is { IsReserveDriver: true, LiveTeam: not null })
-                            {
-                                <div class="reserve-driver-marker"><span>R</span></div>
-                            }
+                            <div class="ri-row">
+                                <F1_1992_TeamLogo Team="@winningDriver.LiveTeam"/>
+                                <div class="team-name">@(winningDriver.LiveTeam?.Name?.ToUpper() ?? "RESERVE DRIVER")</div>
+                                <div class="row-end">
+                                    <F1_1992_CarType Team="@winningDriver.LiveTeam"/>
+                                </div>
+                            </div>
                         </div>
                     }
                 }
@@ -119,21 +127,23 @@
                             <div style="grid-row: 1 / span 2;"><F1_1992_TeamLogo Team="@team" Size="6rem"/></div>
                             <div class="ri-row" style="grid-row: 1; grid-column: 2 / span 2;">
                                 <div style="color: var(--team-name-fg);">@team.Name?.ToUpper()</div>
-                                <div class="fi fi-@team.FlagCode flag-medium"></div>
+                                <div class="row-end">
+                                    <F1_1992_CarType Team="@team"/>
+                                    <div class="fi fi-@team.FlagCode flag-medium"></div>
+                                </div>
                             </div>
                             @foreach (var driver in drivers)
                             {
                                 <div class="ri-row" style="grid-row: 2;">
                                     <div>@driver.Driver?.Name?.ToUpper()</div>
-                                    @if (driver.IsReserveDriver)
-                                    {
-                                        <div class="reserve-driver-marker"><span>R</span></div>
-                                    }
                                     @if (driver.Driver?.DriverNumber != null)
                                     {
                                         <div class="driver-number-circle"><span class="driver-number">@driver.Driver?.DriverNumber</span></div>
                                     }
-                                    <div class="fi fi-@driver.Driver?.FlagCode flag-medium"></div>
+                                    <div class="row-end">
+                                        <ReserveToken Show="driver.IsReserveDriver"/>
+                                        <div class="fi fi-@driver.Driver?.FlagCode flag-medium"></div>
+                                    </div>
                                 </div>
                             }
                         </div>
@@ -161,15 +171,17 @@
                                 {
                                     <div class="driver-number-circle"><span class="driver-number">@driver.Driver?.DriverNumber</span></div>
                                 }
-                                <div class="fi fi-@driver.Driver?.FlagCode flag-medium"></div>
+                                <div class="row-end">
+                                    <ReserveToken Show="driver.IsReserveDriver"/>
+                                    <div class="fi fi-@driver.Driver?.FlagCode flag-medium"></div>
+                                </div>
                             </div>
                             <div class="ri-row" style="grid-row: 2; grid-column: 2;">
                                 <F1_1992_TeamLogo Team="@driver.LiveTeam"/>
                                 <div class="team-name">@(driver.LiveTeam?.Name?.ToUpper() ?? "RESERVE DRIVER")</div>
-                                @if (driver is { IsReserveDriver: true, LiveTeam: not null })
-                                {
-                                    <div class="reserve-driver-marker"><span>R</span></div>
-                                }
+                                <div class="row-end">
+                                    <F1_1992_CarType Team="@driver.LiveTeam"/>
+                                </div>
                             </div>
                         </div>
                     }
@@ -206,6 +218,7 @@
                         <div class="ri-row">
                             <F1_1992_TeamLogo Team="@team"/>
                             <div class="team-name" style="filter: none;">@team.Name?.ToUpper()</div>
+                            <F1_1992_CarType Team="@team" AlignRight="true"/>
                         </div>
                         <div class="fi fi-@team.FlagCode flag-medium"></div>
                         <div>@team.Points</div>

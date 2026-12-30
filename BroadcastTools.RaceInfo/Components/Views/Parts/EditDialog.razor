@@ -1,5 +1,5 @@
 @* The frame of every dialog with something to fill in: a form that Enter submits, with its buttons at the bottom. *@
-<MudDialog Class="@($"app-dialog {Class}")">
+<MudDialog Class="@($"app-dialog {Class}")" DefaultFocus="@(FocusesItself ? DefaultFocus.None : DefaultFocus.Element)">
     <DialogContent>
         <form id="@_formId" class="dialog-form" @onsubmit="Submit">
             @ChildContent
@@ -40,6 +40,10 @@
 
     [Parameter]
     public EventCallback OnSubmit { get; set; }
+
+    /// <summary>Whether the content puts the cursor in one of its fields, which the dialog would otherwise take away again.</summary>
+    [Parameter]
+    public bool FocusesItself { get; set; }
 
     /// <summary>Shows a button to delete, when there is something to delete.</summary>
     [Parameter]
