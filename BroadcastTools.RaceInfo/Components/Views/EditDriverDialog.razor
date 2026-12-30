@@ -4,6 +4,9 @@
     <Field Label="Name">
         <input @bind="Name" @bind:event="oninput" />
     </Field>
+    <Field Label="Nickname" Hint="Like “The Bullet”. Shown on the driver's page and in the list of drivers.">
+        <input @bind="Nickname" />
+    </Field>
     <FlagField @bind-Code="FlagCode" />
     <Field Label="Name in the game" Hint="The name this driver uses in Automobilista 2. It is used to follow the race.">
         <input @bind="GameName" />

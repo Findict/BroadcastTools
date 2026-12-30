@@ -10,8 +10,8 @@
 
 <div class="edit-page">
     <PageHeader Title="Drivers" Subtitle="@($"{_drivers.Count} drivers, {_drivers.Count(d => d.GameName != null)} linked to a name in the game")">
-        <input class="drivers-search" type="search" placeholder="Search by name, series or team" aria-label="Search" @bind="_search" @bind:event="oninput" />
-        <MudButton OnClick="() => Edit(null)" Color="Color.Primary" Variant="Variant.Filled" StartIcon="@Icons.Material.Filled.Add">New driver</MudButton>
+        <input class="drivers-search" type="search" placeholder="Search by name, nickname, series or team" aria-label="Search" @bind="_search" @bind:event="oninput" />
+        <MudButton OnClick="Add" Color="Color.Primary" Variant="Variant.Filled" StartIcon="@Icons.Material.Filled.Add">New driver</MudButton>
     </PageHeader>
 
     <div class="panel drivers-panel">
@@ -32,25 +32,19 @@
             <tbody>
                 @foreach (var driver in Shown)
                 {
-                    <tr @key="driver.Id" @onclick="() => Edit(driver.Id)">
+                    <tr @key="driver.Id">
                         <td>
-                            <button type="button" class="driver-name">
+                            <a class="driver-name" href="/Drivers/@driver.Id">
                                 <span class="@(string.IsNullOrEmpty(driver.FlagCode) ? "" : $"fi fi-{driver.FlagCode}") row-flag"></span>
                                 <span>@driver.Name</span>
-                            </button>
+                                @if (driver.Nickname != null)
+                                {
+                                    <span class="nickname">“@driver.Nickname”</span>
+                                }
+                            </a>
                         </td>
                         <td class="@(driver.GameName == null ? "muted" : "")">@(driver.GameName ?? "Not linked")</td>
-                        <td>
-                            <div class="driver-series">
-                                @foreach (var series in driver.Series)
-                                {
-                                    <span class="driver-serie" title="@Describe(series)">
-                                        <span class="driver-serie-team" style="background: @(series.Team?.Color ?? "transparent");"></span>
-                                        @series.Name
-                                    </span>
-                                }
-                            </div>
-                        </td>
+                        <td class="number">@Count(driver.Seasons)</td>
                         <td class="number">@Count(driver.Races)</td>
                         <td class="number">@Count(driver.Wins)</td>
                         <td class="number">@Count(driver.Podiums)</td>
@@ -74,7 +68,7 @@
     [
         new("Name", d => d.Name?.ToLowerInvariant()),
         new("Name in the game", d => d.GameName?.ToLowerInvariant()),
-        new("Series", d => d.Series.Count, StartsDescending: true),
+        new("Seasons", d => d.Seasons, "number", StartsDescending: true),
         new("Races", d => d.Races, "number", StartsDescending: true),
         new("Wins", d => d.Wins, "number", StartsDescending: true),
         new("Podiums", d => d.Podiums, "number", StartsDescending: true),
@@ -102,13 +96,10 @@
 
     protected override async Task OnInitializedAsync() => _drivers = await DriverProcessor.GetDriverOverviews();
 
-    private static string Describe(DriverSeries series) =>
-        (series.Team?.Name ?? "Reserve driver") + (series.DriverNumber == null ? "" : $", number {series.DriverNumber}");
-
     private static string Count(int number) => number == 0 ? "–" : number.ToString();
 
     private static bool Matches(DriverOverview driver, string search) =>
-        new[] { driver.Name, driver.GameName }
+        new[] { driver.Name, driver.Nickname, driver.GameName }
             .Concat(driver.Series.SelectMany(s => new[] { s.Name, s.Team?.Name }))
             .Any(t => t?.Contains(search, StringComparison.CurrentCultureIgnoreCase) == true);
 
@@ -118,12 +109,9 @@
         _sortedBy = column;
     }
 
-    private async Task Edit(int? driverId)
+    private async Task Add()
     {
-        var dialog = await DialogService.ShowAsync<EditDriverDialog>(driverId == null ? "Add driver" : "Edit driver", new DialogParameters<EditDriverDialog>
-        {
-            { x => x.DriverId, driverId },
-        });
+        var dialog = await DialogService.ShowAsync<EditDriverDialog>("Add driver");
 
         await dialog.Result;
         _drivers = await DriverProcessor.GetDriverOverviews();

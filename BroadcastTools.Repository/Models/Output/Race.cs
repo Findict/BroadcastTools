@@ -10,6 +10,7 @@ namespace BroadcastTools.Repository.Models.Output
         internal Race(DbRace race)
         {
             Id = race.Id;
+            SeriesId = race.SeriesId;
             Title = race.Title;
             RoundNumber = race.RoundNumber;
             Laps = race.Laps;
@@ -29,6 +30,8 @@ namespace BroadcastTools.Repository.Models.Output
         }
         
         public int Id { get; set; }
+
+        public int? SeriesId { get; set; }
 
         public int? RoundNumber { get; set; }
 

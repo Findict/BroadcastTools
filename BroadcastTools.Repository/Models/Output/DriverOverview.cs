@@ -5,6 +5,9 @@ public class DriverOverview : Driver
 {
     public int Races { get; set; }
 
+    /// <summary>The number of series they drove a race in.</summary>
+    public int Seasons { get; set; }
+
     public int Wins { get; set; }
 
     public int Podiums { get; set; }

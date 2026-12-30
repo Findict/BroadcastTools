@@ -76,7 +76,7 @@ internal sealed class SeriesFixture : IDisposable
     public async Task<SerieDetails> Load()
     {
         await using var db = CreateContext();
-        return await new SeriesProcessor(db).GetSerieAsync(SeriesId);
+        return (await new SeriesProcessor(db).GetSerieAsync(SeriesId))!;
     }
 
     public void Dispose()

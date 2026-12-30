@@ -1,0 +1,12 @@
+@* The title of a race with its flag, which opens its results. *@
+@using BroadcastTools.Repository.Models.Output
+
+<a class="data-link" href="/Series/Races/@Race.Id">
+    <span class="@(string.IsNullOrEmpty(Race.FlagCode) ? "" : $"fi fi-{Race.FlagCode}") row-flag"></span>
+    <span class="ellipsis">@Race.Title</span>
+</a>
+
+@code {
+    [Parameter, EditorRequired]
+    public Race Race { get; set; } = default!;
+}

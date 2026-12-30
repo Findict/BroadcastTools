@@ -1,0 +1,147 @@
+@page "/Drivers/{Id:int}"
+@using System.Globalization
+@using BroadcastTools.RaceInfo.Components.Views
+@using BroadcastTools.RaceInfo.ViewModels
+@using BroadcastTools.Repository.Models.Output
+@using BroadcastTools.Repository.Processors.Interfaces
+@inject IDialogService DialogService
+@inject IDriverProcessor DriverProcessor
+@inject IResultProcessor ResultProcessor
+@inject ISeriesProcessor SeriesProcessor
+@inject NavigationManager Navigation
+
+<PageTitle>@(_driver?.Name ?? "Driver")</PageTitle>
+
+<div class="edit-page">
+    @if (_driver != null)
+    {
+        <PageHeader Title="@_driver.Name" FlagCode="@_driver.FlagCode" Subtitle="@(_driver.Nickname == null ? null : $"“{_driver.Nickname}”")" BackHref="/Drivers" BackText="All drivers">
+            <MudButton OnClick="Edit" Variant="Variant.Outlined" StartIcon="@Icons.Material.Filled.Edit">Edit driver</MudButton>
+        </PageHeader>
+
+        <dl class="driver-stats">
+            @Stat("Races", _career.Races)
+            @Stat("Championships", _career.Titles)
+            @Stat("Wins", _career.Wins, _career.WinRate)
+            @Stat("Podiums", _career.Podiums)
+            @Stat("Fastest laps", _career.FastestLaps)
+            @Stat("Points", _career.Points)
+            @Stat("Best finish", _career.BestFinish is { } best ? $"P{best}" : "–")
+            @Stat("Average finish", _career.AverageFinish?.ToString("0.0", CultureInfo.InvariantCulture) ?? "–")
+            @Stat("Not finished", _career.Retirements)
+        </dl>
+
+        @foreach (var season in _career.Seasons)
+        {
+            var serie = season.Progress.Serie;
+
+            <section class="panel" @key="serie.Id">
+                <div class="season-header">
+                    <div class="season-title">
+                        <h5><a class="data-link" href="/Series/@serie.Id">@serie.Title</a></h5>
+                        <div class="muted">@season.Progress.Period</div>
+                    </div>
+                    @if (season.Entry is { } entry)
+                    {
+                        <TeamName Team="entry.Team" />
+                        <span class="season-fact"><span class="muted">Number</span> @(entry.DriverNumber?.ToString() ?? "–")</span>
+                        @if (entry.RacesDone > 0)
+                        {
+                            <span class="season-fact"><span class="muted">Points</span> @entry.Points</span>
+                            <span class="chip @(season.IsChampion ? "chip-champion" : "")">@(season.IsChampion ? "Champion" : $"P{entry.Position}{(season.Progress.IsFinished ? "" : " so far")}")</span>
+                        }
+                    }
+                </div>
+                @if (season.Results.Count == 0)
+                {
+                    <div class="muted">No races driven@(season.Progress.IsCurrent ? " yet" : "").</div>
+                }
+                else
+                {
+                    <div class="race-tiles">
+                        @foreach (var record in season.Results)
+                        {
+                            <a class="race-tile" href="/Series/Races/@record.Race.Id" @key="record.Race.Id">
+                                <span class="@(string.IsNullOrEmpty(record.Race.FlagCode) ? "" : $"fi fi-{record.Race.FlagCode}") row-flag"></span>
+                                <span class="race-tile-text">
+                                    <span class="ellipsis">@record.Race.Title</span>
+                                    <span class="muted ellipsis">@TileDetails(season, record)</span>
+                                </span>
+                                <Finish Result="record.Result" />
+                            </a>
+                        }
+                    </div>
+                }
+            </section>
+        }
+
+        @if (_career.Seasons.Count == 0)
+        {
+            <section class="panel"><div class="selection-empty">@_driver.Name is not in any series yet.</div></section>
+        }
+    }
+    else if (_isLoaded)
+    {
+        <PageHeader Title="Driver not found" Subtitle="They may have been deleted." BackHref="/Drivers" BackText="All drivers" />
+    }
+</div>
+
+@code {
+    private Driver? _driver;
+    private DriverCareer _career = new([], [], 0);
+    private bool _isLoaded;
+
+    [Parameter] public int Id { get; set; }
+
+    protected override Task OnParametersSetAsync() => Load();
+
+    private async Task Load()
+    {
+        var driver = await DriverProcessor.GetDriver(Id);
+
+        if (driver != null)
+        {
+            var results = await ResultProcessor.GetResults(driverId: Id);
+            var series = new List<SeriesProgress>();
+
+            // One at a time, as they share a connection.
+            foreach (var seriesId in await DriverProcessor.GetSeriesIds(Id))
+            {
+                if (await SeriesProcessor.GetSerieAsync(seriesId) is { } serie) series.Add(new SeriesProgress(serie));
+            }
+
+            _career = new DriverCareer(results, series, Id);
+        }
+
+        _driver = driver;
+        _isLoaded = true;
+    }
+
+    /// <summary>The points, and the team when it wasn't their regular one.</summary>
+    private static string TileDetails(DriverSeason season, RaceRecord record)
+    {
+        var points = $"{record.Result.Points} {(record.Result.Points == 1 ? "point" : "points")}";
+
+        return record.Team == null || record.Team.Id == season.Entry?.Team?.Id ? points : $"{points} · {record.Team.Name}";
+    }
+
+    private static RenderFragment Stat(string label, object value, string? detail = null) =>
+        @<div class="driver-stat">
+            <dt class="muted">@label</dt>
+            <dd>@value @if (detail != null) { <small class="muted">@detail</small> }</dd>
+        </div>;
+
+    private async Task Edit()
+    {
+        var dialog = await DialogService.ShowAsync<EditDriverDialog>("Edit driver", new DialogParameters<EditDriverDialog>
+        {
+            { x => x.DriverId, Id },
+        });
+
+        await dialog.Result;
+        await Load();
+
+        // Deleted in the dialog.
+        if (_driver == null) Navigation.NavigateTo("/Drivers");
+    }
+}

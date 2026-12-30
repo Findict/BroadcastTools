@@ -1,0 +1,170 @@
+@page "/Series/{Id:int}"
+@using System.Globalization
+@using BroadcastTools.RaceInfo.ViewModels
+@using BroadcastTools.Repository.Models.Output
+@using BroadcastTools.Repository.Processors.Interfaces
+@inject ISeriesProcessor SeriesProcessor
+
+<PageTitle>@(_progress?.Serie.Title ?? "Series")</PageTitle>
+
+<div class="edit-page">
+    @if (_progress is { Serie: var serie })
+    {
+        <PageHeader Title="@serie.Title" Subtitle="@($"{(_progress.IsFinished ? "Final results" : "Standings")} · {_progress.Period} · {_progress.RacesDone} of {serie.Races.Count} races done")" BackHref="/Series" BackText="All series">
+            <span class="chip @(_progress.IsCurrent ? "chip-active" : "")">@_progress.Status</span>
+            <MudButton Href="@($"/Series/Edit/{serie.Id}")" Variant="Variant.Outlined" StartIcon="@Icons.Material.Filled.Edit">Edit series</MudButton>
+        </PageHeader>
+
+        @if (_progress.HasStarted)
+        {
+            <section class="panel">
+                <div class="panel-header">
+                    <h5>Drivers</h5>
+                    @if (serie.DroppedRaces > 0)
+                    {
+                        <span class="muted">@(serie.DroppedRaces == 1 ? "The worst result of each driver doesn't count" : $"The worst {serie.DroppedRaces} results of each driver don't count")</span>
+                    }
+                </div>
+                <div class="results-scroll">
+                    <table class="results-table">
+                        <thead>
+                            <tr>
+                                <th class="number">Pos</th>
+                                <th>Driver</th>
+                                <th>Team</th>
+                                @foreach (var race in serie.Races)
+                                {
+                                    <th class="race-column">
+                                        <a href="/Series/Races/@race.Id" title="@($"{race.RoundNumber}. {race.Title}")" aria-label="@race.Title"><span class="fi fi-@race.FlagCode row-flag"></span></a>
+                                    </th>
+                                }
+                                @if (serie.DroppedRaces > 0)
+                                {
+                                    <th class="number">Dropped</th>
+                                }
+                                <th class="number">Points</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            @foreach (var driver in serie.Participants.Where(p => p.RacesDone > 0))
+                            {
+                                <tr @key="driver.DriverId">
+                                    <td class="number standing">@driver.Position</td>
+                                    <td><DriverLink DriverId="driver.DriverId" Name="@driver.Name" FlagCode="@driver.FlagCode" /></td>
+                                    <td><TeamName Team="driver.Team" /></td>
+                                    @foreach (var race in serie.Races)
+                                    {
+                                        <td class="race-column">
+                                            @if (driver.Results.FirstOrDefault(r => r.RaceId == race.Id) is { } result)
+                                            {
+                                                <Finish Result="result" />
+                                            }
+                                        </td>
+                                    }
+                                    @if (serie.DroppedRaces > 0)
+                                    {
+                                        <td class="number muted">@(driver.DroppedPoints == 0 ? "–" : driver.DroppedPoints)</td>
+                                    }
+                                    <td class="number total">@driver.Points</td>
+                                </tr>
+                            }
+                        </tbody>
+                    </table>
+                </div>
+            </section>
+        }
+
+        <div class="results-columns">
+            @if (_progress.HasStarted)
+            {
+                <section class="panel">
+                    <div class="panel-header"><h5>Constructors</h5></div>
+                    <table class="results-table">
+                        <thead>
+                            <tr>
+                                <th class="number">Pos</th>
+                                <th>Team</th>
+                                <th class="number">Wins</th>
+                                <th class="number">Podiums</th>
+                                <th class="number">Points</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            @foreach (var team in serie.Teams.OrderBy(t => t.Position).ThenBy(t => t.Name))
+                            {
+                                <tr @key="team.Id">
+                                    <td class="number standing">@team.Position</td>
+                                    <td><TeamName Team="team" /></td>
+                                    <td class="number">@CountFinishes(team, 1)</td>
+                                    <td class="number">@CountFinishes(team, 3)</td>
+                                    <td class="number total">@team.Points</td>
+                                </tr>
+                            }
+                        </tbody>
+                    </table>
+                </section>
+            }
+
+            <section class="panel">
+                <div class="panel-header"><h5>Races</h5></div>
+                @if (serie.Races.Count == 0)
+                {
+                    <div class="selection-empty">No races yet.</div>
+                }
+                else
+                {
+                    <table class="results-table">
+                        <thead>
+                            <tr>
+                                <th class="number">Round</th>
+                                <th>Race</th>
+                                <th>Date</th>
+                                <th>Winner</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            @foreach (var race in serie.Races)
+                            {
+                                <tr @key="race.Id">
+                                    <td class="number standing">@race.RoundNumber</td>
+                                    <td><RaceLink Race="race" /></td>
+                                    <td class="nowrap muted">@(race.StartTime?.ToString("d MMM yyyy", CultureInfo.InvariantCulture) ?? "No date yet")</td>
+                                    <td>
+                                        @if (_progress.GetWinner(race) is { } winner)
+                                        {
+                                            <DriverLink DriverId="winner.DriverId" Name="@winner.Name" FlagCode="@winner.FlagCode" />
+                                        }
+                                        else
+                                        {
+                                            <span class="muted">–</span>
+                                        }
+                                    </td>
+                                </tr>
+                            }
+                        </tbody>
+                    </table>
+                }
+            </section>
+        </div>
+    }
+    else if (_isLoaded)
+    {
+        <PageHeader Title="Series not found" Subtitle="It may have been deleted." BackHref="/Series" BackText="All series" />
+    }
+</div>
+
+@code {
+    private SeriesProgress? _progress;
+    private bool _isLoaded;
+
+    [Parameter] public int Id { get; set; }
+
+    protected override async Task OnParametersSetAsync()
+    {
+        _progress = await SeriesProcessor.GetSerieAsync(Id) is { } serie ? new SeriesProgress(serie) : null;
+        _isLoaded = true;
+    }
+
+    private string CountFinishes(Team team, int lowestPosition) =>
+        _progress!.Serie.Participants.SelectMany(p => p.Results).Count(r => r.TeamId == team.Id && r.Position >= 1 && r.Position <= lowestPosition) is > 0 and var count ? count.ToString() : "–";
+}

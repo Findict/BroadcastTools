@@ -79,7 +79,7 @@ namespace BroadcastTools.RaceInfo.Components.Pages
 
         private async Task OnSerieSelected(int selectedId, bool forceRefresh = false)
         {
-            _selectedSerie = await _seriesProcessor.GetSerieAsync(selectedId);
+            _selectedSerie = (await _seriesProcessor.GetSerieAsync(selectedId))!;
             _selectedRace = null;
             var newDropItems = _selectedSerie.Participants.Select((p, i) => new DriverDropItemViewModel
             {

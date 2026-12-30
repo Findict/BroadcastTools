@@ -1,0 +1,16 @@
+@* The name of a driver with their flag, which opens their page. *@
+<a class="data-link driver-link" href="/Drivers/@DriverId">
+    <span class="@(string.IsNullOrEmpty(FlagCode) ? "" : $"fi fi-{FlagCode}") row-flag"></span>
+    <span class="ellipsis">@Name</span>
+</a>
+
+@code {
+    [Parameter, EditorRequired]
+    public int DriverId { get; set; }
+
+    [Parameter, EditorRequired]
+    public string? Name { get; set; }
+
+    [Parameter]
+    public string? FlagCode { get; set; }
+}

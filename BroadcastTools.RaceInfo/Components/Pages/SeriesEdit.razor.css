@@ -58,6 +58,17 @@
     border-color: var(--panel-accent);
 }
 
+.race-line {
+    display: flex;
+    align-items: center;
+    gap: 0.25rem;
+}
+
+.race-line .edit-row {
+    flex: 1;
+    min-width: 0;
+}
+
 .race-round {
     flex: none;
     width: 1.75rem;

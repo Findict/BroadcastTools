@@ -16,10 +16,10 @@
         {
             var serie = item.Serie;
 
-            <a class="panel series-card" href="/Series/Edit/@serie.Id" @key="serie.Id">
+            <div class="panel series-card" @key="serie.Id">
                 <div class="series-top">
                     <div class="series-title">
-                        <div class="series-name">@serie.Title</div>
+                        <a class="series-name" href="/Series/Edit/@serie.Id">@serie.Title</a>
                         <div class="muted">@item.Period</div>
                     </div>
                     <span class="chip">@serie.ShortName</span>
@@ -29,7 +29,16 @@
                 <div class="series-races">
                     @foreach (var race in serie.Races)
                     {
-                        <span class="fi fi-@race.FlagCode row-flag @(item.HasResults(race) ? "" : "to-come")" title="@($"{race.RoundNumber}. {race.Title}{(item.GetWinner(race) is { } winner ? $", won by {winner.Name}" : "")}")"></span>
+                        var title = $"{race.RoundNumber}. {race.Title}{(item.GetWinner(race) is { } winner ? $", won by {winner.Name}" : "")}";
+
+                        @if (item.HasResults(race))
+                        {
+                            <a class="race-flag" href="/Series/Races/@race.Id" title="@title" aria-label="@title"><span class="fi fi-@race.FlagCode row-flag"></span></a>
+                        }
+                        else
+                        {
+                            <span class="fi fi-@race.FlagCode row-flag to-come" title="@title"></span>
+                        }
                     }
                     <span class="muted">@(serie.Races.Count == 0 ? "No races yet" : $"{item.RacesDone} of {serie.Races.Count} races done")</span>
                 </div>
@@ -41,7 +50,7 @@
                             <TeamBadge Color="@leader.Team?.Color" LogoUrl="@TeamLogos.GetUrl(leader.Team)" />
                             <div class="fact-text">
                                 <div class="muted">@(item.IsFinished ? "Drivers Champion" : "Leader")</div>
-                                <div class="ellipsis">@leader.Name</div>
+                                <a class="data-link" href="/Drivers/@leader.DriverId"><span class="ellipsis">@leader.Name</span></a>
                                 <div class="muted">@leader.Points points</div>
                             </div>
                         </div>
@@ -70,10 +79,14 @@
                     }
                 </div>
 
-                <div class="muted">
-                    @serie.Teams.Count teams · @serie.Participants.Count(p => p.Team != null) drivers · @serie.Participants.Count(p => p.Team == null) reserves · @(serie.DroppedRaces switch { 0 => "no dropped rounds", 1 => "1 dropped round", var n => $"{n} dropped rounds" })
+                <div class="series-bottom">
+                    <span class="muted">@serie.Teams.Count teams · @serie.Participants.Count(p => p.Team != null) drivers · @serie.Participants.Count(p => p.Team == null) reserves · @(serie.DroppedRaces switch { 0 => "no dropped rounds", 1 => "1 dropped round", var n => $"{n} dropped rounds" })</span>
+                    @if (item.HasStarted)
+                    {
+                        <MudButton Class="series-results" Href="@($"/Series/{serie.Id}")" Variant="Variant.Outlined" Size="Size.Small" StartIcon="@Icons.Material.Filled.EmojiEvents">@(item.IsFinished ? "Final results" : "Standings")</MudButton>
+                    }
                 </div>
-            </a>
+            </div>
         }
     </div>
 </div>
@@ -88,7 +101,7 @@
         // One at a time, as they share a connection.
         foreach (var serie in await SeriesProcessor.GetSeriesAsync())
         {
-            series.Add(new SeriesProgress(await SeriesProcessor.GetSerieAsync(serie.Id)));
+            if (await SeriesProcessor.GetSerieAsync(serie.Id) is { } details) series.Add(new SeriesProgress(details));
         }
 
         _series = series;

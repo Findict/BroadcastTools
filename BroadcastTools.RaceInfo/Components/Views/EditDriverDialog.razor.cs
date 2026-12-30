@@ -24,6 +24,8 @@ namespace BroadcastTools.RaceInfo.Components.Views
 
         public string? GameName { get; set; }
 
+        public string? Nickname { get; set; }
+
         protected override async Task OnInitializedAsync()
         {
             if (DriverId != null)
@@ -33,6 +35,7 @@ namespace BroadcastTools.RaceInfo.Components.Views
                 Name = driverInfo.Name;
                 FlagCode = driverInfo.FlagCode;
                 GameName = driverInfo.GameName;
+                Nickname = driverInfo.Nickname;
             }
         }
         
@@ -45,7 +48,8 @@ namespace BroadcastTools.RaceInfo.Components.Views
                     Id = DriverId.Value,
                     Name = Name,
                     FlagCode = FlagCode ?? string.Empty,
-                    GameName = GameName ?? string.Empty
+                    GameName = GameName ?? string.Empty,
+                    Nickname = Nickname ?? string.Empty,
                 };
 
                 await _driverProcessor.UpdateDriver(submitForm);
@@ -58,7 +62,8 @@ namespace BroadcastTools.RaceInfo.Components.Views
             {
                 Name = Name,
                 FlagCode = FlagCode,
-                GameName = GameName
+                GameName = GameName,
+                Nickname = Nickname,
             };
 
             await _driverProcessor.AddDriver(createForm);

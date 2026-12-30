@@ -1,0 +1,123 @@
+@page "/Series/Races/{Id:int}"
+@using System.Globalization
+@using BroadcastTools.RaceInfo.Constants
+@using BroadcastTools.Repository.Models.Output
+@using BroadcastTools.Repository.Processors.Interfaces
+@inject IRaceProcessor RaceProcessor
+@inject IResultProcessor ResultProcessor
+@inject ISeriesProcessor SeriesProcessor
+
+<PageTitle>@(_race?.Title ?? "Race")</PageTitle>
+
+<div class="edit-page">
+    @if (_race != null)
+    {
+        <PageHeader Title="@_race.Title" FlagCode="@_race.FlagCode" Subtitle="@Details" BackHref="@(_serie == null ? "/Series" : $"/Series/{_serie.Id}")" BackText="@(_serie?.Title ?? "All series")">
+            @if (Neighbour(-1) is { } previous)
+            {
+                <MudButton Href="@($"/Series/Races/{previous.Id}")" StartIcon="@Icons.Material.Filled.ChevronLeft">@previous.Title</MudButton>
+            }
+            @if (Neighbour(1) is { } next)
+            {
+                <MudButton Href="@($"/Series/Races/{next.Id}")" EndIcon="@Icons.Material.Filled.ChevronRight">@next.Title</MudButton>
+            }
+        </PageHeader>
+
+        <section class="panel">
+            @if (_results.Count == 0)
+            {
+                <div class="selection-empty">There are no results for this race yet.</div>
+            }
+            else
+            {
+                <table class="results-table">
+                    <thead>
+                        <tr>
+                            <th class="race-column">Pos</th>
+                            @if (HasNumbers)
+                            {
+                                <th class="number">No.</th>
+                            }
+                            <th>Driver</th>
+                            <th>Team</th>
+                            @if (HasRemarks)
+                            {
+                                <th>Remarks</th>
+                            }
+                            <th class="number">Points</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        @foreach (var record in _results)
+                        {
+                            <tr @key="record.Driver.Id">
+                                <td class="race-column"><Finish Result="record.Result" /></td>
+                                @if (HasNumbers)
+                                {
+                                    <td class="number muted">@record.DriverNumber</td>
+                                }
+                                <td><DriverLink DriverId="record.Driver.Id" Name="@record.Driver.Name" FlagCode="@record.Driver.FlagCode" /></td>
+                                <td><TeamName Team="record.Team" Unknown="No team" /></td>
+                                @if (HasRemarks)
+                                {
+                                    <td class="muted">@Remarks(record.Result)</td>
+                                }
+                                <td class="number total">@(record.Result.Points == 0 ? "–" : record.Result.Points)</td>
+                            </tr>
+                        }
+                    </tbody>
+                </table>
+            }
+        </section>
+    }
+    else if (_isLoaded)
+    {
+        <PageHeader Title="Race not found" Subtitle="It may have been deleted." BackHref="/Series" BackText="All series" />
+    }
+</div>
+
+@code {
+    private Race? _race;
+    private SerieDetails? _serie;
+    private List<RaceRecord> _results = [];
+    private bool _isLoaded;
+
+    [Parameter] public int Id { get; set; }
+
+    // Older results don't have everything.
+    private bool HasNumbers => _results.Any(r => r.DriverNumber != null);
+
+    private bool HasRemarks => _results.Any(r => Remarks(r.Result) != "");
+
+    private string Details => string.Join(" · ", new[]
+    {
+        _race!.RoundNumber == null ? null : $"Round {_race.RoundNumber}{(_serie == null ? "" : $" of {_serie.Races.Count}")}",
+        _race.StartTime?.ToString("dddd d MMMM yyyy", CultureInfo.InvariantCulture) ?? "No date yet",
+        _race.Laps == null ? null : $"{_race.Laps} laps",
+        _results.Count == 0 ? null : $"{_results.Count} drivers",
+    }.Where(d => d != null));
+
+    // Also when only the id changes, which happens when going to the next race.
+    protected override async Task OnParametersSetAsync()
+    {
+        var race = await RaceProcessor.GetRace(Id);
+
+        _results = race == null ? [] : await ResultProcessor.GetResults(raceId: Id);
+        _serie = race?.SeriesId == null ? null : await SeriesProcessor.GetSerieAsync(race.SeriesId);
+        _race = race;
+        _isLoaded = true;
+    }
+
+    private Race? Neighbour(int offset)
+    {
+        var index = _serie?.Races.FindIndex(r => r.Id == Id) ?? -1;
+
+        return index < 0 ? null : _serie!.Races.ElementAtOrDefault(index + offset);
+    }
+
+    private static string Remarks(DriverResult result) => string.Join(", ", new[]
+    {
+        result.Status == DriverStateColumn.Dnf ? "Did not finish" : null,
+        result.FastestLap ? "Fastest lap" : null,
+    }.Where(r => r != null));
+}

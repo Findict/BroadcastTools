@@ -64,7 +64,7 @@ namespace BroadcastTools.RaceInfo.Components.Views
         /// <summary>A new race usually starts at the same time as the one before, with the same points.</summary>
         private async Task ContinueCalendar()
         {
-            var lastRace = (await _seriesProcessor.GetSerieAsync(SeriesId)).Races.LastOrDefault();
+            var lastRace = (await _seriesProcessor.GetSerieAsync(SeriesId))!.Races.LastOrDefault();
 
             RoundNumber = (lastRace?.RoundNumber ?? 0) + 1;
             StartingTime = lastRace?.StartTime == null ? null : TimeOnly.FromDateTime(lastRace.StartTime.Value);

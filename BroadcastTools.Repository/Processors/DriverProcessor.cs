@@ -37,6 +37,7 @@ namespace BroadcastTools.Repository.Processors
                 Name = d.Name,
                 FlagCode = d.FlagCode,
                 GameName = d.GameName,
+                Nickname = d.Nickname,
             }).OrderBy(d => d.Name).ToList();
         }
 
@@ -48,7 +49,9 @@ namespace BroadcastTools.Repository.Processors
                 Name = d.Name,
                 FlagCode = d.FlagCode,
                 GameName = d.GameName,
+                Nickname = d.Nickname,
                 Races = d.Results.Count,
+                Seasons = d.Results.Select(r => r.Race.SeriesId).Distinct().Count(),
                 Wins = d.Results.Count(r => r.Position == 1),
                 Podiums = d.Results.Count(r => r.Position >= 1 && r.Position <= 3),
                 FastestLaps = d.Results.Count(r => r.HadFastestLap),
@@ -69,9 +72,15 @@ namespace BroadcastTools.Repository.Processors
             return [.. drivers.OrderBy(d => d.Name, StringComparer.CurrentCultureIgnoreCase)];
         }
 
+        public async Task<List<int>> GetSeriesIds(int driverId) => await _dbContext.Series
+            .Where(s => s.Entries.Any(e => e.DriverId == driverId) || _dbContext.DriverResults.Any(r => r.DriverId == driverId && r.Race.SeriesId == s.Id))
+            .OrderByDescending(s => s.Races.Max(r => r.StartTime) ?? DateTime.MaxValue)
+            .Select(s => s.Id)
+            .ToListAsync();
+
         public async Task<bool> AddDriver(CreateDriverModel model)
         {
-            var gameName = CleanGameName(model.GameName);
+            var gameName = Clean(model.GameName);
             await ReleaseGameName(gameName);
 
             var newDriver = new DbDriver
@@ -79,6 +88,7 @@ namespace BroadcastTools.Repository.Processors
                 Name = model.Name,
                 FlagCode = model.FlagCode,
                 GameName = gameName,
+                Nickname = Clean(model.Nickname),
             };
 
             // Saved together, so there is never a new driver who didn't make it into the series.
@@ -105,9 +115,11 @@ namespace BroadcastTools.Repository.Processors
             if (model.Name != null) existing.Name = model.Name;
             if (model.FlagCode != null) existing.FlagCode = model.FlagCode == string.Empty ? null : model.FlagCode;
 
+            if (model.Nickname != null) existing.Nickname = Clean(model.Nickname);
+
             if (model.GameName != null)
             {
-                existing.GameName = CleanGameName(model.GameName);
+                existing.GameName = Clean(model.GameName);
                 await ReleaseGameName(existing.GameName, exceptDriverId: model.Id);
             }
 
@@ -120,7 +132,7 @@ namespace BroadcastTools.Repository.Processors
         {
             var driver = await _dbContext.Drivers.FindAsync(driverId) ?? throw new InvalidEditModelException($"Driver with id {driverId} was not found.");
 
-            driver.GameName = CleanGameName(gameName);
+            driver.GameName = Clean(gameName);
             await ReleaseGameName(driver.GameName, exceptDriverId: driverId);
 
             await _dbContext.SaveChangesAsync();
@@ -137,15 +149,16 @@ namespace BroadcastTools.Repository.Processors
             await transaction.CommitAsync();
         }
 
-        private static Driver DriverFromDbObject(DbDriver dbResult) => new Driver
+        internal static Driver DriverFromDbObject(DbDriver dbResult) => new Driver
         {
             Id = dbResult.Id,
             Name = dbResult.Name,
             FlagCode = dbResult.FlagCode,
             GameName = dbResult.GameName,
+            Nickname = dbResult.Nickname,
         };
 
-        private static string? CleanGameName(string? gameName) => string.IsNullOrWhiteSpace(gameName) ? null : gameName.Trim();
+        private static string? Clean(string? text) => string.IsNullOrWhiteSpace(text) ? null : text.Trim();
 
         /// <summary>A name in the game belongs to one driver. Saved together with the change that needs it.</summary>
         private async Task ReleaseGameName(string? gameName, int? exceptDriverId = null)

@@ -70,7 +70,7 @@ namespace BroadcastTools.RaceInfo.Components.Views
 
         protected override async Task OnInitializedAsync()
         {
-            var serie = await _seriesProcessor.GetSerieAsync(SeriesId);
+            var serie = (await _seriesProcessor.GetSerieAsync(SeriesId))!;
             _drivers = await _driverProcessor.GetDrivers();
             _isNew = DriverId == null && StartWithNew;
             _name = SuggestedName;

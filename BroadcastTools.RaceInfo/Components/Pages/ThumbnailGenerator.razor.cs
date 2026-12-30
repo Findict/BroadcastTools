@@ -68,7 +68,7 @@ public partial class ThumbnailGenerator : ComponentBase
 
     private async Task LoadSeries(int id)
     {
-        _selectedSerie = await SeriesProcessor.GetSerieAsync(id);
+        _selectedSerie = (await SeriesProcessor.GetSerieAsync(id))!;
         _selectedRace = _selectedSerie.Races
             .OrderBy(r => r.StartTime)
             .FirstOrDefault(r => r.StartTime >= DateTime.Now.AddHours(-12));

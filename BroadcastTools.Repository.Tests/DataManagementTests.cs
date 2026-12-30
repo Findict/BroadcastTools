@@ -95,12 +95,12 @@ public class DataManagementTests
         await series.Submit(1, [1, 2, 3, 4]);
         await using var otherTab = series.CreateContext();
         var otherTabSeries = new SeriesProcessor(otherTab);
-        Assert.Equal(10, (await otherTabSeries.GetSerieAsync(SeriesFixture.SeriesId)).Participants[0].Points);
+        Assert.Equal(10, (await otherTabSeries.GetSerieAsync(SeriesFixture.SeriesId))!.Participants[0].Points);
 
         await new ScoringTableProcessor(series.Context).UpdateScoringTable(new EditScoringTableModel { Id = Table, Name = "New", Points = [50] });
         await new TeamProcessor(series.Context).DeleteTeam(4);
 
-        var details = await otherTabSeries.GetSerieAsync(SeriesFixture.SeriesId);
+        var details = (await otherTabSeries.GetSerieAsync(SeriesFixture.SeriesId))!;
         Assert.Equal(50, details.Participants[0].Points);
         Assert.Equal(3, details.Teams.Count);
     }

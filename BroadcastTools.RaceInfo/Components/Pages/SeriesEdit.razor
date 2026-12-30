@@ -10,6 +10,10 @@
         @if (_progress != null)
         {
             <span class="chip @(_progress.IsCurrent ? "chip-active" : "")">@_progress.Status</span>
+            @if (_progress.HasStarted)
+            {
+                <MudButton Href="@($"/Series/{_progress.Serie.Id}")" Variant="Variant.Outlined" StartIcon="@Icons.Material.Filled.EmojiEvents">@(_progress.IsFinished ? "Final results" : "Standings")</MudButton>
+            }
         }
     </PageHeader>
 
@@ -51,7 +55,8 @@
                 <div class="rows">
                     @foreach (var race in _progress.Serie.Races)
                     {
-                        <button type="button" class="edit-row race-item @(race == _progress.NextRace ? "next" : "")" @key="race.Id" @onclick="() => EditRace(race.Id)">
+                        <div class="race-line" @key="race.Id">
+                        <button type="button" class="edit-row race-item @(race == _progress.NextRace ? "next" : "")" @onclick="() => EditRace(race.Id)">
                             <span class="race-round">@race.RoundNumber</span>
                             <span class="fi fi-@race.FlagCode row-flag"></span>
                             <span class="row-text">
@@ -66,6 +71,11 @@
                                 }
                             </span>
                         </button>
+                        @if (_progress.HasResults(race))
+                        {
+                            <MudIconButton Href="@($"/Series/Races/{race.Id}")" Icon="@Icons.Material.Filled.EmojiEvents" Size="Size.Small" title="@($"Results of {race.Title}")" aria-label="@($"Results of {race.Title}")" />
+                        }
+                        </div>
                     }
                     @if (_progress.Serie.Races.Count == 0)
                     {

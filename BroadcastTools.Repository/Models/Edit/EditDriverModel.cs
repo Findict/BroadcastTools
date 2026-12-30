@@ -11,5 +11,8 @@
 
         /// <summary>Empty removes the link with a name in the game, null keeps it.</summary>
         public string? GameName { get; set; }
+
+        /// <summary>Empty removes the nickname, null keeps it.</summary>
+        public string? Nickname { get; set; }
     }
 }

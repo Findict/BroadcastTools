@@ -1,0 +1,15 @@
+@* A team with its logo. Without a team it is a reserve driver, unless something else is given. *@
+@using BroadcastTools.Repository.Models.Output
+
+<span class="team-name">
+    <TeamBadge Class="team-badge-small" Color="@Team?.Color" LogoUrl="@TeamLogos.GetUrl(Team)">@(Team == null ? (Unknown == null ? "R" : "–") : "")</TeamBadge>
+    <span class="ellipsis @(Team == null ? "muted" : "")">@(Team?.Name ?? Unknown ?? "Reserve driver")</span>
+</span>
+
+@code {
+    [Parameter, EditorRequired]
+    public Team? Team { get; set; }
+
+    [Parameter]
+    public string? Unknown { get; set; }
+}

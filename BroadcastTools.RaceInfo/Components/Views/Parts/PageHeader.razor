@@ -4,7 +4,13 @@
         {
             <a class="page-header-back" href="@BackHref"><MudIcon Icon="@Icons.Material.Filled.ArrowBack" Size="Size.Small" /> @BackText</a>
         }
-        <h3>@Title</h3>
+        <div class="page-header-title">
+            @if (!string.IsNullOrEmpty(FlagCode))
+            {
+                <span class="fi fi-@FlagCode row-flag"></span>
+            }
+            <h3>@Title</h3>
+        </div>
         @if (Subtitle != null)
         {
             <div class="muted">@Subtitle</div>
@@ -16,6 +22,9 @@
 @code {
     [Parameter, EditorRequired]
     public string Title { get; set; } = string.Empty;
+
+    [Parameter]
+    public string? FlagCode { get; set; }
 
     [Parameter]
     public string? Subtitle { get; set; }

@@ -31,7 +31,7 @@ public class SeriesProcessor : ISeriesProcessor
         return [.. series.OrderByDescending(s => s.IsActive).ThenByDescending(s => s.FirstRace).ThenByDescending(s => s.Id)];
     }
 
-    public async Task<SerieDetails> GetSerieAsync(int? id)
+    public async Task<SerieDetails?> GetSerieAsync(int? id)
     {
         // Not tracked, so changes made in another browser tab are always picked up.
         // Split, because a single query returns every combination of driver, result, race and team.
@@ -47,6 +47,8 @@ public class SeriesProcessor : ISeriesProcessor
             .Include(s => s.Teams).ThenInclude(t => t.Logo)
             .Include(s => s.Teams).ThenInclude(t => t.CarSpec)
             .FirstOrDefaultAsync(s => s.Id == id);
+
+        if (localSeries == null) return null;
 
         var scoringTableIds = localSeries.Races.Select(r => r.ScoringTableId).ToList();
         var scoringTables = await _dbContext.ScoringTables.AsNoTracking().Include(s => s.Scorings)
@@ -117,15 +119,7 @@ public class SeriesProcessor : ISeriesProcessor
                                        StringComparison.Ordinal) < 0) + 1,
                     Results =
                     [
-                        .. e.Driver.Results.Where(res => res.Race.SeriesId == id).Select(r => new DriverResult
-                        {
-                            RaceId = r.RaceId,
-                            TeamId = r.TeamId,
-                            FastestLap = r.HadFastestLap,
-                            Position = r.Position,
-                            Points = GetRacePoints(r),
-                            Status = r.Status,
-                        })
+                        .. e.Driver.Results.Where(res => res.Race.SeriesId == id).Select(ResultFromDbObject)
                     ],
                 }).OrderBy(p => p.Position)
             ],
@@ -309,6 +303,16 @@ public class SeriesProcessor : ISeriesProcessor
             Team = dbItem.Team != null ? new Team(dbItem.Team) : null,
         };
     }
+
+    internal static DriverResult ResultFromDbObject(DbDriverResult result) => new()
+    {
+        RaceId = result.RaceId,
+        TeamId = result.TeamId,
+        FastestLap = result.HadFastestLap,
+        Position = result.Position,
+        Points = GetRacePoints(result),
+        Status = result.Status,
+    };
 
     private static int GetRacePoints(DbDriverResult result)
     {

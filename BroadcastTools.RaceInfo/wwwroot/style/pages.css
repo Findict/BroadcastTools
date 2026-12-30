@@ -18,6 +18,11 @@ main:has(.edit-page) {
     text-transform: none;
 }
 
+/* Buttons that are links keep their colour. */
+.edit-page a.mud-button-root:hover {
+    color: white;
+}
+
 .page-header {
     display: flex;
     flex-wrap: wrap;
@@ -102,4 +107,162 @@ main:has(.edit-page) {
     overflow: hidden;
     text-overflow: ellipsis;
     white-space: nowrap;
+}
+
+.page-header-title {
+    display: flex;
+    align-items: center;
+    gap: 0.9rem;
+}
+
+.page-header-title .row-flag {
+    width: 2.9rem;
+    height: 2.2rem;
+}
+
+/* Results. */
+
+.data-link {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.75rem;
+    min-width: 0;
+    max-width: 100%;
+    color: inherit;
+    font-weight: 600;
+    text-decoration: none;
+    vertical-align: middle;
+}
+
+.data-link:hover,
+.data-link:focus-visible {
+    text-decoration: underline;
+    text-underline-offset: 0.2em;
+    outline: none;
+}
+
+.team-name {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.6rem;
+    min-width: 0;
+    max-width: 100%;
+    vertical-align: middle;
+}
+
+.team-badge-small {
+    width: 1.9rem;
+    height: 1.9rem;
+    font-size: 0.85rem;
+    border-radius: 5px;
+}
+
+.finish {
+    display: inline-flex;
+    flex: none;
+    align-items: center;
+    justify-content: center;
+    width: 2.4rem;
+    height: 1.7rem;
+    font-size: 0.9rem;
+    font-weight: 600;
+    font-variant-numeric: tabular-nums;
+    background: rgb(255 255 255 / 7%);
+    border-radius: 5px;
+}
+
+.finish-1 {
+    color: #1f1a08;
+    background: #e8c34a;
+}
+
+.finish-2 {
+    color: #1a1c20;
+    background: #c3c9d1;
+}
+
+.finish-3 {
+    color: #fff;
+    background: #a5652f;
+}
+
+.finish-dnf {
+    color: var(--panel-muted);
+    font-size: 0.75rem;
+    background: none;
+}
+
+.finish-fastest {
+    box-shadow: 0 0 0 2px #b44cf0;
+}
+
+.results-table {
+    width: 100%;
+    border-collapse: collapse;
+}
+
+.results-table th,
+.results-table td {
+    padding: 0.35rem 0.6rem;
+}
+
+.results-table th {
+    color: var(--panel-muted);
+    font-size: 0.85rem;
+    font-weight: 600;
+    white-space: nowrap;
+    border-bottom: 1px solid var(--panel-line);
+}
+
+.results-table tbody tr:nth-child(even) {
+    background: rgb(255 255 255 / 3%);
+}
+
+.results-table .number {
+    text-align: right;
+    font-variant-numeric: tabular-nums;
+}
+
+.results-table .race-column {
+    padding-inline: 0.25rem;
+    text-align: center;
+}
+
+.results-table .race-column a {
+    display: inline-flex;
+    border-radius: 3px;
+}
+
+.results-table .race-column a:hover,
+.results-table .race-column a:focus-visible {
+    outline: 2px solid var(--panel-accent);
+    outline-offset: 2px;
+}
+
+.standing {
+    width: 3.5rem;
+}
+
+.standing,
+.total {
+    font-weight: 600;
+}
+
+.nowrap {
+    white-space: nowrap;
+}
+
+.results-scroll {
+    overflow-x: auto;
+}
+
+.results-columns {
+    display: grid;
+    grid-template-columns: minmax(0, 2fr) minmax(0, 3fr);
+    align-items: start;
+    gap: 1.25rem;
+}
+
+.results-columns > :only-child {
+    grid-column: 1 / -1;
 }

@@ -67,6 +67,30 @@ namespace BroadcastTools.Repository.Processors
             return true;
         }
 
+        public async Task<List<RaceRecord>> GetResults(int? driverId = null, int? raceId = null)
+        {
+            var results = await _dbContext.DriverResults.AsNoTrackingWithIdentityResolution().AsSplitQuery()
+                .Include(r => r.Race).ThenInclude(r => r.ScoringTable).ThenInclude(s => s!.Scorings)
+                .Include(r => r.Driver).ThenInclude(d => d.Entries)
+                .Include(r => r.Team).ThenInclude(t => t.Logo)
+                .Include(r => r.Team).ThenInclude(t => t.CarSpec)
+                .Where(r => (driverId == null || r.DriverId == driverId) && (raceId == null || r.RaceId == raceId))
+                .OrderBy(r => r.Race.StartTime).ThenBy(r => r.RaceId).ThenBy(r => r.Position)
+                .ToListAsync();
+
+            return
+            [
+                .. results.Select(r => new RaceRecord
+                {
+                    Race = new Race(r.Race),
+                    Driver = DriverProcessor.DriverFromDbObject(r.Driver),
+                    DriverNumber = r.Driver.Entries.FirstOrDefault(e => e.SeriesId == r.Race.SeriesId)?.DriverNumber,
+                    Team = r.Team == null ? null : new Team(r.Team),
+                    Result = SeriesProcessor.ResultFromDbObject(r),
+                })
+            ];
+        }
+
         public Task<int> CountResults(int? driverId = null, int? raceId = null, int? teamId = null, int? seriesId = null) =>
             _dbContext.DriverResults.CountAsync(r =>
                 (driverId == null || r.DriverId == driverId)

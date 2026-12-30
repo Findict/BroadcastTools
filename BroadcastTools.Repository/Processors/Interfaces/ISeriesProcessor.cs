@@ -9,7 +9,7 @@ public interface ISeriesProcessor
     /// <summary>Returns the active series first, then the others from the latest to the earliest, and those without dates last.</summary>
     Task<List<Serie>> GetSeriesAsync();
     
-    Task<SerieDetails> GetSerieAsync (int? id);
+    Task<SerieDetails?> GetSerieAsync(int? id);
     
     Task<bool> EditSeries(EditSeriesModel seriesForm);
     

@@ -10,6 +10,8 @@
 
         public string? GameName { get; set; }
 
+        public string? Nickname { get; set; }
+
         /// <summary>Puts the driver in this series right away, with the number and the team.</summary>
         public int? SeriesId { get; set; }
 

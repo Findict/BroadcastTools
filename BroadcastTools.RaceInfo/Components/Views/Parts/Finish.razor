@@ -1,0 +1,22 @@
+@* Where a driver finished: medal colours for the podium, a purple corner for the fastest lap. *@
+@using BroadcastTools.RaceInfo.Constants
+@using BroadcastTools.Repository.Models.Output
+
+<span class="finish @Medal @(Result.FastestLap ? "finish-fastest" : "")" title="@Description">@(IsUnplaced ? "DNF" : Result.Position)</span>
+
+@code {
+    [Parameter, EditorRequired]
+    public DriverResult Result { get; set; } = default!;
+
+    private bool IsDnf => Result.Status == DriverStateColumn.Dnf;
+
+    /// <summary>Some who retired still got points for their position.</summary>
+    private bool IsUnplaced => IsDnf && Result.Points == 0;
+
+    private string Medal => IsUnplaced ? "finish-dnf" : Result.Position is >= 1 and <= 3 ? $"finish-{Result.Position}" : "";
+
+    private string Description =>
+        (IsUnplaced ? "Did not finish" : IsDnf ? $"P{Result.Position}, did not finish" : $"P{Result.Position}")
+        + (Result.FastestLap ? ", fastest lap" : "")
+        + $", {Result.Points} {(Result.Points == 1 ? "point" : "points")}";
+}
