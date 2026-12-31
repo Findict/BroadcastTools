@@ -1,23 +1,28 @@
 <script setup lang="ts">
 import { ref } from 'vue'
+import { useRoute } from 'vue-router'
 import type { ScoredResult } from '../../shared/standings'
 import AppDialog from './AppDialog.vue'
 
 /** What the stewards have to say about a result: the penalty, or that they are still looking at it. */
-defineProps<{ result: ScoredResult; name: string }>()
+const props = defineProps<{ result: ScoredResult; name: string }>()
 
+const route = useRoute()
 const isOpen = ref(false)
+
+/** On the page of the race, its reports are further down. */
+const linkTo = (reportId: number) => (route.path === `/races/${props.result.raceId}` ? `#report-${reportId}` : `/reports/${reportId}`)
 </script>
 
 <template>
   <span class="note">
     <span v-if="result.isInvestigated" class="badge investigated">Under investigation</span>
-    <RouterLink v-if="result.penalties.length === 1" :to="`/races/${result.raceId}#report-${result.penalties[0].reportId}`">{{ result.penalties[0].text }}</RouterLink>
+    <RouterLink v-if="result.penalties.length === 1" :to="linkTo(result.penalties[0].reportId)">{{ result.penalties[0].text }}</RouterLink>
     <button v-else-if="result.penalties.length > 1" type="button" class="text-button" @click="isOpen = true">{{ result.penalties.length }} penalties</button>
 
     <AppDialog v-if="isOpen" :title="`Penalties of ${name}`" @close="isOpen = false">
       <ul>
-        <li v-for="penalty in result.penalties" :key="penalty.reportId"><RouterLink :to="`/races/${result.raceId}#report-${penalty.reportId}`" @click="isOpen = false">{{ penalty.text }}</RouterLink></li>
+        <li v-for="penalty in result.penalties" :key="penalty.reportId"><RouterLink :to="linkTo(penalty.reportId)" @click="isOpen = false">{{ penalty.text }}</RouterLink></li>
       </ul>
     </AppDialog>
   </span>

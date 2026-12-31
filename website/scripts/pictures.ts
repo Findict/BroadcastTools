@@ -2,7 +2,7 @@ import { existsSync, readFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { createCanvas, GlobalFonts, loadImage, type Image } from '@napi-rs/canvas'
 import type { ArticleSummary } from '../shared/articles'
-import type { Race } from '../shared/league'
+import type { Race, ReportSummary } from '../shared/league'
 import type { Career, League, SeasonView } from '../shared/standings'
 import { getFacts, getTools, GOLD_LINE, medal, MEDALS, type Fact } from '../src/drawing'
 import { PICTURE_HEIGHT as HEIGHT, PICTURE_WIDTH as WIDTH } from './previews'
@@ -13,6 +13,7 @@ export type Subject =
   | { type: 'site' }
   | { type: 'driver'; career: Career }
   | { type: 'race'; view: SeasonView; race: Race }
+  | { type: 'report'; view: SeasonView; race: Race; report: ReportSummary }
   | { type: 'season'; view: SeasonView }
   | { type: 'article'; article: ArticleSummary }
 
@@ -199,8 +200,7 @@ export function createPainter(league: League | undefined, load: (path: string) =
       const [, first, last] = /^(.+) (Grand Prix|Sprint)$/.exec(race.title) ?? [null, race.title, null]
       write(first, SIDE, last ? 154 : 200, 126, ROOM - 290, 'white', heavy)
       if (last) write(last, SIDE, 268, 126, ROOM, 'white', heavy)
-      const round = race.roundNumber && `Round ${race.roundNumber} of ${view.races.length}`
-      write([seasonName(view.season), round, podium.length > 0 && race.startTime && formatDate(race.startTime)].filter(Boolean).join('  ·  '), SIDE, 336, 40, 880, LABEL, semibold)
+      write(when(race, view, podium.length > 0), SIDE, 336, 40, 880, LABEL, semibold)
       noShadow()
 
       const column = (ROOM + 30) / 3
@@ -216,6 +216,40 @@ export function createPainter(league: League | undefined, load: (path: string) =
         write(race.startTime ? formatDay(race.startTime) : 'No date yet', SIDE, 520, 82, ROOM, 'white', heavy)
         write([race.startTime && formatLeagueTime(race.startTime), race.laps && plural(race.laps, 'lap')].filter(Boolean).join('  ·  '), SIDE, 578, 40, ROOM, LABEL)
       }
+    }
+
+    if (subject.type === 'report') {
+      const { race, view, report } = subject
+      const flag = await getFlag(race.flagCode)
+
+      tint()
+      tools.glass(WIDTH, HEIGHT, 345, 62, 8)
+      if (flag) tools.flagCorner(asSource(flag), WIDTH, 40)
+      shadow(8, 0.7, 3)
+      write('Steward report', SIDE, 94, 48, 700, LIME, semibold)
+      write(race.title, SIDE, 200, 116, ROOM - 290, 'white', heavy)
+      write(when(race, view, true), SIDE, 260, 40, ROOM - 290, LABEL, semibold)
+      noShadow()
+
+      // Those with a penalty matter most, when there are too many to show.
+      const drivers = report.drivers.toSorted((a, b) => Number(a.penalty === null) - Number(b.penalty === null))
+      const shown = drivers.length > 4 ? drivers.slice(0, 3) : drivers
+      const rows = drivers.length > 4 ? 4 : drivers.length
+      const [size, step] = rows <= 2 ? [64, 92] : rows === 3 ? [54, 70] : [46, 56]
+      const top = 482 + size * 0.35 - ((rows - 1) * step) / 2
+      for (const [i, { driverId, penalty }] of shown.entries()) {
+        const y = top + i * step
+        const driver = league!.drivers.get(driverId)!
+        const own = await getFlag(driver.flagCode)
+        const height = size * 0.72
+        if (own) c.drawImage(asSource(own), SIDE, y - height, (height * 4) / 3, height)
+        const x = SIDE + (height * 4) / 3 + 24
+        write(driver.name, x, y, size, 540 - x, 'white', semibold)
+        c.textAlign = 'right'
+        write(penalty ?? 'No penalty', WIDTH - SIDE, y, size * 0.9, WIDTH - SIDE - 570, penalty === null ? LABEL : '#ffd964', penalty === null ? undefined : semibold)
+        c.textAlign = 'left'
+      }
+      if (shown.length < drivers.length) write(`And ${plural(drivers.length - shown.length, 'other')}`, SIDE, top + 3 * step, size * 0.8, ROOM, LABEL)
     }
 
     if (subject.type === 'season') {
@@ -315,6 +349,12 @@ export function createPainter(league: League | undefined, load: (path: string) =
     c.lineWidth = 2 * BORDER
     c.strokeRect(0, 0, WIDTH, HEIGHT)
     return canvas.toBuffer('image/jpeg', 86)
+
+    /** "Season 8 · Round 8 of 8 · 13 Dec 2026" */
+    function when(race: Race, view: SeasonView, hasDate: boolean) {
+      const round = race.roundNumber && `Round ${race.roundNumber} of ${view.races.length}`
+      return [seasonName(view.season), round, hasDate && race.startTime && formatDate(race.startTime)].filter(Boolean).join('  ·  ')
+    }
 
     /** Behind the text at the top. */
     function tint() {

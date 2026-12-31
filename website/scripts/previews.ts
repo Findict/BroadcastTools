@@ -1,4 +1,5 @@
 import type { ArticleSummary } from '../shared/articles'
+import type { ReportSummary } from '../shared/league'
 import type { Career, League, SeasonView } from '../shared/standings'
 import type { Subject } from './pictures'
 import { formatDate, formatLeagueTime, formatPeriod, ordinal, plural, seasonName } from '../src/format'
@@ -31,6 +32,11 @@ export function getPreviews(league: League, articles: ArticleSummary[]): Preview
     ...articles.map((article) => ({ path: `articles/${article.id}`, title: article.title, description: article.intro, subject: { type: 'article' as const, article } })),
     ...league.seasons.map((view) => ({ path: `seasons/${view.season.id}`, title: view.season.title, description: describeSeason(view), subject: { type: 'season' as const, view } })),
     ...league.seasons.flatMap((view) => view.races.map((race) => ({ path: `races/${race.id}`, title: `${race.title}, ${seasonName(view.season)}`, description: describeRace(league, view, race.id), subject: { type: 'race' as const, view, race } }))),
+    ...league.data.reports.filter((r) => !r.isDraft).map((report) => {
+      const race = league.races.get(report.raceId)!
+      const view = league.getSeason(race.seasonId)!
+      return { path: `reports/${report.id}`, title: `Steward report: ${race.title}, ${seasonName(view.season)}`, description: describeReport(league, report), subject: { type: 'report' as const, view, race, report } }
+    }),
     ...league.data.drivers.map((driver) => ({
       path: `drivers/${driver.id}`,
       title: driver.nickname ? `${driver.name} “${driver.nickname}”` : driver.name,
@@ -60,6 +66,12 @@ function describeRace(league: League, view: SeasonView, id: number) {
     ? [podium.map((r) => `${r.position}. ${league.drivers.get(r.driverId)!.name}`).join(', '), race.startTime && formatDate(race.startTime), about]
     : [race.startTime && `${formatDate(race.startTime)}, ${formatLeagueTime(race.startTime)}`, about]
   return parts.filter(Boolean).map((part) => `${part}.`).join(' ')
+}
+
+function describeReport(league: League, { drivers }: ReportSummary) {
+  const name = (id: number) => league.drivers.get(id)!.name
+  if (drivers.every((d) => d.penalty === null)) return `${drivers.map((d) => name(d.driverId)).join(', ')}: no penalty.`
+  return `${drivers.map((d) => `${name(d.driverId)}: ${d.penalty ?? 'no penalty'}`).join('. ')}.`
 }
 
 function describeDriver(career: Career) {

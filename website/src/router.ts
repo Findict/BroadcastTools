@@ -21,6 +21,7 @@ export const router = createRouter({
     { path: '/seasons/:id(\\d+)', component: () => import('./pages/SeasonPage.vue'), props: withId },
     { path: '/races/:id(\\d+)', component: () => import('./pages/RacePage.vue'), props: withId },
     { path: '/races/:id(\\d+)/report', component: () => import('./pages/StoryPage.vue'), props: withId, meta: { title: 'Your race report' } },
+    { path: '/reports/:id(\\d+)', component: () => import('./pages/ReportPage.vue'), props: withId },
     { path: '/drivers', component: () => import('./pages/DriversPage.vue'), meta: { title: 'Drivers' } },
     { path: '/drivers/:id(\\d+)', component: () => import('./pages/DriverPage.vue'), props: withId },
     { path: '/records', component: () => import('./pages/RecordsPage.vue'), meta: { title: 'Records' } },

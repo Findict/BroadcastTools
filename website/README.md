@@ -12,7 +12,7 @@ Both have a free plan that is more than enough for this.
 
 Every push to `main` puts the site online, through `.github/workflows/website.yml`. That file is the only thing outside this folder, because GitHub only looks there.
 
-It also runs every night. That is for the previews of links in Discord and other apps: each race, season, driver and article gets a small page with its own title, description and picture, made from the data at that moment (see `scripts/pictures.ts`). GitHub stops this after 60 days without any change in the repository and sends an email about it. One click on **Actions → Website → Enable workflow** starts it again.
+It also runs every night. That is for the previews of links in Discord and other apps: each race, season, driver, article and steward report gets a small page with its own title, description and picture, made from the data at that moment (see `scripts/pictures.ts`). GitHub stops this after 60 days without any change in the repository and sends an email about it. One click on **Actions → Website → Enable workflow** starts it again.
 
 ## Setting it up (once)
 
@@ -103,7 +103,7 @@ Good to know:
 
 ## Steward reports
 
-Stewards can put drivers under investigation, on the page of a race or under **Manage**. That starts a report as a draft. Until it is published, visitors only see that those drivers are under investigation: the API sends nothing else of a draft to them. After that, the report is on the page of the race, and the penalties are in the results with a link to it.
+Stewards can put drivers under investigation, on the page of a race or under **Manage**. That starts a report as a draft. Until it is published, visitors only see that those drivers are under investigation: the API sends nothing else of a draft to them. After that, the report is on the page of the race, and the penalties are in the results with a link to it. Every published report also has a page of its own, with a **Copy link** button to share it.
 
 When a report is published, the steward also sees the order of the race, with the penalties of that report already in it, and can change it. Stewards can also change the order without a report, to correct a mistake. First come the drivers who finished, then those who did not, and then those who are disqualified, who get no points. That **final order** counts for the points and all standings. The result on track is kept next to it, which is the one that you see when you edit the results. When the result on track changes later on, by hand or from the broadcasting app, the final order stays and the site asks the stewards to check it. The broadcasting app gets the final order with **Get data from website**. Its standings use it, but race control always shows the result on track.
 

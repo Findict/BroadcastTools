@@ -29,7 +29,7 @@ export function describeSubject(league: League, { type, id }: Subject): SubjectV
   if (!race) return undefined
   const season = seasonName(league.getSeason(race.seasonId)!.season)
   if (report) {
-    return { ...shared, name: report.drivers.map((d) => league.drivers.get(d.driverId)?.name).join(', '), sub: `Steward report · ${race.title}, ${season}`, flagCode: race.flagCode, to: `/races/${race.id}#report-${id}` }
+    return { ...shared, name: report.drivers.map((d) => league.drivers.get(d.driverId)?.name).join(', '), sub: `Steward report · ${race.title}, ${season}`, flagCode: race.flagCode, to: `/reports/${id}` }
   }
   return { ...shared, name: race.title, sub: [season, race.startTime && formatDate(race.startTime)].filter(Boolean).join(' · '), flagCode: race.flagCode, to: `/races/${id}` }
 }

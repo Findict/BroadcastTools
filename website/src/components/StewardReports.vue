@@ -3,11 +3,10 @@ import { computed, nextTick, ref, watch } from 'vue'
 import { useRoute } from 'vue-router'
 import type { Race, Report } from '../../shared/league'
 import { call } from '../api'
-import { plural } from '../format'
 import { may, useLeague } from '../store'
 import AppIcon from './AppIcon.vue'
 import InvestigationDialog from './InvestigationDialog.vue'
-import RaceVideo from './RaceVideo.vue'
+import StewardReport from './StewardReport.vue'
 
 /** What the stewards decided about a race. Stewards also see what is still a draft. */
 const props = defineProps<{ race: Race }>()
@@ -65,26 +64,7 @@ watch(() => route.hash, show)
     </div>
 
     <p v-if="error" class="panel empty">{{ error }}</p>
-    <article v-for="report in reports" :id="`report-${report.id}`" :key="report.id" class="panel padded stack" :class="{ target: route.hash === `#report-${report.id}` }">
-      <div class="spread">
-        <h3>{{ names(report.drivers) }}</h3>
-        <RouterLink v-if="may('results')" :to="`/manage/reports/${report.id}`" class="button">Edit report</RouterLink>
-      </div>
-      <RaceVideo v-if="report.videoId" :id="report.videoId" title="incident" />
-      <div>
-        <p class="label">What happened</p>
-        <p class="text">{{ report.description }}</p>
-      </div>
-      <div>
-        <p class="label">Verdict</p>
-        <p class="text">{{ report.verdict }}</p>
-      </div>
-      <ul v-if="report.drivers.some((d) => d.penalty || d.dropped > 0)">
-        <li v-for="d in report.drivers" :key="d.driverId">
-          <strong>{{ league.drivers.get(d.driverId)?.name }}</strong>: {{ d.penalty ?? 'no penalty' }}<span v-if="d.dropped > 0" class="muted"> · dropped {{ plural(d.dropped, 'position') }}</span>
-        </li>
-      </ul>
-    </article>
+    <StewardReport v-for="report in reports" :id="`report-${report.id}`" :key="report.id" :report="report" class="report" :class="{ target: route.hash === `#report-${report.id}` }" />
     <p v-if="!hasPublished && drafts.length === 0" class="muted">There are no reports of this race.</p>
 
     <InvestigationDialog v-if="isAdding" :race-id="race.id" @close="isAdding = false" />
@@ -101,25 +81,11 @@ watch(() => route.hash, show)
   border-top: 1px solid var(--line);
 }
 
-article {
+.report {
   scroll-margin-top: 1rem;
-}
-
-article > .spread:first-child {
-  padding: 0;
 }
 
 .target {
   border-color: var(--lime);
-}
-
-.text {
-  max-width: 45rem;
-  white-space: pre-line;
-}
-
-ul {
-  margin: 0;
-  padding-left: 1.2rem;
 }
 </style>

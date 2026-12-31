@@ -23,7 +23,11 @@ const data: LeagueData = {
   teams: [{ id: 1, seasonId: 1, name: 'Team', color: null, flagCode: null, logoId: null }],
   drivers: ['Ann', 'Bob', 'New'].map((name, i) => ({ id: i + 1, name, nickname: i === 0 ? 'The $& "Voice"' : null, flagCode: null })),
   entries: [1, 2, 3].map((driverId) => ({ seasonId: 1, driverId, driverNumber: null, teamId: 1 })),
-  reports: [],
+  reports: [
+    { id: 7, raceId: 1, isDraft: false, drivers: [{ driverId: 2, penalty: null }, { driverId: 1, penalty: '5 seconds' }] },
+    { id: 8, raceId: 1, isDraft: true, drivers: [{ driverId: 3, penalty: null }] },
+    { id: 9, raceId: 1, isDraft: false, drivers: [1, 2, 3, 1, 2].map((driverId) => ({ driverId, penalty: null })) },
+  ],
   finalPositions: [],
   ordersToCheck: [],
   results: [1, 2].map((driverId) => ({ raceId: 1, driverId, position: driverId, status: 'finished' as const, fastestLap: false, teamId: 1 })),
@@ -37,13 +41,14 @@ describe('link previews', () => {
   const previews = new Map(getPreviews(league, articles).map((p) => [p.path, p]))
 
   it('has every page once', () => {
-    expect([...previews.keys()]).toEqual(['', 'seasons', 'drivers', 'records', 'articles', 'articles/4', 'articles/5', 'seasons/1', 'races/1', 'races/2', 'drivers/1', 'drivers/2', 'drivers/3'])
+    expect([...previews.keys()]).toEqual(['', 'seasons', 'drivers', 'records', 'articles', 'articles/4', 'articles/5', 'seasons/1', 'races/1', 'races/2', 'reports/7', 'reports/9', 'drivers/1', 'drivers/2', 'drivers/3'])
   })
 
   it('tells what is known at that moment', () => {
     expect(previews.get('seasons/1')!.description).toBe('Leader: Ann with 10 points. Leading team: Team. 2 races, Jan – Jul 2027.')
     expect(previews.get('races/1')!.description).toBe('1. Ann, 2. Bob. 31 Jan 2027. Round 1 of 2, 30 laps.')
     expect(previews.get('races/2')!.description).toBe('4 Jul 2027, 19:00 CEST. Round 2 of 2, 30 laps.')
+    expect(previews.get('reports/7')).toMatchObject({ title: 'Steward report: First, Season 1', description: 'Bob: no penalty. Ann: 5 seconds.' })
     expect(previews.get('drivers/1')!.description).toBe('Team in Season 1. 1 win, 1 podium, 1 race.')
     expect(previews.get('drivers/3')!.description).toBe('Team in Season 1. Has not raced yet.')
   })
