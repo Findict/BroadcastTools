@@ -105,6 +105,12 @@ Stewards can put drivers under investigation, on the page of a race or under **M
 
 When a report is published, the steward also sees the order of the race, with the dropped positions of that report already in it, and can change it. That **final order** counts for the points and all standings. The result on track is kept next to it, which is the one that you see when you edit the results. When the result on track changes later on, by hand or from the broadcasting app, the final order stays and the site asks the stewards to check it. The broadcasting app gets the final order with **Get data from website**.
 
+## Articles
+
+Editors write articles under **Manage → Articles**. A new one is a draft that only editors can see, until it is published. The newest three are on the home page and all of them on `/articles`. An article can have one picture at the top (the site makes it smaller by itself), and can be about one season, race or driver. The author is only named when they have a confirmed driver profile.
+
+The text can have headings, lists, quotes, links, bold and italic (see `shared/text.ts`). It is never shown as HTML, so nothing that someone types can do anything on the page of a reader. A link to a new article works right away, but Discord only shows its own title and picture after the next deployment, which is every night.
+
 ## Videos and the calendar
 
 - Every race can have a link to its video on YouTube, under **Manage → Seasons → the race**. YouTube is only contacted for the picture until a visitor presses play.

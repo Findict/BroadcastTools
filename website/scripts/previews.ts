@@ -1,3 +1,4 @@
+import type { ArticleSummary } from '../shared/articles'
 import type { Career, League, SeasonView } from '../shared/standings'
 import { formatDate, formatLeagueTime, formatPeriod, ordinal, plural, seasonName } from '../src/format'
 
@@ -7,18 +8,22 @@ export interface Preview {
   path: string
   title: string
   description: string
+  /** The full address of a picture, instead of the one of the site. */
+  picture?: string
 }
 
 export const SITE_NAME = 'SSR Grand Prix Classics'
 
 export const HOME: Preview = { path: '', title: SITE_NAME, description: 'Seasons, race results and drivers of the SemiSlickRacing Grand Prix Classics.' }
 
-export function getPreviews(league: League): Preview[] {
+export function getPreviews(league: League, articles: ArticleSummary[], apiUrl = ''): Preview[] {
   return [
     HOME,
     { path: 'seasons', title: 'Seasons', description: `All ${league.seasons.length} seasons of the SemiSlickRacing Grand Prix Classics, with their calendars, results and standings.` },
     { path: 'drivers', title: 'Drivers', description: 'Everyone who ever raced in the SemiSlickRacing Grand Prix Classics.' },
     { path: 'records', title: 'Records', description: 'The most championships, wins, podiums, fastest laps and wins in a row of all seasons.' },
+    { path: 'articles', title: 'Articles', description: 'News and stories about the SemiSlickRacing Grand Prix Classics.' },
+    ...articles.map((article) => ({ path: `articles/${article.id}`, title: article.title, description: article.intro, picture: article.pictureVersion ? `${apiUrl}/api/pictures/${article.pictureVersion}` : undefined })),
     ...league.seasons.map((view) => ({ path: `seasons/${view.season.id}`, title: view.season.title, description: describeSeason(view) })),
     ...league.seasons.flatMap((view) => view.races.map((race) => ({ path: `races/${race.id}`, title: `${race.title}, ${seasonName(view.season)}`, description: describeRace(league, view, race.id) }))),
     ...league.data.drivers.map((driver) => ({
@@ -75,7 +80,7 @@ const escape = (text: string) => text.replaceAll('&', '&amp;').replaceAll('"', '
  * @param html The page as it was built, with the title and description of the home page.
  * @param siteUrl The full address of the site without a slash at the end, as a picture needs that.
  */
-export function addPreview(html: string, { path, title, description }: Preview, siteUrl: string | undefined) {
+export function addPreview(html: string, { path, title, description, picture }: Preview, siteUrl: string | undefined) {
   const property = (name: string, content: string) => `<meta property="${name}" content="${escape(content)}" />`
   const tags = [
     `<title>${escape(title === SITE_NAME ? title : `${title} · ${SITE_NAME}`)}</title>`,
@@ -87,9 +92,7 @@ export function addPreview(html: string, { path, title, description }: Preview, 
     ...(siteUrl
       ? [
           property('og:url', `${siteUrl}/${path}`),
-          property('og:image', `${siteUrl}/preview.jpg`),
-          property('og:image:width', '1200'),
-          property('og:image:height', '630'),
+          ...(picture ? [property('og:image', picture)] : [property('og:image', `${siteUrl}/preview.jpg`), property('og:image:width', '1200'), property('og:image:height', '630')]),
           '<meta name="twitter:card" content="summary_large_image" />',
         ]
       : []),

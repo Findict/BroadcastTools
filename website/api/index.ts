@@ -1,4 +1,5 @@
 import { isAllowed, type Permission } from '../shared/league'
+import * as articles from './articles'
 import * as auth from './auth'
 import * as claims from './claims'
 import { HttpError, json, type Context, type Env } from './http'
@@ -17,6 +18,9 @@ export const routes: [method: string, path: string, access: Access, handler: Han
   ['GET', '/api/logos/*', 'public', league.getLogo],
   ['GET', '/api/calendar.ics', 'public', league.getCalendar],
   ['GET', '/api/races/:/reports', 'public', reports.listReports],
+  ['GET', '/api/articles', 'public', articles.listArticles],
+  ['GET', '/api/articles/:', 'public', articles.getArticle],
+  ['GET', '/api/pictures/*', 'public', articles.getPicture],
 
   ['GET', '/api/auth/login', 'public', auth.login],
   ['GET', '/api/auth/callback', 'public', auth.callback],
@@ -64,6 +68,14 @@ export const routes: [method: string, path: string, access: Access, handler: Han
   ['POST', '/api/logos', 'steward', league.addLogo],
   ['PUT', '/api/logos/:', 'steward', league.editLogo],
   ['DELETE', '/api/logos/:', 'steward', league.deleteLogo],
+
+  ['GET', '/api/drafts', 'editor', articles.listDrafts],
+  ['GET', '/api/drafts/:', 'editor', articles.getDraft],
+  ['POST', '/api/articles', 'editor', articles.addArticle],
+  ['PUT', '/api/articles/:', 'editor', articles.editArticle],
+  ['DELETE', '/api/articles/:', 'editor', articles.deleteArticle],
+  ['PUT', '/api/articles/:/picture', 'editor', articles.setPicture],
+  ['DELETE', '/api/articles/:/picture', 'editor', articles.deletePicture],
 
   ['GET', '/api/members', 'admin', auth.listMembers],
   ['PUT', '/api/members/:/permissions', 'admin', auth.setPermissions],

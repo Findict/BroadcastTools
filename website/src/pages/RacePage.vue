@@ -3,6 +3,7 @@ import { computed, ref, watchEffect } from 'vue'
 import AppIcon from '../components/AppIcon.vue'
 import FlagIcon from '../components/FlagIcon.vue'
 import CalendarDialog from '../components/CalendarDialog.vue'
+import RelatedArticles from '../components/RelatedArticles.vue'
 import RaceVideo from '../components/RaceVideo.vue'
 import ResultRow from '../components/ResultRow.vue'
 import StewardReports from '../components/StewardReports.vue'
@@ -57,6 +58,8 @@ watchEffect(() => setTitle(race.value && view.value && `${race.value.title}, ${s
     </section>
 
     <StewardReports v-if="results.length > 0 || league.getReports(id).length > 0" :race="race" />
+
+    <RelatedArticles about="raceId" :id="id" />
 
     <nav class="spread" aria-label="Other races">
       <RouterLink v-if="neighbours.previous" :to="`/races/${neighbours.previous.id}`" class="text-button"><AppIcon name="left" />{{ neighbours.previous.title }}</RouterLink>

@@ -3,6 +3,7 @@ import { dirname, join } from 'node:path'
 import vue from '@vitejs/plugin-vue'
 import { defineConfig, type Plugin } from 'vite'
 import { addPreview, getPreviews, HOME, type Preview } from './scripts/previews'
+import type { ArticleSummary } from './shared/articles'
 import type { LeagueData } from './shared/league'
 import { League } from './shared/standings'
 import { toLeagueTime } from './shared/time'
@@ -40,17 +41,23 @@ function makePages(): Plugin {
 
 async function loadPreviews(): Promise<Preview[]> {
   if (!process.env.VITE_API_URL) return []
-  let data: LeagueData
-  try {
-    const response = await fetch(new URL('/api/league', process.env.VITE_API_URL), { signal: AbortSignal.timeout(30_000) })
+  const { origin } = new URL(process.env.VITE_API_URL)
+  const load = async <T>(path: string) => {
+    const response = await fetch(origin + path, { signal: AbortSignal.timeout(30_000) })
     if (!response.ok) throw new Error(`status ${response.status}`)
-    data = (await response.json()) as LeagueData
+    return (await response.json()) as T
+  }
+
+  let data: LeagueData
+  let articles: ArticleSummary[]
+  try {
+    ;[data, articles] = await Promise.all([load<LeagueData>('/api/league'), load<ArticleSummary[]>('/api/articles')])
   } catch (e) {
     // The site itself works without them.
-    console.warn(`::warning::Links to races, seasons and drivers have no preview of their own, as the API gave no data: ${(e as Error).message}`)
+    console.warn(`::warning::Links to races, seasons, drivers and articles have no preview of their own, as the API gave no data: ${(e as Error).message}`)
     return []
   }
-  return getPreviews(new League(data, toLeagueTime(new Date())))
+  return getPreviews(new League(data, toLeagueTime(new Date())), articles, origin)
 }
 
 export default defineConfig({

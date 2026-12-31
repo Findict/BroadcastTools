@@ -13,6 +13,8 @@ export const setToken = (token: string | null) => (token === null ? localStorage
 
 export const logoUrl = (version: string) => `${BASE}/api/logos/${version}`
 
+export const pictureUrl = (version: string) => `${BASE}/api/pictures/${version}`
+
 /** The races for calendar apps, which keep looking here for changes. */
 export const calendarUrl = `${new URL(BASE, location.href).origin}/api/calendar.ics`
 

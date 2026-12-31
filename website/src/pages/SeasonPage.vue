@@ -4,6 +4,7 @@ import { useRoute, useRouter } from 'vue-router'
 import { logoUrl } from '../api'
 import NextRace from '../components/NextRace.vue'
 import RaceRow from '../components/RaceRow.vue'
+import RelatedArticles from '../components/RelatedArticles.vue'
 import ResultsGrid from '../components/ResultsGrid.vue'
 import StandingRows from '../components/StandingRows.vue'
 import { formatPeriod, plural, statusName } from '../format'
@@ -60,6 +61,8 @@ const tab = computed(() => (String(route.query.tab) in tabs.value ? String(route
       <ResultsGrid v-else-if="tab === 'results'" :view="view" />
       <StandingRows v-else :view="view" :type="tab === 'teams' ? 'teams' : 'drivers'" />
     </section>
+
+    <RelatedArticles about="seasonId" :id="id" />
   </div>
 </template>
 

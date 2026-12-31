@@ -5,6 +5,7 @@ import CardDialog from '../components/CardDialog.vue'
 import DriverDialog from '../components/DriverDialog.vue'
 import DriverHero from '../components/DriverHero.vue'
 import RankRow from '../components/RankRow.vue'
+import RelatedArticles from '../components/RelatedArticles.vue'
 import ResultRow from '../components/ResultRow.vue'
 import { formatPeriod, plural, seasonName } from '../format'
 import { setTitle } from '../router'
@@ -63,6 +64,8 @@ watchEffect(() => setTitle(career.value?.driver.name))
         <p v-if="career.results.length === 0" class="empty">No results yet.</p>
       </section>
     </div>
+
+    <RelatedArticles about="driverId" :id="id" />
 
     <CardDialog v-if="isShowingCard" :career="career" @close="isShowingCard = false" />
     <DriverDialog v-if="isEditing" :driver="career.driver" @close="isEditing = false" />

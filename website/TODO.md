@@ -30,10 +30,10 @@ To decide:
 Mind this: publishing from the broadcasting app sends the flag of every driver along, so it would undo the change. Names that an admin approved are already protected against that (`has_approved_names`), and this needs the same.
 
 ## Articles
-- [ ] Editors can write, change and publish articles
-- [ ] Show the newest ones on the home page
+- [x] Editors can write, change and publish articles
+- [x] Show the newest ones on the home page
 
-To decide: whether an article can be linked to a race, season or driver, and whether it can have pictures.
+An article can be about one season, race or driver, and is then shown on that page too. It can have one picture, at the top.
 
 ## Race reports by drivers
 - [ ] Everyone with a confirmed driver profile can write a report of a race from their own perspective. No other permission is needed

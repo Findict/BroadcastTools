@@ -1,5 +1,7 @@
 <script setup lang="ts">
 import { computed } from 'vue'
+import { articles } from '../articles'
+import ArticleList from '../components/ArticleList.vue'
 import FlagIcon from '../components/FlagIcon.vue'
 import MyDriver from '../components/MyDriver.vue'
 import NextRace from '../components/NextRace.vue'
@@ -31,6 +33,14 @@ const upcoming = computed(() =>
     <h1 v-else class="hidden">SSR Grand Prix Classics</h1>
 
     <NextRace v-if="upcoming" :view="upcoming" />
+
+    <section v-if="articles && articles.length > 0" class="stack">
+      <div class="spread">
+        <h2>Latest articles</h2>
+        <RouterLink v-if="articles.length > 3" to="/articles" class="text-button">All articles</RouterLink>
+      </div>
+      <ArticleList :articles="articles.slice(0, 3)" />
+    </section>
 
     <div v-if="latestRace && season" class="columns home">
       <section class="panel">

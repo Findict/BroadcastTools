@@ -3,6 +3,7 @@ import { computed, onUnmounted, reactive, ref } from 'vue'
 import type { Logo } from '../../shared/league'
 import { call, logoUrl } from '../api'
 import { plural } from '../format'
+import { shrinkPicture } from '../picture'
 import { showMessage, useLeague } from '../store'
 import FormDialog from './FormDialog.vue'
 
@@ -30,21 +31,7 @@ async function onFile(event: Event) {
   const file = (event.target as HTMLInputElement).files?.[0]
   if (!file) return
   try {
-    const picture = new Image()
-    const url = URL.createObjectURL(file)
-    picture.src = url
-    await picture.decode().finally(() => URL.revokeObjectURL(url))
-
-    const scale = Math.min(1, SIZE / Math.max(picture.naturalWidth, picture.naturalHeight))
-    const canvas = document.createElement('canvas')
-    canvas.width = Math.max(1, Math.round(picture.naturalWidth * scale))
-    canvas.height = Math.max(1, Math.round(picture.naturalHeight * scale))
-    const context = canvas.getContext('2d')!
-    context.imageSmoothingQuality = 'high'
-    context.drawImage(picture, 0, 0, canvas.width, canvas.height)
-
-    const small = await new Promise<Blob | null>((resolve) => canvas.toBlob(resolve, 'image/png'))
-    if (!small) throw new Error()
+    const small = await shrinkPicture(file, SIZE, 'image/png')
     forget()
     image.value = small
     preview.value = URL.createObjectURL(small)
