@@ -1,39 +1,38 @@
-import { MAX_ARTICLE, MAX_TITLE, type Article, type ArticleSummary } from '../shared/articles'
+import { MAX_ARTICLE, MAX_SUBJECTS, MAX_TITLE, subjectTypes, type Article, type ArticleSummary, type Subject } from '../shared/articles'
 import { getIntro } from '../shared/text'
-import { done, HttpError, json, now, readBody, type Context, type Env } from './http'
+import { done, Fields, HttpError, json, now, readBody, type Context, type Env } from './http'
 import { created, getImageType, getLogoVersion, id } from './league'
 
 /** The site makes pictures smaller before it sends them. */
 export const MAX_PICTURE_BYTES = 1_000_000
 
-type ArticleRow = Omit<Article, 'intro'>
+/** "about" is a list as JSON. */
+type Row<T> = Omit<T, 'about'> & { about: string }
 
-const select = (text: string) => `SELECT a.id, a.title, ${text} AS text, a.season_id AS seasonId, a.race_id AS raceId, a.driver_id AS driverId, a.revision, a.published_at AS publishedAt,
-  p.version AS pictureVersion, c.driver_id AS authorDriverId
-  FROM articles a LEFT JOIN article_pictures p ON p.article_id = a.id LEFT JOIN claims c ON c.user_id = a.author_id AND c.status = 'confirmed'`
+const SUMMARY = `a.id, a.title, a.intro, a.published_at AS publishedAt, p.version AS pictureVersion, c.driver_id AS authorDriverId,
+  (SELECT json_group_array(json_object(
+      'type', CASE WHEN s.season_id IS NOT NULL THEN 'season' WHEN s.race_id IS NOT NULL THEN 'race' WHEN s.driver_id IS NOT NULL THEN 'driver' ELSE 'report' END,
+      'id', COALESCE(s.season_id, s.race_id, s.driver_id, s.report_id)))
+    FROM article_subjects s WHERE s.article_id = a.id) AS about`
+const FROM = `FROM articles a LEFT JOIN article_pictures p ON p.article_id = a.id LEFT JOIN claims c ON c.user_id = a.author_id AND c.status = 'confirmed'`
 
-/** Enough of the text for the first words, whatever formatting is in it. */
-const SUMMARY = select('substr(a.text, 1, 1500)')
-
-function toSummary({ text, revision, ...row }: ArticleRow): ArticleSummary {
-  return { ...row, intro: getIntro(text) }
-}
+const toArticle = <T extends ArticleSummary>(row: Row<T>) => ({ ...row, about: JSON.parse(row.about) as Subject[] })
 
 /** What everyone can read, the newest first. */
 export async function listArticles({ env }: Context) {
-  const { results } = await env.DB.prepare(`${SUMMARY} WHERE a.published_at IS NOT NULL ORDER BY a.published_at DESC, a.id DESC`).all<ArticleRow>()
-  return json(results.map(toSummary))
+  const { results } = await env.DB.prepare(`SELECT ${SUMMARY} ${FROM} WHERE a.published_at IS NOT NULL ORDER BY a.published_at DESC, a.id DESC`).all<Row<ArticleSummary>>()
+  return json(results.map(toArticle))
 }
 
 export async function listDrafts({ env }: Context) {
-  const { results } = await env.DB.prepare(`${SUMMARY} WHERE a.published_at IS NULL ORDER BY a.id DESC`).all<ArticleRow>()
-  return json(results.map(toSummary))
+  const { results } = await env.DB.prepare(`SELECT ${SUMMARY} ${FROM} WHERE a.published_at IS NULL ORDER BY a.id DESC`).all<Row<ArticleSummary>>()
+  return json(results.map(toArticle))
 }
 
-async function findArticle(env: Env, articleId: number, where = ''): Promise<Article> {
-  const row = await env.DB.prepare(`${select('a.text')} WHERE a.id = ? ${where}`).bind(articleId).first<ArticleRow>()
+async function findArticle(env: Env, articleId: number, where = '') {
+  const row = await env.DB.prepare(`SELECT ${SUMMARY}, a.text, a.revision ${FROM} WHERE a.id = ? ${where}`).bind(articleId).first<Row<Article>>()
   if (!row) throw new HttpError(404, 'This article does not exist.')
-  return { ...row, intro: getIntro(row.text) }
+  return toArticle(row)
 }
 
 export const getArticle = async (context: Context) => json(await findArticle(context.env, id(context), 'AND a.published_at IS NOT NULL'))
@@ -52,17 +51,30 @@ export async function editArticle(context: Context) {
   const text = body.optionalText('text', 'The text', MAX_ARTICLE)
   const isPublished = body.bool('isPublished')
   if (isPublished && text === null) throw new HttpError(400, 'Write something before you publish it.')
-  const about = [body.optionalInt('seasonId', 'The season'), body.optionalInt('raceId', 'The race'), body.optionalInt('driverId', 'The driver')]
-  if (about.filter((x) => x !== null).length > 1) throw new HttpError(400, 'An article can only be about one thing.')
+  const about = body.list('about', 'What this article is about', MAX_SUBJECTS).map((x) => {
+    const subject = new Fields(x)
+    return { type: subject.oneOf('type', 'What this article is about', subjectTypes), id: subject.int('id', 'What this article is about') }
+  })
+  const isSame = [id(context), body.int('revision', 'The version')]
+  const title = body.text('title', 'The title', MAX_TITLE)
 
   let result: D1Result
   try {
-    // The date stays the same when something is corrected later on.
-    result = await env.DB.prepare(
-      `UPDATE articles SET title = ?, text = ?, season_id = ?, race_id = ?, driver_id = ?, published_at = CASE WHEN ? THEN COALESCE(published_at, ?) END, revision = revision + 1 WHERE id = ? AND revision = ?`,
-    ).bind(body.text('title', 'The title', MAX_TITLE), text ?? '', ...about, isPublished ? 1 : 0, now(), id(context), body.int('revision', 'The version')).run()
+    // All or nothing. The article itself comes last, as its new revision would stop the others.
+    const results = await env.DB.batch([
+      env.DB.prepare('DELETE FROM article_subjects WHERE article_id = (SELECT id FROM articles WHERE id = ? AND revision = ?)').bind(...isSame),
+      env.DB.prepare(
+        `INSERT INTO article_subjects (article_id, ${subjectTypes.map((type) => `${type}_id`).join(', ')})
+        SELECT DISTINCT a.id, ${subjectTypes.map((type) => `CASE WHEN j.value ->> 'type' = '${type}' THEN j.value ->> 'id' END`).join(', ')}
+        FROM articles a, json_each(?) j WHERE a.id = ? AND a.revision = ?`,
+      ).bind(JSON.stringify(about), ...isSame),
+      // The date stays the same when something is corrected later on.
+      env.DB.prepare('UPDATE articles SET title = ?, text = ?, intro = ?, published_at = CASE WHEN ? THEN COALESCE(published_at, ?) END, revision = revision + 1 WHERE id = ? AND revision = ?')
+        .bind(title, text ?? '', getIntro(text ?? ''), isPublished ? 1 : 0, now(), ...isSame),
+    ])
+    result = results[2]
   } catch (error) {
-    if (String(error).includes('FOREIGN KEY constraint failed')) throw new HttpError(409, 'What this article is about no longer exists.')
+    if (String(error).includes('FOREIGN KEY constraint failed')) throw new HttpError(409, 'Something that this article is about no longer exists. Remove it from the list and try again.')
     throw error
   }
   if (result.meta.changes === 0) {

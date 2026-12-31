@@ -23,7 +23,7 @@ Mind this: publishing from the broadcasting app sends the flag of every driver a
 - [x] Editors can write, change and publish articles
 - [x] Show the newest ones on the home page
 
-An article can be about one season, race or driver, and is then shown on that page too. It can have one picture, at the top.
+An article can be about any number of races, drivers, seasons and steward reports, and is then shown on those pages too. The text is Markdown. It can have one picture, at the top.
 
 ## Race reports by drivers
 - [x] Everyone with a confirmed driver profile can write a report of a race from their own perspective. No other permission is needed

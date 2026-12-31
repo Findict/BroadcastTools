@@ -37,7 +37,7 @@ const upcoming = computed(() =>
     <section v-if="articles && articles.length > 0" class="stack">
       <div class="spread">
         <h2>Latest articles</h2>
-        <RouterLink v-if="articles.length > 3" to="/articles" class="text-button">All articles</RouterLink>
+        <RouterLink to="/articles" class="text-button">All articles</RouterLink>
       </div>
       <ArticleList :articles="articles.slice(0, 3)" />
     </section>

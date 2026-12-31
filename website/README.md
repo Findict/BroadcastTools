@@ -109,9 +109,9 @@ When a report is published, the steward also sees the order of the race, with th
 
 ## Articles
 
-Editors write articles under **Manage → Articles**. A new one is a draft that only editors can see, until it is published. The newest three are on the home page and all of them on `/articles`. An article can have one picture at the top (the site makes it smaller by itself), and can be about one season, race or driver. The author is only named when they have a confirmed driver profile.
+Editors write articles under **Manage → Articles**. A new one is a draft that only editors can see, until it is published. The newest three are on the home page and all of them under **Articles** in the menu. An article can have one picture at the top (the site makes it smaller by itself). It can be about any number of races, drivers, seasons and published steward reports: it links to those, and their pages show the article. The author is only named when they have a confirmed driver profile.
 
-The text can have headings, lists, quotes, links, bold and italic (see `shared/text.ts`). It is never shown as HTML, so nothing that someone types can do anything on the page of a reader. A link to a new article works right away, but Discord only shows its own title and picture after the next deployment, which is every night.
+The text is [Markdown](https://commonmark.org/help/), also with tables and ~~struck~~ words (see `shared/text.ts`). Buttons above the text put in the most common things. Race reports by drivers have the same, only without pictures from other websites: those become a link. A text is never shown as HTML, so nothing that someone types can do anything on the page of a reader. A link to a new article works right away, but Discord only shows its own title and picture after the next deployment, which is every night.
 
 ## Race reports by drivers
 

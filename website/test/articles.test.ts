@@ -14,7 +14,7 @@ const list = async (): Promise<ArticleSummary[]> => (await api.call('GET', '/api
 const drafts = async (): Promise<ArticleSummary[]> => (await api.call('GET', '/api/drafts', undefined, boss)).body
 const add = async (title = 'News') => (await api.call('POST', '/api/articles', { title }, boss)).body.id as number
 const draft = async (id: number): Promise<Article> => (await api.call('GET', `/api/drafts/${id}`, undefined, boss)).body
-const edit = async (id: number, body: object) => api.call('PUT', `/api/articles/${id}`, { title: 'News', text: 'Some **text**.', revision: (await draft(id)).revision, ...body }, boss)
+const edit = async (id: number, body: object) => api.call('PUT', `/api/articles/${id}`, { title: 'News', text: 'Some **text**.', about: [], revision: (await draft(id)).revision, ...body }, boss)
 const remove = (id: number) => api.call('DELETE', `/api/articles/${id}`, undefined, boss)
 
 beforeAll(async () => {
@@ -59,16 +59,29 @@ describe('articles', () => {
     for (const id of [a, b]) await remove(id)
   })
 
-  it('can be about one thing, and stay when that is deleted', async () => {
+  it('can be about several things, and stay when one of those is deleted', async () => {
     const id = await add()
-    const raceId = data.races[0].id
-    expect((await edit(id, { raceId, isPublished: true })).status).toBe(204)
-    expect((await list())[0]).toMatchObject({ raceId, seasonId: null, driverId: null })
-    expect((await edit(id, { raceId, seasonId: data.seasons[0].id })).status).toBe(400)
-    expect((await edit(id, { driverId: 999999 })).status).toBe(409)
-    expect((await api.call('DELETE', `/api/races/${raceId}`, undefined, boss)).status).toBe(204)
-    expect((await list())[0]).toMatchObject({ id, raceId: null })
+    const race = { type: 'race', id: data.races[0].id }
+    const { seasonId } = data.races[1]
+    const { driverId } = data.entries.find((e) => e.seasonId === seasonId)!
+    const { id: reportId } = (await api.call('POST', `/api/races/${data.races[1].id}/reports`, { drivers: [{ driverId }] }, boss)).body
+    const others = [{ type: 'season', id: data.seasons[0].id }, { type: 'driver', id: data.drivers[0].id }, { type: 'driver', id: data.drivers[1].id }, { type: 'report', id: reportId }]
+    expect((await edit(id, { about: [race, ...others, race], isPublished: true })).status).toBe(204)
+    expect((await list())[0].about).toHaveLength(5)
+    expect((await list())[0].about).toEqual(expect.arrayContaining([race, ...others]))
+
+    // What is refused leaves everything as it was.
+    expect((await edit(id, { title: 'Other', about: [{ type: 'driver', id: 999999 }] })).status).toBe(409)
+    expect((await edit(id, { about: [], revision: 1 })).status).toBe(409)
+    for (const about of [undefined, 'x', [1], [{ type: 'team', id: 1 }], [{ type: 'race' }], Array(51).fill(race)]) expect((await edit(id, { about })).status).toBe(400)
+    expect(await draft(id)).toMatchObject({ title: 'News', about: { length: 5 } })
+
+    expect((await api.call('DELETE', `/api/races/${race.id}`, undefined, boss)).status).toBe(204)
+    expect((await list())[0]).toMatchObject({ id, about: { length: 4 } })
+    expect((await edit(id, { about: [others[1]], isPublished: true })).status).toBe(204)
+    expect((await list())[0].about).toEqual([others[1]])
     await remove(id)
+    expect(await api.env.DB.prepare('SELECT COUNT(*) AS n FROM article_subjects').first('n')).toBe(0)
   })
 
   it('refuse what makes no sense, and work that would undo that of someone else', async () => {
@@ -79,7 +92,7 @@ describe('articles', () => {
     expect((await edit(id, { text: 'First', revision })).status).toBe(204)
     expect((await edit(id, { text: 'Second', revision })).status).toBe(409)
     expect((await draft(id)).text).toBe('First')
-    expect((await api.call('PUT', '/api/articles/999999', { title: 'x', text: 'x', revision: 1 }, boss)).status).toBe(404)
+    expect((await api.call('PUT', '/api/articles/999999', { title: 'x', text: 'x', about: [], revision: 1 }, boss)).status).toBe(404)
     await remove(id)
   })
 

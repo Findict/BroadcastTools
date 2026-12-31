@@ -3,7 +3,7 @@ import { addPreview, getPreviews } from '../scripts/previews'
 import type { LeagueData } from '../shared/league'
 import { League } from '../shared/standings'
 
-const article = { seasonId: null, raceId: null, driverId: null, authorDriverId: null, publishedAt: 1 }
+const article = { about: [], authorDriverId: null, publishedAt: 1 }
 const articles = [
   { ...article, id: 4, title: 'A <new> season', intro: 'It starts "soon"', pictureVersion: 'ab12' },
   { ...article, id: 5, title: 'Old news', intro: 'Something', pictureVersion: null },

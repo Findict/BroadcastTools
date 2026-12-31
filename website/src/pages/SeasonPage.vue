@@ -62,7 +62,7 @@ const tab = computed(() => (String(route.query.tab) in tabs.value ? String(route
       <StandingRows v-else :view="view" :type="tab === 'teams' ? 'teams' : 'drivers'" />
     </section>
 
-    <RelatedArticles about="seasonId" :id="id" />
+    <RelatedArticles :about="[{ type: 'season', id }]" />
   </div>
 </template>
 

@@ -21,6 +21,8 @@ const view = computed(() => race.value && league.value.getSeason(race.value.seas
 const results = computed(() => league.value.getResults(props.id))
 const hasFinalOrder = computed(() => league.value.data.finalPositions.some((f) => f.raceId === props.id))
 const isAddingToCalendar = ref(false)
+/** Its steward reports are on this page too. */
+const subjects = computed(() => [{ type: 'race' as const, id: props.id }, ...league.value.getReports(props.id).filter((r) => !r.isDraft).map(({ id }) => ({ type: 'report' as const, id }))])
 const neighbours = computed(() => {
   const races = view.value?.races ?? []
   const index = races.findIndex((r) => r.id === props.id)
@@ -62,7 +64,7 @@ watchEffect(() => setTitle(race.value && view.value && `${race.value.title}, ${s
 
     <RaceStories v-if="results.length > 0" :race="race" />
 
-    <RelatedArticles about="raceId" :id="id" />
+    <RelatedArticles :about="subjects" />
 
     <nav class="spread" aria-label="Other races">
       <RouterLink v-if="neighbours.previous" :to="`/races/${neighbours.previous.id}`" class="text-button"><AppIcon name="left" />{{ neighbours.previous.title }}</RouterLink>

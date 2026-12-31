@@ -10,6 +10,7 @@ defineProps<{ articles: ArticleSummary[] }>()
   <ul>
     <li v-for="article in articles" :key="article.id" class="panel">
       <img v-if="article.pictureVersion" :src="pictureUrl(article.pictureVersion)" alt="" loading="lazy" />
+      <span v-else class="picture" />
       <div>
         <p v-if="article.publishedAt" class="muted small">{{ formatMoment(article.publishedAt) }}</p>
         <h3><RouterLink :to="`/articles/${article.id}`">{{ article.title }}</RouterLink></h3>
@@ -33,17 +34,39 @@ li {
   position: relative;
   display: flex;
   flex-direction: column;
-  max-width: 34rem;
 }
 
 li:hover {
   border-color: var(--teal);
 }
 
-img {
+img,
+.picture {
+  flex: none;
   width: 100%;
   aspect-ratio: 16 / 9;
   object-fit: cover;
+}
+
+/* Just one gets all of the width. */
+@media (min-width: 48rem) {
+  li:only-child {
+    flex-direction: row;
+  }
+
+  li:only-child > :is(img, .picture) {
+    width: 45%;
+  }
+
+  li:only-child > div {
+    align-content: center;
+    padding: 1.5rem;
+  }
+}
+
+/* Without a picture of its own. */
+.picture {
+  background: url('../streaks.webp') center / cover;
 }
 
 li > div {

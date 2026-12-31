@@ -12,6 +12,7 @@ const links = computed(() => [
   { to: '/', icon: 'home', text: 'Home', isActive: route.path === '/' },
   { to: '/seasons', icon: 'trophy', text: 'Seasons', isActive: /^\/(seasons|races)/.test(route.path) },
   { to: '/drivers', icon: 'helmet', text: 'Drivers', isActive: /^\/(drivers|records)/.test(route.path) },
+  { to: '/articles', icon: 'article', text: 'Articles', isActive: route.path.startsWith('/articles') },
   ...(may('submit', 'writing') ? [{ to: '/manage', icon: 'edit', text: 'Manage', isActive: route.path.startsWith('/manage') }] : []),
   { to: '/me', icon: 'person', text: me.value ? 'Me' : 'Sign in', isActive: /^\/(me|login)/.test(route.path) },
 ])
@@ -243,6 +244,11 @@ main {
     white-space: nowrap;
   }
 
+  /* No room for these next to the longest menu. */
+  nav > a > :is(svg, img) {
+    display: none;
+  }
+
   nav > a:hover {
     color: var(--text);
   }
@@ -268,13 +274,17 @@ main {
   }
 }
 
-@media (min-width: 68rem) {
+@media (min-width: 72rem) {
   .brand {
     font-size: 2.2rem;
   }
 
   nav > a {
-    padding: 0 1rem;
+    padding: 0 0.7rem;
+  }
+
+  nav > a > :is(svg, img) {
+    display: block;
   }
 }
 </style>

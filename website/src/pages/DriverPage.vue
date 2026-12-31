@@ -72,7 +72,7 @@ watchEffect(() => setTitle(career.value?.driver.name))
       <StoryList :driver-id="id" @loaded="(n) => (storyCount = n)" />
     </section>
 
-    <RelatedArticles about="driverId" :id="id" />
+    <RelatedArticles :about="[{ type: 'driver', id }]" />
 
     <CardDialog v-if="isShowingCard" :career="career" @close="isShowingCard = false" />
     <DriverDialog v-if="isEditing" :driver="career.driver" @close="isEditing = false" />

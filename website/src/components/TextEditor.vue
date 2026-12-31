@@ -2,8 +2,8 @@
 import { nextTick, ref, useTemplateRef } from 'vue'
 import RichText from './RichText.vue'
 
-/** For writing a text with simple formatting, without having to know how that is written. */
-defineProps<{ label: string; maxlength: number; rows?: number }>()
+/** For writing a text with Markdown, without having to know how that is written. */
+const props = defineProps<{ label: string; maxlength: number; rows?: number; /** Pictures from other websites are shown, and not just a link to them. */ hasPictures?: boolean }>()
 const text = defineModel<string>({ required: true })
 
 const isPreview = ref(false)
@@ -29,10 +29,23 @@ const link = () => put((selected) => {
   return { value: `${start}https://)`, select: [start.length, start.length + 8] }
 })
 
+/** On lines of its own, below the paragraph or table with the cursor. */
+async function insert(value: string, selected: string) {
+  const end = text.value.indexOf('\n\n', area.value!.selectionEnd)
+  const at = end === -1 ? text.value.length : end
+  const before = text.value.slice(0, at).trimEnd()
+  const start = `${before}${before === '' ? '' : '\n\n'}`
+  text.value = `${start}${value}\n${text.value.slice(at)}`
+  await nextTick()
+  area.value!.focus()
+  const from = start.length + value.indexOf(selected)
+  area.value!.setSelectionRange(from, from + selected.length)
+}
+
 async function start(mark: string) {
   const { selectionStart, selectionEnd } = area.value!
   const from = text.value.lastIndexOf('\n', selectionStart - 1) + 1
-  const lines = text.value.slice(from, selectionEnd).split('\n').map((line) => mark + line).join('\n')
+  const lines = text.value.slice(from, selectionEnd).split('\n').map((line, i) => (mark === '1. ' ? `${i + 1}. ` : mark) + line).join('\n')
   text.value = text.value.slice(0, from) + lines + text.value.slice(selectionEnd)
   await nextTick()
   area.value!.focus()
@@ -45,6 +58,10 @@ const tools = [
   { text: 'Link', name: 'Link', action: link },
   { text: 'Heading', name: 'Heading', action: () => start('## ') },
   { text: 'List', name: 'List', action: () => start('- ') },
+  { text: '1. 2. 3.', name: 'Numbered list', action: () => start('1. ') },
+  { text: 'Quote', name: 'Quote', action: () => start('> ') },
+  { text: 'Table', name: 'Table', action: () => insert('| Driver | Points |\n| --- | --- |\n| Name | 25 |\n| Name | 20 |', 'Driver') },
+  ...(props.hasPictures ? [{ text: 'Picture', name: 'Picture from another website', action: () => insert('![What is on it](https://)', 'https://') }] : []),
 ]
 </script>
 
@@ -57,16 +74,18 @@ const tools = [
       <button type="button" class="text-button" :aria-pressed="isPreview" @click="isPreview = !isPreview">{{ isPreview ? 'Keep writing' : 'Preview' }}</button>
     </div>
     <div v-if="isPreview" class="preview input">
-      <RichText v-if="text.trim()" :text="text" />
+      <RichText v-if="text.trim()" :text="text" :has-pictures="hasPictures" />
       <p v-else class="muted">Nothing here yet.</p>
     </div>
-    <textarea v-show="!isPreview" ref="area" v-model="text" class="input" :aria-label="label" :rows="rows ?? 14" :maxlength="maxlength" />
+    <textarea v-show="!isPreview" ref="area" v-model="text" class="input" :aria-label="label" :style="{ minHeight: `${(rows ?? 14) * 1.5}rem` }" :maxlength="maxlength" />
+    <span class="small">You can also type <a href="https://commonmark.org/help/" target="_blank" rel="noopener">Markdown</a> yourself.</span>
   </div>
 </template>
 
 <style scoped>
 .tools {
   display: flex;
+  flex-wrap: wrap;
   gap: 0.35rem;
 }
 
@@ -97,6 +116,13 @@ const tools = [
 
 .tools > .italic {
   font-style: italic;
+}
+
+/* Grows with the text, where the browser can do that. */
+textarea {
+  max-height: 80vh;
+  line-height: 1.5;
+  field-sizing: content;
 }
 
 .preview {

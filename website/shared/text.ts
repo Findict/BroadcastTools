@@ -1,85 +1,65 @@
+import MarkdownIt from 'markdown-it'
+
 /*
- * The simple formatting in texts that people write on the site. It becomes a list of parts and never HTML, so whatever someone
- * types can't do anything on the page of a reader.
- *
- *   ## Heading          **bold**    *italic*
- *   - list              [text](https://example.com), or just the address
- *   1. numbered list    > quote
+ * The Markdown in texts that people write on the site. It becomes a tree of parts and never HTML, so whatever someone types
+ * can't do anything on the page of a reader.
  */
 
-export type Inline = string | { type: 'bold' | 'italic'; content: Inline[] } | { type: 'link'; url: string; content: Inline[] }
+export type Part = string | { tag: string; attributes: Record<string, string | number>; content: Part[] }
 
-export interface Block {
-  type: 'heading' | 'paragraph' | 'quote' | 'list' | 'numbers'
-  lines: Inline[][]
-}
+const markdown = new MarkdownIt({ html: false, linkify: true, breaks: true })
+// A line that starts with spaces is no code, which is only confusing for people who don't write any. Between ``` still works.
+markdown.disable('code')
+// Only full addresses become a link by themselves, so not every name with a dot in it.
+markdown.linkify.set({ fuzzyLink: false, fuzzyEmail: false, fuzzyIP: false })
 
-// The numbers keep a text that was made to be slow from being slow.
-const INLINE = /\*\*(?=\S)([^\n]{0,1000}?\S)\*\*|\*(?=[^\s*])([^\n*]{0,1000}?)(?<=\S)\*|\[([^\]\n]{1,300})\]\((https?:\/\/[^\s)]{1,2000})\)|(https?:\/\/[^\s<>"]{1,2000})/
-
-function toUrl(text: string) {
+/** Only other websites, and pages of this one such as "/races/8". */
+markdown.validateLink = (address) => {
+  if (/^\/(?![/\\])/.test(address)) return true
   try {
-    const url = new URL(text)
-    return ['http:', 'https:'].includes(url.protocol) && url.username === '' ? url.href : null
+    const url = new URL(address)
+    return ['http:', 'https:'].includes(url.protocol) && url.username === ''
   } catch {
-    return null
+    return false
   }
 }
 
-function parseInline(text: string): Inline[] {
-  const parts: Inline[] = []
-  let rest = text
-  for (let match = INLINE.exec(rest); match; match = INLINE.exec(rest)) {
-    if (match.index > 0) parts.push(rest.slice(0, match.index))
-    let length = match[0].length
-    if (match[1] !== undefined) {
-      parts.push({ type: 'bold', content: parseInline(match[1]) })
-    } else if (match[2] !== undefined) {
-      parts.push({ type: 'italic', content: parseInline(match[2]) })
-    } else {
-      // The end of a sentence is not part of an address.
-      const address = match[4] ?? match[5].replace(/[.,;:!?)'*]+$/, '')
-      const url = toUrl(address)
-      if (match[5] !== undefined) length = address.length
-      parts.push(url ? { type: 'link', url, content: [match[3] ?? address] } : rest.slice(match.index, match.index + length))
+type Token = ReturnType<typeof markdown.parse>[number]
+
+function toParts(tokens: Token[]): Part[] {
+  const parts: Part[] = []
+  /** Where the next part goes: the innermost one that is still open. */
+  const open = [parts]
+  for (const token of tokens) {
+    const { type, tag, content, children, nesting } = token
+    const add = (inside: Part[]) => {
+      open.at(-1)!.push({ tag, attributes: Object.fromEntries(token.attrs ?? []), content: inside })
+      return inside
     }
-    rest = rest.slice(match.index + length)
+    // The paragraphs in a short list, which has no space between its lines.
+    if (token.hidden) continue
+    if (nesting === 1) open.push(add([]))
+    else if (nesting === -1) open.pop()
+    else if (type === 'inline') open.at(-1)!.push(...toParts(children ?? []))
+    else if (type === 'softbreak' || type === 'hardbreak') open.at(-1)!.push({ tag: 'br', attributes: {}, content: [] })
+    else if (type === 'fence') open.at(-1)!.push({ tag: 'pre', attributes: {}, content: [content] })
+    else if (type === 'image') open.at(-1)!.push({ tag, attributes: { src: token.attrGet('src') ?? '', alt: content }, content: [] })
+    else if (tag !== '') add(content === '' ? [] : [content])
+    else if (content !== '') open.at(-1)!.push(content)
   }
-  if (rest !== '') parts.push(rest)
   return parts
 }
 
-const STARTS: [Block['type'], RegExp][] = [
-  ['heading', /^#{1,4}\s+/],
-  ['list', /^\s*[-*•]\s+/],
-  ['numbers', /^\s*\d{1,3}[.)]\s+/],
-  ['quote', /^>\s?/],
-]
+export const parseText = (text: string) => toParts(markdown.parse(text, {}))
 
-export function parseText(text: string): Block[] {
-  const blocks: Block[] = []
-  let isNew = true
-  for (const line of text.replaceAll('\r', '').split('\n')) {
-    if (line.trim() === '') {
-      isNew = true
-      continue
-    }
-    const [type, start] = STARTS.find(([, pattern]) => pattern.test(line)) ?? (['paragraph', /^/] as const)
-    const content = parseInline(line.replace(start, '').trim())
-    const last = blocks.at(-1)
-    if (!isNew && last?.type === type && type !== 'heading') last.lines.push(content)
-    else blocks.push({ type, lines: [content] })
-    isNew = false
-  }
-  return blocks
-}
-
-const toPlain = (parts: Inline[]): string => parts.map((p) => (typeof p === 'string' ? p : toPlain(p.content))).join('')
+const toPlain = (part: Part): string => (typeof part === 'string' ? part : ['br', 'li', 'p'].includes(part.tag) ? `${part.content.map(toPlain).join('')} ` : part.content.map(toPlain).join(''))
 
 /** The first words without formatting, such as for a list. Headings are left out, as they say little without the text below them. */
 export function getIntro(text: string, maxLength = 200) {
-  const blocks = parseText(text)
-  const words = (blocks.some((b) => b.type !== 'heading') ? blocks.filter((b) => b.type !== 'heading') : blocks).flatMap((b) => b.lines.map(toPlain)).join(' ')
+  // More than enough, whatever formatting is in it.
+  const parts = parseText(text.slice(0, 3000))
+  const isText = (part: Part) => typeof part === 'string' || !/^(h\d|hr|pre|table)$/.test(part.tag)
+  const words = (parts.some(isText) ? parts.filter(isText) : parts).map(toPlain).join(' ').replace(/\s+/g, ' ').trim()
   if (words.length <= maxLength) return words
   const cut = words.slice(0, maxLength)
   return `${cut.slice(0, cut.lastIndexOf(' ') > maxLength / 2 ? cut.lastIndexOf(' ') : maxLength).replace(/[\s.,;:!?–-]+$/, '')}…`

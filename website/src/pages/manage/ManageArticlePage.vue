@@ -1,13 +1,15 @@
 <script setup lang="ts">
 import { computed, onUnmounted, ref } from 'vue'
 import { onBeforeRouteLeave, useRouter } from 'vue-router'
-import { MAX_ARTICLE, MAX_TITLE, type Article } from '../../../shared/articles'
+import { MAX_ARTICLE, MAX_TITLE, type Article, type Subject } from '../../../shared/articles'
 import { call, pictureUrl } from '../../api'
 import { loadArticles } from '../../articles'
+import AppIcon from '../../components/AppIcon.vue'
+import SubjectDialog from '../../components/SubjectDialog.vue'
 import TextEditor from '../../components/TextEditor.vue'
-import { seasonName } from '../../format'
 import { shrinkPicture } from '../../picture'
 import { save, showMessage, useLeague } from '../../store'
+import { describeSubject } from '../../subjects'
 
 const props = defineProps<{ id: number }>()
 
@@ -19,8 +21,9 @@ const router = useRouter()
 
 const article = ref<Article>()
 const error = ref<string>()
-/** "about" is a choice such as "raceId-5", or empty. */
-const form = ref({ title: '', text: '', about: '' })
+const form = ref({ title: '', text: '', about: [] as Subject[] })
+const isChoosing = ref(false)
+const about = computed(() => form.value.about.map((s) => describeSubject(league.value, s)).filter((s) => s !== undefined))
 const saved = ref('')
 const isBusy = ref(false)
 const isDeleting = ref(false)
@@ -34,8 +37,7 @@ const isPublished = computed(() => article.value !== undefined && article.value.
 async function load() {
   try {
     const found = await call<Article>('GET', `/drafts/${props.id}`)
-    const about = (['seasonId', 'raceId', 'driverId'] as const).find((k) => found[k] !== null)
-    form.value = { title: found.title, text: found.text, about: about ? `${about}-${found[about]}` : '' }
+    form.value = { title: found.title, text: found.text, about: found.about }
     saved.value = JSON.stringify(form.value)
     preview.value = found.pictureVersion ? pictureUrl(found.pictureVersion) : ''
     article.value = found
@@ -71,9 +73,7 @@ function removePicture() {
 
 async function submit(publish: boolean) {
   isBusy.value = true
-  const { title, text, about } = form.value
-  const [kind, aboutId] = about.split('-')
-  const body = { title, text, [kind || 'seasonId']: aboutId ? Number(aboutId) : null, isPublished: publish, revision: article.value!.revision }
+  const body = { ...form.value, isPublished: publish, revision: article.value!.revision }
   const message = publish === isPublished.value ? 'Article saved' : publish ? 'Everyone can read this article now' : 'This article is a draft again'
   const isDone = await save(async () => {
     // First, so an article never goes online without its picture.
@@ -114,34 +114,34 @@ onBeforeRouteLeave(() => !isChanged.value || confirm('Your changes are not saved
       <p class="muted">{{ isPublished ? 'Everyone can read this article.' : 'Only editors can see this until you publish it.' }}</p>
     </div>
 
-    <section class="panel padded stack">
-      <label class="field"><span>Title</span><input v-model="form.title" class="input" required :maxlength="MAX_TITLE" autocomplete="off" /></label>
-      <TextEditor v-model="form.text" label="Text" :maxlength="MAX_ARTICLE" />
-      <label class="field">
-        <span>About</span>
-        <select v-model="form.about" class="input">
-          <option value="">Nothing in particular</option>
-          <optgroup label="Seasons">
-            <option v-for="{ season } in league.seasons" :key="season.id" :value="`seasonId-${season.id}`">{{ seasonName(season) }}</option>
-          </optgroup>
-          <optgroup v-for="{ season, races } in league.seasons" :key="season.id" :label="`Races of ${seasonName(season)}`">
-            <option v-for="race in races" :key="race.id" :value="`raceId-${race.id}`">{{ race.title }}</option>
-          </optgroup>
-          <optgroup label="Drivers">
-            <option v-for="driver in league.data.drivers" :key="driver.id" :value="`driverId-${driver.id}`">{{ driver.name }}</option>
-          </optgroup>
-        </select>
-        <span class="small">The article is also shown on that page.</span>
-      </label>
-      <div class="field">
-        <span>Picture at the top</span>
-        <img v-if="preview" :src="preview" alt="" />
-        <div class="row">
-          <label class="button">{{ preview ? 'Another picture' : 'Choose a picture' }}<input type="file" accept="image/*" class="hidden" @change="onFile" /></label>
-          <button v-if="preview" type="button" class="button" @click="removePicture">Remove</button>
+    <div class="layout">
+      <section class="panel padded stack">
+        <label class="field"><span>Title</span><input v-model="form.title" class="input" required :maxlength="MAX_TITLE" autocomplete="off" /></label>
+        <TextEditor v-model="form.text" label="Text" :maxlength="MAX_ARTICLE" :rows="20" has-pictures />
+      </section>
+      <section class="panel padded stack">
+        <div class="field">
+          <span>Picture at the top</span>
+          <img v-if="preview" :src="preview" alt="" />
+          <div class="row">
+            <label class="button">{{ preview ? 'Another picture' : 'Choose a picture' }}<input type="file" accept="image/*" class="hidden" @change="onFile" /></label>
+            <button v-if="preview" type="button" class="button" @click="removePicture">Remove</button>
+          </div>
         </div>
-      </div>
-    </section>
+        <div class="field">
+          <span>About</span>
+          <ul v-if="about.length > 0">
+            <li v-for="s in about" :key="s.key">
+              <span>{{ s.name }}<span class="muted small">{{ s.sub }}</span></span>
+              <button type="button" class="button square" :aria-label="`Remove ${s.name}`" @click="form.about = form.about.filter((x) => x.type !== s.type || x.id !== s.id)"><AppIcon name="close" /></button>
+            </li>
+          </ul>
+          <div><button type="button" class="button" @click="isChoosing = true">{{ about.length > 0 ? 'Change' : 'Choose' }}</button></div>
+          <span class="small">Races, drivers, seasons and steward reports. The article is also shown on their pages.</span>
+        </div>
+      </section>
+    </div>
+    <SubjectDialog v-if="isChoosing" v-model="form.about" @close="isChoosing = false" />
 
     <div v-if="isDeleting" class="panel padded stack">
       <p>Delete this article? This can't be undone.</p>
@@ -164,8 +164,40 @@ onBeforeRouteLeave(() => !isChanged.value || confirm('Your changes are not saved
 </template>
 
 <style scoped>
-.panel {
-  max-width: 50rem;
+.layout {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 1.5rem;
+  align-items: start;
+}
+
+@media (min-width: 60rem) {
+  .layout {
+    grid-template-columns: minmax(0, 1fr) 20rem;
+  }
+}
+
+ul {
+  display: grid;
+  gap: 0.4rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+li {
+  display: flex;
+  gap: 0.6rem;
+  align-items: center;
+  padding: 0.3rem 0.3rem 0.3rem 0.75rem;
+  background: #0c1d24;
+  border-radius: 0.6rem;
+}
+
+li > span {
+  display: grid;
+  flex: 1;
+  min-width: 0;
 }
 
 img {
