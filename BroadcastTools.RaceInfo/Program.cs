@@ -33,7 +33,12 @@ namespace BroadcastTools.RaceInfo
             }
 
             // Start building
-            var builder = WebApplication.CreateBuilder(args);
+            var builder = WebApplication.CreateBuilder(new WebApplicationOptions
+            {
+                Args = args,
+                // A released app has its files next to it, and has to find them no matter what folder it is started from.
+                ContentRootPath = Directory.Exists(Path.Combine(AppContext.BaseDirectory, "wwwroot")) ? AppContext.BaseDirectory : null,
+            });
 
             // Add services to the container.
             builder.Services.AddRazorComponents()
