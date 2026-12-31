@@ -19,6 +19,9 @@ A temporary list: remove this file when everything on it is done or has moved so
 
 Mind this: publishing from the broadcasting app sends the flag of every driver along, so it would undo the change. Names that an admin approved are already protected against that (`has_approved_names`), and this needs the same.
 
+## New drivers
+- [x] Someone who isn't a driver on the site yet can ask to become one, with a display name and a nationality. Once an admin approves it, the driver appears and is theirs
+
 ## Articles
 - [x] Editors can write, change and publish articles
 - [x] Show the newest ones on the home page

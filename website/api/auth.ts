@@ -159,19 +159,20 @@ export async function deleteKey({ env, params, user }: Context) {
 
 export async function getMe({ env, user }: Context) {
   const [[member], todo] = await Promise.all([getMembers(env, user!.id), getTodo(env, user!)])
-  const { id, name, avatarUrl, roles, claim, nameRequest, posting } = member
-  return json({ id, name, avatarUrl, roles, claim, nameRequest, posting, todo } satisfies Me)
+  const { id, name, avatarUrl, roles, claim, nameRequest, driverRequest, posting } = member
+  return json({ id, name, avatarUrl, roles, claim, nameRequest, driverRequest, posting, todo } satisfies Me)
 }
 
 async function getTodo(env: Env, user: CurrentUser): Promise<Todo> {
   const isAdmin = isAllowed(user.roles, 'admin')
-  if (!isAdmin && !isAllowed(user.roles, 'writing')) return { stories: 0, flagged: 0, claims: 0, names: 0 }
+  if (!isAdmin && !isAllowed(user.roles, 'writing')) return { stories: 0, flagged: 0, claims: 0, names: 0, newDrivers: 0 }
   // Like in stories.ts: only an admin can approve their own.
   const todo = await env.DB.prepare(
     `SELECT (SELECT COUNT(*) FROM stories WHERE status = 'waiting' AND flagged_at IS NULL AND (?1 OR user_id IS NOT ?2)) AS stories,
             (SELECT COUNT(*) FROM stories WHERE flagged_at IS NOT NULL AND ?1) AS flagged,
             (SELECT COUNT(*) FROM claims WHERE status = 'provisional' AND ?1) AS claims,
-            (SELECT COUNT(*) FROM name_requests WHERE ?1) AS names`,
+            (SELECT COUNT(*) FROM name_requests WHERE ?1) AS names,
+            (SELECT COUNT(*) FROM driver_requests WHERE ?1) AS newDrivers`,
   )
     .bind(Number(isAdmin), user.id)
     .first<Todo>()
@@ -202,13 +203,15 @@ export async function setAccess({ env, request, params }: Context) {
 
 async function getMembers(env: Env, id?: number): Promise<Member[]> {
   const { results } = await env.DB.prepare(
-    `SELECT u.*, ${ROLES}, c.driver_id, c.status, n.name AS new_name, n.nickname AS new_nickname FROM users u LEFT JOIN claims c ON c.user_id = u.id LEFT JOIN name_requests n ON n.user_id = u.id
+    `SELECT u.*, ${ROLES}, c.driver_id, c.status, n.name AS new_name, n.nickname AS new_nickname, d.name AS driver_name, d.flag_code AS driver_flag
+     FROM users u LEFT JOIN claims c ON c.user_id = u.id LEFT JOIN name_requests n ON n.user_id = u.id LEFT JOIN driver_requests d ON d.user_id = u.id
      ${id === undefined ? '' : 'WHERE u.id = ?'} ORDER BY COALESCE(u.display_name, u.username) COLLATE NOCASE`,
   )
     .bind(...(id === undefined ? [] : [id]))
     .all<{
       id: number; discord_id: string; username: string; display_name: string | null; avatar: string | null; roles: string | null
       created_at: number; last_login_at: number; driver_id: number | null; status: Claim['status'] | null; new_name: string | null; new_nickname: string | null; posting: Posting
+      driver_name: string | null; driver_flag: string | null
     }>()
 
   return results.map((u) => ({
@@ -220,6 +223,7 @@ async function getMembers(env: Env, id?: number): Promise<Member[]> {
     isOwner: isOwner(env, u.discord_id),
     claim: u.driver_id && u.status ? { driverId: u.driver_id, status: u.status } : null,
     nameRequest: u.new_name === null ? null : { name: u.new_name, nickname: u.new_nickname },
+    driverRequest: u.driver_name && u.driver_flag ? { name: u.driver_name, flagCode: u.driver_flag } : null,
     posting: u.posting,
     createdAt: u.created_at,
     lastLoginAt: u.last_login_at,

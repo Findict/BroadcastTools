@@ -39,6 +39,8 @@ export const routes: [method: string, path: string, access: Access, handler: Han
   ['PUT', '/api/me/flag', 'user', claims.setFlag],
   ['PUT', '/api/me/names', 'user', claims.requestNames],
   ['DELETE', '/api/me/names', 'user', claims.withdrawNames],
+  ['PUT', '/api/me/new-driver', 'user', claims.requestDriver],
+  ['DELETE', '/api/me/new-driver', 'user', claims.withdrawDriver],
 
   ['GET', '/api/me/stories', 'user', stories.listOwn],
   ['PUT', '/api/me/stories/:', 'user', stories.setOwn],
@@ -90,6 +92,8 @@ export const routes: [method: string, path: string, access: Access, handler: Han
   ['PUT', '/api/members/:/driver', 'admin', claims.setDriver],
   ['PUT', '/api/members/:/names', 'admin', claims.approveNames],
   ['DELETE', '/api/members/:/names', 'admin', claims.rejectNames],
+  ['PUT', '/api/members/:/new-driver', 'admin', claims.approveDriver],
+  ['DELETE', '/api/members/:/new-driver', 'admin', claims.rejectDriver],
   ['GET', '/api/stories', 'writing', stories.listAll],
   ['PUT', '/api/stories/:/approval', 'writing', stories.decide],
   ['PUT', '/api/stories/:/flag', 'writing', stories.flag],

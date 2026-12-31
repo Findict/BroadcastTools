@@ -3,7 +3,7 @@ import { countries } from '../flags'
 import FlagIcon from './FlagIcon.vue'
 
 const code = defineModel<string | null>({ required: true })
-defineProps<{ label?: string }>()
+defineProps<{ label?: string; /** What it says without a choice. */ empty?: string }>()
 </script>
 
 <template>
@@ -11,7 +11,7 @@ defineProps<{ label?: string }>()
     <span>{{ label ?? 'Country' }}</span>
     <span class="choice">
       <select v-model="code" class="input">
-        <option :value="null">None</option>
+        <option :value="null">{{ empty ?? 'None' }}</option>
         <option v-for="country in countries" :key="country.code" :value="country.code">{{ country.name }}</option>
       </select>
       <FlagIcon :code="code" class="flag" />

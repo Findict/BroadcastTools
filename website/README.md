@@ -70,7 +70,7 @@ Now you can sign in on the site, and you are admin right away.
 ## Who can do what
 
 - **Everyone** can see everything, without signing in.
-- **Signed in with Discord**: can claim one driver profile, and sees their own results on the home page. Once an admin confirmed that profile, they can change their nationality, write reports about their races, and ask for another display name and nickname, which an admin has to approve under **Manage → Members**. This is the role **Driver**, which nobody has to give.
+- **Signed in with Discord**: can claim one driver profile, and sees their own results on the home page. Whoever isn't in the list yet can ask for a new driver under **Me**, with a display name and a nationality. An admin approves it under **Manage → Members**, which adds the driver and links them right away. Once an admin confirmed that profile, they can change their nationality, write reports about their races, and ask for another display name and nickname, which an admin has to approve under **Manage → Members**. This is the role **Driver**, which nobody has to give.
 
 The other roles come from an admin, under **Manage → Members**. Someone can have more than one:
 

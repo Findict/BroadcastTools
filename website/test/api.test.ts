@@ -301,6 +301,68 @@ describe('the site itself', () => {
   })
 })
 
+describe('a new driver', () => {
+  const ask = (body: unknown, token = speedy) => api.call('PUT', '/api/me/new-driver', body, token)
+  const approve = (body: unknown) => api.call('PUT', `/api/members/${ids.speedy}/new-driver`, body, boss)
+  const wanted = { name: 'Brand New', flagCode: 'nl' }
+
+  it('only appears once an admin approves it, and is theirs right away', async () => {
+    const before = await league()
+    expect((await ask({ ...wanted, name: 'First Try' })).status).toBe(204)
+    // Without a nickname, whatever they send.
+    expect((await ask({ ...wanted, nickname: 'The Champion' })).status).toBe(204)
+    expect(await me(speedy)).toMatchObject({ claim: null, driverRequest: wanted })
+    expect((await me(boss)).todo.newDrivers).toBe(1)
+    expect((await me(speedy)).todo.newDrivers).toBe(0)
+    expect(await league()).toEqual(before)
+
+    expect((await approve({ ...wanted, name: 'First Try' })).status).toBe(409)
+    const { status, body } = await approve(wanted)
+    expect(status).toBe(201)
+    expect(await me(speedy)).toMatchObject({ claim: { driverId: body.id, status: 'confirmed' }, driverRequest: null })
+    const after = await league()
+    expect(after.drivers.find((d) => d.id === body.id)).toEqual({ id: body.id, nickname: null, ...wanted })
+    expect({ ...after, drivers: after.drivers.filter((d) => d.id !== body.id) }).toEqual(before)
+    expect((await approve(wanted)).status).toBe(409)
+
+    // Someone with a profile doesn't need another one.
+    expect((await ask({ ...wanted, name: 'Second One' })).status).toBe(409)
+    await api.call('DELETE', '/api/me/claim', undefined, speedy)
+    expect((await api.call('DELETE', `/api/drivers/${body.id}`, undefined, boss)).status).toBe(204)
+  })
+
+  it('needs a name that nobody has, and a nationality', async () => {
+    const { name } = (await league()).drivers[0]
+    expect((await ask({ ...wanted, name: name.toUpperCase() })).status).toBe(409)
+    for (const body of [{ name: 'No Flag' }, { ...wanted, name: ' ' }, { ...wanted, name: 'x'.repeat(41) }, { ...wanted, flagCode: '../x' }]) expect((await ask(body)).status).toBe(400)
+
+    // Someone else can get that name while they wait.
+    await ask(wanted)
+    const { id } = (await api.call('POST', '/api/drivers', { name: 'brand new' }, boss)).body
+    expect((await approve(wanted)).status).toBe(409)
+    expect(await me(speedy)).toMatchObject({ claim: null, driverRequest: wanted })
+    await api.call('DELETE', `/api/drivers/${id}`, undefined, boss)
+  })
+
+  it('can be withdrawn and rejected, and is gone when they turn out to be someone else', async () => {
+    const isGone = async () => (await me(speedy)).driverRequest === null
+    await ask(wanted)
+    expect((await api.call('DELETE', '/api/me/new-driver', undefined, speedy)).status).toBe(204)
+    expect(await isGone()).toBe(true)
+    await ask(wanted)
+    expect((await api.call('DELETE', `/api/members/${ids.speedy}/new-driver`, undefined, boss)).status).toBe(204)
+    expect(await isGone()).toBe(true)
+    await ask(wanted)
+    expect((await api.call('POST', '/api/me/claim', { driverId: 70 }, speedy)).status).toBe(204)
+    expect(await isGone()).toBe(true)
+    await api.call('DELETE', '/api/me/claim', undefined, speedy)
+    await ask(wanted)
+    expect((await api.call('PUT', `/api/members/${ids.speedy}/driver`, { driverId: 70 }, boss)).status).toBe(204)
+    expect(await isGone()).toBe(true)
+    await api.call('DELETE', '/api/me/claim', undefined, speedy)
+  })
+})
+
 describe('new names', () => {
   const ask = (body: unknown, token = rookie) => api.call('PUT', '/api/me/names', body, token)
   const link = (driverId: number | null) => api.call('PUT', `/api/members/${ids.rookie}/driver`, { driverId }, boss)

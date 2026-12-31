@@ -1,5 +1,5 @@
 import { done, HttpError, json, now, readBody, type Context, type Fields } from './http'
-import { changed, save } from './league'
+import { changed, created, save } from './league'
 
 /** Which profiles can't be claimed any more. Not by whom, as that is only for admins. */
 export async function listClaimed({ env }: Context) {
@@ -19,7 +19,10 @@ export async function claimDriver({ env, request, user }: Context) {
   if (own.results.length > 0) throw new HttpError(409, 'You already have a driver profile. Let go of that one first.')
   if (other.results.length > 0) throw new HttpError(409, 'Someone else already claimed this driver.')
 
-  await env.DB.prepare("INSERT INTO claims (user_id, driver_id, status, created_at) VALUES (?, ?, 'provisional', ?)").bind(user!.id, driverId, now()).run()
+  await env.DB.batch([
+    env.DB.prepare("INSERT INTO claims (user_id, driver_id, status, created_at) VALUES (?, ?, 'provisional', ?)").bind(user!.id, driverId, now()),
+    deleteDriverRequest(env, user!.id),
+  ])
   return done()
 }
 
@@ -54,6 +57,7 @@ export async function setDriver({ env, request, params }: Context) {
       `INSERT INTO claims (user_id, driver_id, status, created_at) VALUES (?1, ?2, 'confirmed', ?3)
        ON CONFLICT (user_id) DO UPDATE SET driver_id = ?2, status = 'confirmed'`,
     ).bind(userId, driverId, now()),
+    deleteDriverRequest(env, userId),
   ])
   return done()
 }
@@ -111,6 +115,57 @@ export async function approveNames({ env, request, params }: Context) {
       env,
       env.DB.prepare('UPDATE drivers SET name = ?, nickname = ?, has_approved_names = 1 WHERE id = (SELECT driver_id FROM claims WHERE user_id = ?)').bind(name, nickname, userId),
       deleteRequest(env, userId),
+    ),
+  )
+}
+
+// New drivers
+
+function readNewDriver(body: Fields) {
+  const flagCode = body.flag()
+  if (flagCode === null) throw new HttpError(400, 'The nationality is missing.')
+  return { name: body.text('name', 'The name', 40), flagCode }
+}
+
+const deleteDriverRequest = (env: Context['env'], userId: number) => env.DB.prepare('DELETE FROM driver_requests WHERE user_id = ?').bind(userId)
+
+/** Asks for a new driver, by someone who isn't one of those that are there. Nobody else sees it until an admin approves it. */
+export async function requestDriver({ env, request, user }: Context) {
+  const { name, flagCode } = readNewDriver(await readBody(request))
+  if (await env.DB.prepare('SELECT 1 FROM drivers WHERE name = ?').bind(name).first()) throw new HttpError(409, 'There already is a driver with this name.')
+
+  const result = await env.DB.prepare(
+    `INSERT INTO driver_requests (user_id, name, flag_code, created_at) SELECT ?1, ?2, ?3, ?4 WHERE NOT EXISTS (SELECT 1 FROM claims WHERE user_id = ?1)
+     ON CONFLICT (user_id) DO UPDATE SET name = ?2, flag_code = ?3, created_at = ?4`,
+  )
+    .bind(user!.id, name, flagCode, now())
+    .run()
+  if (result.meta.changes === 0) throw new HttpError(409, 'You already have a driver profile. Let go of that one first.')
+  return done()
+}
+
+export async function withdrawDriver({ env, user }: Context) {
+  await deleteDriverRequest(env, user!.id).run()
+  return done()
+}
+
+export async function rejectDriver({ env, params }: Context) {
+  return changed(await deleteDriverRequest(env, Number(params[0])).run())
+}
+
+/** Adds exactly the driver that the admin saw, and confirms right away that this user is that driver. */
+export async function approveDriver({ env, request, params }: Context) {
+  const userId = Number(params[0])
+  const { name, flagCode } = readNewDriver(await readBody(request))
+  const wanted = await env.DB.prepare('SELECT name, flag_code FROM driver_requests WHERE user_id = ?').bind(userId).first<{ name: string; flag_code: string }>()
+  if (wanted?.name !== name || wanted.flag_code !== flagCode) throw new HttpError(409, 'This request was changed or withdrawn. Please look again.')
+
+  return created(
+    await save(
+      env,
+      env.DB.prepare('INSERT INTO drivers (name, flag_code, has_own_flag) VALUES (?, ?, 1) RETURNING id').bind(name, flagCode),
+      env.DB.prepare("INSERT INTO claims (user_id, driver_id, status, created_at) SELECT ?, id, 'confirmed', ? FROM drivers WHERE name = ?").bind(userId, now(), name),
+      deleteDriverRequest(env, userId),
     ),
   )
 }

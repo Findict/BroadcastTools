@@ -166,6 +166,12 @@ export interface NameRequest {
   nickname: string | null
 }
 
+/** What someone without a driver profile wants for a new one. Nicknames have to be earned. */
+export interface DriverRequest {
+  name: string
+  flagCode: string
+}
+
 export interface Me {
   id: number
   name: string
@@ -174,6 +180,8 @@ export interface Me {
   claim: Claim | null
   /** Until an admin approves or rejects it. */
   nameRequest: NameRequest | null
+  /** The same. Never together with a claim. */
+  driverRequest: DriverRequest | null
   /** For the race reports that drivers write themselves. */
   posting: Posting
   todo: Todo
@@ -187,6 +195,7 @@ export interface Todo {
   flagged: number
   claims: number
   names: number
+  newDrivers: number
 }
 
 /** Someone who signed in at least once, as shown to admins. */

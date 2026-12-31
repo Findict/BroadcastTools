@@ -4,7 +4,9 @@ import { useRoute } from 'vue-router'
 import type { Member } from '../../../shared/league'
 import { call } from '../../api'
 import AppIcon from '../../components/AppIcon.vue'
+import FlagIcon from '../../components/FlagIcon.vue'
 import MemberDialog from '../../components/MemberDialog.vue'
+import { countries } from '../../flags'
 import { normalize, roleName } from '../../format'
 import { loadLeague, loadMe, me, showMessage, useLeague } from '../../store'
 
@@ -27,12 +29,13 @@ async function load() {
 void load()
 
 const waiting = computed(() => members.value?.filter((m) => m.claim?.status === 'provisional') ?? [])
+const joining = computed(() => members.value?.filter((m) => m.driverRequest) ?? [])
 const renaming = computed(() => members.value?.filter((m) => m.claim && m.nameRequest) ?? [])
 const taken = computed(() => members.value?.flatMap((m) => m.claim?.driverId ?? []) ?? [])
 const driverName = (id: number) => league.value.drivers.get(id)?.name ?? 'Unknown driver'
 const since = (seconds: number) => new Date(seconds * 1000).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' })
 
-async function change(member: Member, path: 'driver' | 'names', body: unknown, message: string, method: 'PUT' | 'DELETE' = 'PUT') {
+async function change(member: Member, path: 'driver' | 'names' | 'new-driver', body: unknown, message: string, method: 'PUT' | 'DELETE' = 'PUT') {
   isBusy.value = true
   try {
     await call(method, `/members/${member.id}/${path}`, body)
@@ -40,7 +43,7 @@ async function change(member: Member, path: 'driver' | 'names', body: unknown, m
   } catch (e) {
     showMessage((e as Error).message, true)
   }
-  await Promise.all([load(), path === 'names' ? loadLeague() : undefined, loadMe()])
+  await Promise.all([load(), path !== 'driver' ? loadLeague() : undefined, loadMe()])
   isBusy.value = false
 }
 
@@ -76,6 +79,20 @@ const found = computed(() => {
   return (members.value ?? []).filter((m) => filters[filter.value].has(m) && normalize(`${m.name} ${m.username} ${m.claim ? driverName(m.claim.driverId) : ''}`).includes(wanted))
 })
 
+const addDriver = (member: Member) => change(member, 'new-driver', member.driverRequest, `${member.driverRequest!.name} is a driver now`)
+const refuseDriver = (member: Member) => change(member, 'new-driver', undefined, `${member.name} gets no new driver`, 'DELETE')
+const countryName = (code: string) => countries.find((c) => c.code === code)?.name ?? code
+
+/** Drivers whose name looks a lot like it, as they may have been here before. */
+function getSimilar(name: string) {
+  const simplify = (text: string) => normalize(text).replace(/[^\p{L}\p{N}]/gu, '')
+  const wanted = simplify(name)
+  return league.value.data.drivers.filter((d) => {
+    const own = simplify(d.name)
+    return Math.min(own.length, wanted.length) >= 3 && (own.includes(wanted) || wanted.includes(own))
+  }).slice(0, 5)
+}
+
 const approve = (member: Member) => change(member, 'names', member.nameRequest, `${member.name} has new names`)
 const reject = (member: Member) => change(member, 'names', undefined, `${member.name} keeps the old names`, 'DELETE')
 </script>
@@ -98,6 +115,20 @@ const reject = (member: Member) => change(member, 'names', undefined, `${member.
           <div class="row">
             <button class="button primary" :disabled="isBusy" @click="link(member, member.claim!.driverId)">Confirm</button>
             <button class="button danger" :disabled="isBusy" @click="unlink(member)">Reject</button>
+          </div>
+        </div>
+      </section>
+
+      <section v-if="joining.length > 0" class="panel waiting">
+        <h2>New drivers</h2>
+        <div v-for="member in joining" :key="member.id" class="member">
+          <p><strong>{{ member.name }}</strong> <span class="muted">({{ member.username }})</span> wants to be a new driver:</p>
+          <p class="row"><FlagIcon :code="member.driverRequest!.flagCode" /><strong>{{ member.driverRequest!.name }}</strong><span class="muted">{{ countryName(member.driverRequest!.flagCode) }}</span></p>
+          <p v-if="getSimilar(member.driverRequest!.name).length > 0">Looks like: <template v-for="(d, i) in getSimilar(member.driverRequest!.name)" :key="d.id"><template v-if="i > 0">, </template><RouterLink :to="`/drivers/${d.id}`">{{ d.name }}</RouterLink></template></p>
+          <div class="row">
+            <button class="button primary" :disabled="isBusy" @click="addDriver(member)">Approve</button>
+            <button class="button" :disabled="isBusy" @click="editingId = member.id">Link to an existing driver</button>
+            <button class="button danger" :disabled="isBusy" @click="refuseDriver(member)">Reject</button>
           </div>
         </div>
       </section>

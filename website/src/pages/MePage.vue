@@ -6,6 +6,7 @@ import DriverPicker from '../components/DriverPicker.vue'
 import NationalityForm from '../components/NationalityForm.vue'
 import MyStories from '../components/MyStories.vue'
 import NameRequestForm from '../components/NameRequestForm.vue'
+import NewDriverForm from '../components/NewDriverForm.vue'
 import RankRow from '../components/RankRow.vue'
 import { plural, roleName } from '../format'
 import { isMeLoaded, loadMe, logout, me, showMessage, useLeague } from '../store'
@@ -15,6 +16,7 @@ const route = useRoute()
 
 const isBusy = ref(false)
 const isAsking = ref(false)
+const isNew = ref(false)
 const taken = ref<number[]>([])
 /** The driver they are about to claim. */
 const chosenId = ref(Number(route.query.driver) || null)
@@ -35,6 +37,7 @@ async function change(action: () => Promise<unknown>, message: string) {
   }
   await Promise.all([loadMe(), loadTaken()])
   chosenId.value = null
+  isNew.value = false
   isAsking.value = false
   isBusy.value = false
 }
@@ -88,8 +91,12 @@ const release = () => change(() => call('DELETE', '/me/claim'), 'You let go of t
           <button class="button" @click="chosenId = null">No</button>
         </div>
       </div>
-      <div v-else class="padded">
+      <div v-else-if="me.driverRequest || isNew" class="padded">
+        <NewDriverForm :key="String(me.driverRequest === null)" :request="me.driverRequest" @cancel="isNew = false" @pick="(d) => (chosenId = d.id)" />
+      </div>
+      <div v-else class="padded stack">
         <DriverPicker label="Which driver are you?" button="That's me" :exclude="taken" :is-busy="isBusy" @pick="(d) => (chosenId = d.id)" />
+        <p class="row"><span class="muted">Never raced with us before?</span><button class="button" @click="isNew = true">I'm new here</button></p>
       </div>
     </section>
 
