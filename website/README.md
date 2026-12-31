@@ -12,7 +12,7 @@ Both have a free plan that is more than enough for this.
 
 Every push to `main` puts the site online, through `.github/workflows/website.yml`. That file is the only thing outside this folder, because GitHub only looks there.
 
-It also runs every night. That is for the previews of links in Discord and other apps: each race, season and driver gets a small page with its own title and description, made from the data at that moment. GitHub stops this after 60 days without any change in the repository and sends an email about it. One click on **Actions → Website → Enable workflow** starts it again.
+It also runs every night. That is for the previews of links in Discord and other apps: each race, season, driver and article gets a small page with its own title, description and picture, made from the data at that moment (see `scripts/pictures.ts`). GitHub stops this after 60 days without any change in the repository and sends an email about it. One click on **Actions → Website → Enable workflow** starts it again.
 
 ## Setting it up (once)
 

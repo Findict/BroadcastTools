@@ -1,4 +1,6 @@
-import { describe, expect, it } from 'vitest'
+import { loadImage } from '@napi-rs/canvas'
+import { describe, expect, it, vi } from 'vitest'
+import { createPainter, drawMarkers } from '../scripts/pictures'
 import { addPreview, getPreviews } from '../scripts/previews'
 import type { LeagueData } from '../shared/league'
 import { League } from '../shared/standings'
@@ -31,7 +33,8 @@ const data: LeagueData = {
 }
 
 describe('link previews', () => {
-  const previews = new Map(getPreviews(new League(data, '2027-03-01 00:00:00'), articles, 'https://api.test').map((p) => [p.path, p]))
+  const league = new League(data, '2027-03-01 00:00:00')
+  const previews = new Map(getPreviews(league, articles).map((p) => [p.path, p]))
 
   it('has every page once', () => {
     expect([...previews.keys()]).toEqual(['', 'seasons', 'drivers', 'records', 'articles', 'articles/4', 'articles/5', 'seasons/1', 'races/1', 'races/2', 'drivers/1', 'drivers/2', 'drivers/3'])
@@ -46,19 +49,33 @@ describe('link previews', () => {
   })
 
   it('puts it in the page, whatever a name contains', () => {
-    const html = addPreview(HTML, previews.get('drivers/1')!, 'https://site.test')
+    const html = addPreview(HTML, previews.get('drivers/1')!, 'https://site.test', 'previews/drivers/1.jpg?v=ab')
     expect(html).toContain('<meta property="og:title" content="Ann “The $&amp; &quot;Voice&quot;”" />')
     expect(html).toContain('content="https://site.test/drivers/1"')
-    expect(html).toContain('content="https://site.test/preview.jpg"')
+    expect(html).toContain('content="https://site.test/previews/drivers/1.jpg?v=ab"')
     expect(html).not.toContain('Old')
   })
 
-  it('shows the picture of an article', () => {
-    const html = addPreview(HTML, previews.get('articles/4')!, 'https://site.test')
-    expect(html).toContain('<meta property="og:title" content="A &lt;new&gt; season" />')
-    expect(html).toContain('<meta property="og:image" content="https://api.test/api/pictures/ab12" />')
-    expect(html).not.toContain('og:image:width')
-    expect(addPreview(HTML, previews.get('articles/5')!, 'https://site.test')).toContain('content="https://site.test/preview.jpg"')
+  it('draws a picture for everything, also when a file is missing', async () => {
+    const warn = vi.spyOn(console, 'warn').mockImplementation(() => {})
+    const asked: string[] = []
+    const draw = createPainter(league, async (path) => {
+      asked.push(path)
+      throw new Error('status 404')
+    })
+    for (const subject of [{ type: 'site' as const }, ...[...previews.values()].flatMap((p) => p.subject ?? [])]) {
+      const image = await loadImage(await draw(subject))
+      expect([image.width, image.height]).toEqual([1200, 630])
+    }
+    expect(asked).toEqual(['/api/pictures/ab12'])
+    expect(warn).toHaveBeenCalledOnce()
+    warn.mockRestore()
+  })
+
+  it('draws the stars of the American flag', () => {
+    const svg = drawMarkers('<svg><marker id="a" markerWidth="30"><path d="M1 1"/></marker><path fill="none" marker-mid="url(#a)" d="m0 0 16 11h61 61L47 37h61 5z"/></svg>')
+    expect(svg.match(/translate\([^)]*\)/g)).toEqual(['translate(16 11)', 'translate(77 11)', 'translate(138 11)', 'translate(47 37)', 'translate(108 37)'])
+    expect(svg).not.toContain('marker')
   })
 
   it('leaves the picture out when the address of the site is unknown', () => {
