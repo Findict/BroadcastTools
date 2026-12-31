@@ -75,7 +75,7 @@ describe('roles', () => {
   const example = (path: string) => path.replaceAll(':', '999999').replaceAll('*', 'x')
 
   it('only lets visitors read', () => {
-    const writing = routes.filter(([method, path, access]) => access === 'public' && method !== 'GET' && !path.startsWith('/api/auth/'))
+    const writing = routes.filter(([method, path, access]) => access === 'public' && !['GET', 'HEAD'].includes(method) && !path.startsWith('/api/auth/'))
     expect(writing).toEqual([])
   })
 

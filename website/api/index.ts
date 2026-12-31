@@ -19,6 +19,9 @@ export const routes: [method: string, path: string, access: Access, handler: Han
   ['GET', '/api/logos/*', 'public', league.getLogo],
   ['GET', '/api/calendar.ics', 'public', league.getCalendar],
   ['GET', '/api/seasons/:/calendar.ics', 'public', league.getSeasonCalendar],
+  // Some calendar apps first ask whether it is there.
+  ['HEAD', '/api/calendar.ics', 'public', league.getCalendar],
+  ['HEAD', '/api/seasons/:/calendar.ics', 'public', league.getSeasonCalendar],
   ['GET', '/api/races/:/reports', 'public', reports.listReports],
   ['GET', '/api/races/:/stories', 'public', stories.listOfRace],
   ['GET', '/api/drivers/:/stories', 'public', stories.listOfDriver],
@@ -149,6 +152,6 @@ export default {
     headers.set('Access-Control-Allow-Headers', 'Authorization, Content-Type')
     headers.set('Access-Control-Max-Age', '86400')
     if (!headers.has('Cache-Control')) headers.set('Cache-Control', 'no-store')
-    return new Response(response.body, { status: response.status, headers })
+    return new Response(request.method === 'HEAD' ? null : response.body, { status: response.status, headers })
   },
 } satisfies ExportedHandler<Env>
