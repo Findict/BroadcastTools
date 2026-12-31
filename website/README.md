@@ -12,6 +12,8 @@ Both have a free plan that is more than enough for this.
 
 Every push to `main` puts the site online, through `.github/workflows/website.yml`. That file is the only thing outside this folder, because GitHub only looks there.
 
+It also runs every night. That is for the previews of links in Discord and other apps: each race, season and driver gets a small page with its own title and description, made from the data at that moment. GitHub stops this after 60 days without any change in the repository and sends an email about it. One click on **Actions → Website → Enable workflow** starts it again.
+
 ## Setting it up (once)
 
 ### 1. GitHub Pages
@@ -74,11 +76,32 @@ Now you can sign in on the site, and you are admin right away.
 
 Whoever is in `ADMIN_DISCORD_IDS` is always admin.
 
+## Results from the broadcasting app
+
+Nobody has to enter results twice: the broadcasting app has a **Publish to website** button in race control and at every series and race. It first shows what will change, and only saves after another click.
+
+To connect the app, which is needed once on each computer:
+
+1. Sign in on the site as an editor or admin and go to **Manage → Broadcasting app**.
+2. Choose **Make a connection code** and copy it.
+3. In the app, choose **Publish to website** and paste the code.
+
+Good to know:
+
+- The site checks with every use whether the person who made the code may still edit. Someone who is no longer an editor can't publish any more. Removing the code on that same page works right away too.
+- Publishing never deletes anything. What is only on the site stays there, and the app shows that as well.
+- What is empty in the app doesn't erase what is on the site. A logo that is already on the site keeps its picture.
+
+## Videos and the calendar
+
+- Every race can have a link to its video on YouTube, under **Manage → Seasons → the race**. YouTube is only contacted for the picture until a visitor presses play.
+- `/api/calendar.ics` on the API has all races for calendar apps, which look there for changes by themselves. Google Calendar can take up to a day for that.
+
 ## The database
 
-The files in `migrations` run once each, in order. The first ones made the database and filled it with all results up to season 8. After that, all changes are made on the site, and a deployment leaves them alone.
+The files in `migrations` run once each, in order. The first ones made the database and filled it with all results up to season 8, and with the videos of the races. After that, all changes come from the site and the broadcasting app, and a deployment leaves them alone.
 
-To change the structure, add a new file such as `0007_something.sql`. Never change a file that has been online.
+To change the structure, add a new file such as `0009_something.sql`. If it changes data, let it raise the number in `data_version` as well, as `0008_race_videos.sql` does. Never change a file that has been online.
 
 Something went wrong? Cloudflare can take the database back to any minute of the last 7 days (free plan):
 

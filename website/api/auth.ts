@@ -1,4 +1,4 @@
-import { hasRole, type Claim, type Me, type Member, type Role } from '../shared/league'
+import { hasRole, type AppKey, type Claim, type Me, type Member, type Role } from '../shared/league'
 import { done, HttpError, json, now, readBody, type Context, type CurrentUser, type Env } from './http'
 
 const SESSION_SECONDS = 30 * 24 * 3600
@@ -111,6 +111,44 @@ export async function getCurrentUser(env: Env, request: Request): Promise<Curren
   }
 
   return { id: row.id, discordId: row.discord_id, role: isOwner(env, row.discord_id) ? 'admin' : row.role }
+}
+
+/** For the broadcasting app, which has a key of its own. Someone who loses their rights can't use their key any more either. */
+export async function getAppUser(env: Env, request: Request): Promise<CurrentUser | null> {
+  const token = getToken(request)
+  if (!token) return null
+
+  const tokenHash = await hash(token)
+  const row = await env.DB.prepare('SELECT u.id, u.discord_id, u.role FROM app_keys k JOIN users u ON u.id = k.user_id WHERE k.token_hash = ?')
+    .bind(tokenHash)
+    .first<{ id: number; discord_id: string; role: Role }>()
+
+  if (!row) return null
+
+  await env.DB.prepare('UPDATE app_keys SET last_used_at = ? WHERE token_hash = ?').bind(now(), tokenHash).run()
+  return { id: row.id, discordId: row.discord_id, role: isOwner(env, row.discord_id) ? 'admin' : row.role }
+}
+
+const MAX_KEYS = 10
+
+export async function listKeys({ env, user }: Context) {
+  const { results } = await env.DB.prepare('SELECT id, created_at AS createdAt, last_used_at AS lastUsedAt FROM app_keys WHERE user_id = ? ORDER BY id DESC').bind(user!.id).all<AppKey>()
+  return json(results)
+}
+
+/** Returns the address and the key in one, so there is only one thing to copy. */
+export async function createKey({ env, url, user }: Context) {
+  const token = randomToken()
+  const { meta } = await env.DB.prepare('INSERT INTO app_keys (user_id, token_hash, created_at) SELECT ?1, ?2, ?3 WHERE (SELECT COUNT(*) FROM app_keys WHERE user_id = ?1) < ?4')
+    .bind(user!.id, await hash(token), now(), MAX_KEYS)
+    .run()
+  if (meta.changes === 0) throw new HttpError(409, 'You have a lot of codes already. Remove one first.')
+  return json({ code: `${url.origin}/#${token}` }, { status: 201 })
+}
+
+export async function deleteKey({ env, params, user }: Context) {
+  await env.DB.prepare('DELETE FROM app_keys WHERE id = ? AND user_id = ?').bind(Number(params[0]), user!.id).run()
+  return done()
 }
 
 export async function getMe({ env, user }: Context) {

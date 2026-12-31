@@ -1,6 +1,7 @@
 import { afterAll, beforeAll, describe, expect, it } from 'vitest'
 import type { LeagueData } from '../shared/league'
-import { League, toLeagueTime } from '../shared/standings'
+import { League } from '../shared/standings'
+import { toLeagueTime } from '../shared/time'
 import { startApi, type Api } from './api'
 import expected from './broadcasting-app.json'
 

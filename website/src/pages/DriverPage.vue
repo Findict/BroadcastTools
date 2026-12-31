@@ -1,5 +1,7 @@
 <script setup lang="ts">
 import { computed, ref, watchEffect } from 'vue'
+import AppIcon from '../components/AppIcon.vue'
+import CardDialog from '../components/CardDialog.vue'
 import DriverDialog from '../components/DriverDialog.vue'
 import DriverHero from '../components/DriverHero.vue'
 import RankRow from '../components/RankRow.vue'
@@ -14,6 +16,7 @@ const props = defineProps<{ id: number }>()
 const league = useLeague()
 const career = computed(() => league.value.getCareer(props.id))
 const isEditing = ref(false)
+const isShowingCard = ref(false)
 
 watchEffect(() => setTitle(career.value?.driver.name))
 </script>
@@ -26,6 +29,7 @@ watchEffect(() => setTitle(career.value?.driver.name))
     </DriverHero>
 
     <div class="row">
+      <button class="button" @click="isShowingCard = true"><AppIcon name="card" />Driver card</button>
       <button v-if="canEdit" class="button" @click="isEditing = true">Edit driver</button>
       <RouterLink v-if="me && !me.claim && !canEdit" :to="`/me?driver=${id}`" class="button">This is me</RouterLink>
     </div>
@@ -60,15 +64,12 @@ watchEffect(() => setTitle(career.value?.driver.name))
       </section>
     </div>
 
+    <CardDialog v-if="isShowingCard" :career="career" @close="isShowingCard = false" />
     <DriverDialog v-if="isEditing" :driver="career.driver" @close="isEditing = false" />
   </div>
 </template>
 
 <style scoped>
-.row:empty {
-  display: none;
-}
-
 summary {
   padding: 0.8rem 1rem;
   cursor: pointer;

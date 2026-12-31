@@ -21,14 +21,19 @@ const league = useLeague()
           <template v-if="view.racesDone > 0">
             <span v-if="view.drivers[0]" class="best">
               <TeamLogo :team="view.drivers[0].team" />
-              <span><span class="label">{{ view.status === 'finished' ? 'Drivers Champion' : 'Leading driver' }}</span><span class="row name"><FlagIcon :code="view.drivers[0].driver.flagCode" />{{ view.drivers[0].driver.name }}</span></span>
+              <span class="who"><span class="label">{{ view.status === 'finished' ? 'Drivers Champion' : 'Leading driver' }}</span><span class="name">{{ view.drivers[0].driver.name }}</span></span>
+              <FlagIcon :code="view.drivers[0].driver.flagCode" class="flag" />
             </span>
             <span v-if="view.teams[0]" class="best">
               <TeamLogo :team="view.teams[0].team" />
-              <span><span class="label">{{ view.status === 'finished' ? 'Constructors Champion' : 'Leading team' }}</span><span class="name">{{ view.teams[0].team.name }}</span></span>
+              <span class="who"><span class="label">{{ view.status === 'finished' ? 'Constructors Champion' : 'Leading team' }}</span><span class="name">{{ view.teams[0].team.name }}</span></span>
+              <FlagIcon :code="view.teams[0].team.flagCode" class="flag" />
             </span>
           </template>
-          <span v-else-if="view.nextRace" class="best"><span><span class="label">First race</span><span class="row name"><FlagIcon :code="view.nextRace.flagCode" />{{ view.nextRace.title }}</span></span></span>
+          <span v-else-if="view.nextRace" class="best">
+            <span class="who"><span class="label">First race</span><span class="name">{{ view.nextRace.title }}</span></span>
+            <FlagIcon :code="view.nextRace.flagCode" class="flag" />
+          </span>
         </RouterLink>
       </li>
     </ul>
@@ -73,9 +78,14 @@ a > .spread:first-child {
   align-items: center;
 }
 
-.best > span {
+.who {
   display: grid;
+  flex: 1;
   min-width: 0;
+}
+
+.flag {
+  font-size: 1.5rem;
 }
 
 .name {

@@ -1,0 +1,170 @@
+@* Sends a season to the website, after showing what will change there. *@
+@using BroadcastTools.RaceInfo.Website
+@inject WebsiteClient Website
+@inject SeasonPublisher Publisher
+
+@if (_isConnecting)
+{
+    <EditDialog CanSubmit="@(!string.IsNullOrWhiteSpace(_code))" SubmitText="Connect" OnSubmit="Connect">
+        <p class="publish-text">Connect this app with the website once. You need to be signed in there as an editor or admin.</p>
+        <ol class="publish-steps">
+            <li>Open the website and go to <b>Manage → Broadcasting app</b>.</li>
+            <li>Choose <b>Make a connection code</b> and copy it.</li>
+            <li>Paste it here.</li>
+        </ol>
+        <Field Label="Connection code" Hint="Treat it like a password: whoever has it can change the website in your name.">
+            <input type="password" autocomplete="off" @bind="_code" @bind:event="oninput" />
+        </Field>
+        @Problem
+    </EditDialog>
+}
+else
+{
+    <EditDialog CanSubmit="@(_difference?.Changes.Count > 0 && !_isDone)" SubmitText="Publish" CancelText="@(_isDone || _difference?.Changes.Count == 0 ? "Close" : "Cancel")" OnSubmit="Publish">
+        @if (_isDone)
+        {
+            <MudAlert Severity="Severity.Success" Dense="true">The website is up to date.</MudAlert>
+        }
+        else if (_difference == null && _error == null)
+        {
+            <p class="publish-text muted" role="status">Comparing with the website…</p>
+        }
+        else if (_difference?.Changes.Count == 0)
+        {
+            <MudAlert Severity="Severity.Success" Dense="true">Everything is already on the website.</MudAlert>
+        }
+        else if (_difference != null)
+        {
+            <p class="publish-text">This will change on the website:</p>
+            @Lines(_difference.Changes)
+        }
+        @if (!_isDone && _difference?.Kept.Count > 0)
+        {
+            <details class="publish-kept">
+                <summary>Only on the website, and stays there</summary>
+                @Lines(_difference.Kept)
+            </details>
+        }
+        @Problem
+        <div class="publish-account">
+            @if (_account != null)
+            {
+                <span class="muted">Connected as @_account.Name</span>
+                <button type="button" @onclick="Disconnect">Disconnect</button>
+            }
+            else if (_isRefused)
+            {
+                <button type="button" @onclick="Disconnect">Use another connection code</button>
+            }
+            @if (_difference?.Url is { } url)
+            {
+                <a href="@url" target="_blank" rel="noopener">Open on the website</a>
+            }
+        </div>
+    </EditDialog>
+}
+
+@code {
+    private string? _code;
+    private string? _error;
+    private bool _isConnecting;
+    private bool _isRefused;
+    private bool _isDone;
+    private WebsiteAccount? _account;
+    private PublishResult? _difference;
+
+    [Parameter, EditorRequired]
+    public int SeriesId { get; set; }
+
+    public static async Task Show(IDialogService dialogService, int seriesId)
+    {
+        var parameters = new DialogParameters<PublishDialog> { { x => x.SeriesId, seriesId } };
+        var dialog = await dialogService.ShowAsync<PublishDialog>("Publish to website", parameters, new DialogOptions { MaxWidth = MaxWidth.Small, FullWidth = true });
+
+        await dialog.Result;
+    }
+
+    private RenderFragment Problem => @<text>
+        @if (_error != null)
+        {
+            <MudAlert Severity="Severity.Error" Dense="true">@_error</MudAlert>
+        }
+    </text>;
+
+    private RenderFragment Lines(List<PublishedChange> changes) => @<div class="publish-changes">
+        @foreach (var change in changes)
+        {
+            <h6>@change.Title</h6>
+            <ul>
+                @foreach (var line in change.Lines)
+                {
+                    <li>@line</li>
+                }
+            </ul>
+        }
+    </div>;
+
+    protected override async Task OnInitializedAsync()
+    {
+        _isConnecting = !Website.IsConnected;
+        if (!_isConnecting) await Compare();
+    }
+
+    private Task Connect() => Try(async () =>
+    {
+        _account = await Website.Connect(_code!);
+        _code = null;
+        _isConnecting = false;
+        StateHasChanged();
+        _difference = await Publisher.Compare(SeriesId);
+    });
+
+    private Task Compare() => Try(async () =>
+    {
+        _account = await Website.GetAccount();
+        _difference = await Publisher.Compare(SeriesId);
+    });
+
+    private async Task Publish()
+    {
+        await Try(async () =>
+        {
+            _difference = await Publisher.Publish();
+            _isDone = true;
+        });
+
+        // The website may have changed since, so show what it would be now.
+        if (_error is not { } error || _isRefused) return;
+
+        _difference = null;
+        await Compare();
+        _error ??= error;
+    }
+
+    private void Disconnect()
+    {
+        Website.Disconnect();
+        _account = null;
+        _difference = null;
+        _error = null;
+        _isDone = false;
+        _isRefused = false;
+        _isConnecting = true;
+    }
+
+    private async Task Try(Func<Task> action)
+    {
+        _error = null;
+        _isRefused = false;
+
+        try
+        {
+            await action();
+        }
+        catch (WebsiteException e)
+        {
+            _error = e.Message;
+            _isRefused = e.IsRefused;
+        }
+    }
+}

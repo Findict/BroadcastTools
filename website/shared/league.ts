@@ -22,6 +22,8 @@ export interface Race {
   /** Local time in the time zone of the league: "2027-01-31 19:00:00". */
   startTime: string | null
   scoringTableId: number | null
+  /** The id of a YouTube video. */
+  videoId: string | null
 }
 
 export interface Team {
@@ -83,6 +85,13 @@ export interface LeagueData {
   logos: Logo[]
 }
 
+/** A key with which the broadcasting app can send its results. The key itself is only shown once. */
+export interface AppKey {
+  id: number
+  createdAt: number
+  lastUsedAt: number | null
+}
+
 export interface Claim {
   driverId: number
   status: ClaimStatus
@@ -104,9 +113,6 @@ export interface Member extends Me {
   createdAt: number
   lastLoginAt: number
 }
-
-/** The time zone of all start times. */
-export const LEAGUE_TIME_ZONE = 'Europe/Amsterdam'
 
 const ranks: Record<Role, number> = { user: 0, editor: 1, admin: 2 }
 

@@ -158,6 +158,10 @@ img {
   flex: none;
 }
 
+.panel.padded > h2:first-child {
+  padding: 0;
+}
+
 .padded {
   padding: 1rem;
 }
@@ -274,19 +278,22 @@ a.text-button {
   scrollbar-width: none;
 }
 
-.tabs > button {
+.tabs > :is(button, a) {
+  display: inline-flex;
+  align-items: center;
   flex: none;
   min-height: 2.75rem;
   padding: 0 1rem;
   color: var(--text);
   font: 600 1rem Barlow, system-ui, sans-serif;
+  text-decoration: none;
   cursor: pointer;
   background: var(--panel);
   border: 1px solid var(--line);
   border-radius: 2rem;
 }
 
-.tabs > button[aria-selected='true'] {
+.tabs > :is([aria-selected='true'], [aria-current='page']) {
   color: #07211b;
   background: var(--lime);
   border-color: transparent;

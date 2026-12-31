@@ -13,6 +13,9 @@ export const setToken = (token: string | null) => (token === null ? localStorage
 
 export const logoUrl = (version: string) => `${BASE}/api/logos/${version}`
 
+/** The races for calendar apps, which keep looking here for changes. */
+export const calendarUrl = `${new URL(BASE, location.href).origin}/api/calendar.ics`
+
 export async function call<T = void>(method: 'GET' | 'POST' | 'PUT' | 'DELETE', path: string, body?: unknown): Promise<T> {
   const token = getToken()
   // The data for everyone is the same with or without a session, and without one it doesn't need permission from the browser first.

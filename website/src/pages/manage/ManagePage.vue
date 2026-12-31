@@ -29,6 +29,7 @@ const isAdding = ref(false)
         <RankRow v-if="isAdmin" name="Members" sub="Confirm profiles, and decide who can change things" to="/manage/members"><AppIcon name="right" /></RankRow>
         <RankRow name="Drivers" sub="Open a driver to change their name, nickname or flag" to="/drivers"><AppIcon name="right" /></RankRow>
         <RankRow name="Scoring tables" sub="How many points each position gives" to="/manage/scoring"><AppIcon name="right" /></RankRow>
+        <RankRow name="Broadcasting app" sub="Send results from the app straight to this site" to="/manage/app"><AppIcon name="right" /></RankRow>
         <RankRow name="Logos" sub="The pictures of the teams" to="/manage/logos"><AppIcon name="right" /></RankRow>
       </section>
     </div>

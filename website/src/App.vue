@@ -3,6 +3,7 @@ import { computed } from 'vue'
 import { useRoute } from 'vue-router'
 import { hasRole } from '../shared/league'
 import AppIcon from './components/AppIcon.vue'
+import DiscordLink from './components/DiscordLink.vue'
 import { startLogin } from './api'
 import { canEdit, isMeLoaded, league, loadError, loadLeague, me, messages } from './store'
 
@@ -11,7 +12,7 @@ const route = useRoute()
 const links = computed(() => [
   { to: '/', icon: 'home', text: 'Home', isActive: route.path === '/' },
   { to: '/seasons', icon: 'trophy', text: 'Seasons', isActive: /^\/(seasons|races)/.test(route.path) },
-  { to: '/drivers', icon: 'helmet', text: 'Drivers', isActive: route.path.startsWith('/drivers') },
+  { to: '/drivers', icon: 'helmet', text: 'Drivers', isActive: /^\/(drivers|records)/.test(route.path) },
   ...(canEdit.value ? [{ to: '/manage', icon: 'edit', text: 'Manage', isActive: route.path.startsWith('/manage') }] : []),
   { to: '/me', icon: 'person', text: me.value ? 'Me' : 'Sign in', isActive: /^\/(me|login)/.test(route.path) },
 ])
@@ -29,6 +30,7 @@ const isAllowed = computed(() => !route.meta.role || hasRole(me.value?.role, rou
         <span>{{ link.text }}</span>
       </RouterLink>
     </nav>
+    <DiscordLink class="discord" aria-label="Join us on Discord" title="Join us on Discord" />
   </header>
 
   <main>
@@ -44,6 +46,11 @@ const isAllowed = computed(() => !route.meta.role || hasRole(me.value?.role, rou
     <RouterView v-else :key="route.path" />
   </main>
 
+  <footer>
+    <p>Want to race with us?</p>
+    <DiscordLink class="button">Join us on Discord</DiscordLink>
+  </footer>
+
   <div class="messages" role="status">
     <p v-for="message in messages" :key="message.id" :class="{ error: message.isError }">{{ message.text }}</p>
   </div>
@@ -52,7 +59,7 @@ const isAllowed = computed(() => !route.meta.role || hasRole(me.value?.role, rou
 <style scoped>
 .top {
   display: flex;
-  gap: 1.5rem;
+  gap: 0.75rem;
   align-items: center;
   max-width: 70rem;
   margin: 0 auto;
@@ -64,9 +71,40 @@ const isAllowed = computed(() => !route.meta.role || hasRole(me.value?.role, rou
   gap: 0.7rem;
   align-items: center;
   color: var(--text);
-  font: italic 800 1.4rem/1 var(--heavy);
+  /* As large as fits on one line next to the logo. */
+  font: italic 800 clamp(1.4rem, 11.6vw - 0.75rem, 2rem) / 1 var(--heavy);
   text-decoration: none;
   text-shadow: 0 2px 6px rgb(0 0 0 / 60%);
+}
+
+.discord {
+  /* On a phone the title needs the room, and there is a link below each page. */
+  display: none;
+  flex: none;
+  place-items: center;
+  width: 2.75rem;
+  height: 2.75rem;
+  margin-left: auto;
+  color: var(--muted);
+  background: rgb(10 23 29 / 72%);
+  border: 1px solid var(--line);
+  border-radius: 50%;
+}
+
+.discord:hover {
+  color: var(--text);
+}
+
+footer {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.75rem 1rem;
+  align-items: center;
+  justify-content: center;
+  max-width: 70rem;
+  margin: 0 auto;
+  padding: 0 1rem calc(6rem + env(safe-area-inset-bottom));
+  color: var(--muted);
 }
 
 nav {
@@ -106,7 +144,7 @@ main {
   max-width: 70rem;
   min-height: 70vh;
   margin: 0 auto;
-  padding: 1.5rem 1rem calc(6rem + env(safe-area-inset-bottom));
+  padding: 1.5rem 1rem 2.5rem;
 }
 
 .messages {
@@ -134,7 +172,21 @@ main {
   background: #ffb4aa;
 }
 
-@media (min-width: 48rem) {
+@media (min-width: 30rem) {
+  .discord {
+    display: grid;
+  }
+}
+
+@media (min-width: 60rem) {
+  .top {
+    gap: 1rem;
+  }
+
+  .discord {
+    margin-left: 0;
+  }
+
   nav {
     position: static;
     margin-left: auto;
@@ -148,7 +200,7 @@ main {
     gap: 0.5rem;
     align-items: center;
     min-height: 2.75rem;
-    padding: 0 1rem;
+    padding: 0 0.75rem;
     font-size: 1rem;
     white-space: nowrap;
   }
@@ -163,11 +215,24 @@ main {
 
   main {
     padding-top: 2.5rem;
-    padding-bottom: 4rem;
+  }
+
+  footer {
+    padding-bottom: 2.5rem;
   }
 
   .messages {
     bottom: 1.5rem;
+  }
+}
+
+@media (min-width: 68rem) {
+  .brand {
+    font-size: 2.2rem;
+  }
+
+  nav > a {
+    padding: 0 1rem;
   }
 }
 </style>

@@ -108,6 +108,11 @@ export class Fields {
     return this.matching('flagCode', 'The flag', /^[a-z]{2}(-[a-z]{2,3})?$/)
   }
 
+  object(name: string, label: string): Fields {
+    if (!(name in this.values)) throw new HttpError(400, `${label} is missing.`)
+    return new Fields(this.values[name])
+  }
+
   list(name: string, label: string, maxLength: number): unknown[] {
     const value = this.values[name]
     if (!Array.isArray(value) || value.length > maxLength) throw new HttpError(400, `${label} is not valid.`)

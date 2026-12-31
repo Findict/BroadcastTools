@@ -1,0 +1,100 @@
+import type { Career, League, SeasonView } from '../shared/standings'
+import { formatDate, formatLeagueTime, formatPeriod, ordinal, plural, seasonName } from '../src/format'
+
+/** What apps such as Discord show for a link to a page. */
+export interface Preview {
+  /** Without the first slash. Empty for the home page. */
+  path: string
+  title: string
+  description: string
+}
+
+export const SITE_NAME = 'SSR Grand Prix Classics'
+
+export const HOME: Preview = { path: '', title: SITE_NAME, description: 'Seasons, race results and drivers of the SemiSlickRacing Grand Prix Classics.' }
+
+export function getPreviews(league: League): Preview[] {
+  return [
+    HOME,
+    { path: 'seasons', title: 'Seasons', description: `All ${league.seasons.length} seasons of the SemiSlickRacing Grand Prix Classics, with their calendars, results and standings.` },
+    { path: 'drivers', title: 'Drivers', description: 'Everyone who ever raced in the SemiSlickRacing Grand Prix Classics.' },
+    { path: 'records', title: 'Records', description: 'The most championships, wins, podiums, fastest laps and wins in a row of all seasons.' },
+    ...league.seasons.map((view) => ({ path: `seasons/${view.season.id}`, title: view.season.title, description: describeSeason(view) })),
+    ...league.seasons.flatMap((view) => view.races.map((race) => ({ path: `races/${race.id}`, title: `${race.title}, ${seasonName(view.season)}`, description: describeRace(league, view, race.id) }))),
+    ...league.data.drivers.map((driver) => ({
+      path: `drivers/${driver.id}`,
+      title: driver.nickname ? `${driver.name} “${driver.nickname}”` : driver.name,
+      description: describeDriver(league.getCareer(driver.id)!),
+    })),
+  ]
+}
+
+function describeSeason(view: SeasonView) {
+  const [champion] = view.drivers
+  const [best] = view.teams
+  const about = `${plural(view.races.length, 'race')}, ${formatPeriod(view)}.`
+  if (view.racesDone === 0 || !champion) return view.races.length > 0 ? about : 'The calendar is not known yet.'
+
+  const isFinished = view.status === 'finished'
+  const driver = `${isFinished ? 'Champion' : 'Leader'}: ${champion.driver.name} with ${plural(champion.points, 'point')}.`
+  const team = best && best.points > 0 ? ` ${isFinished ? 'Best team' : 'Leading team'}: ${best.team.name}.` : ''
+  return `${driver}${team} ${about}`
+}
+
+function describeRace(league: League, view: SeasonView, id: number) {
+  const race = league.races.get(id)!
+  const about = [race.roundNumber && `Round ${race.roundNumber} of ${view.races.length}`, race.laps && plural(race.laps, 'lap')].filter(Boolean).join(', ')
+  const podium = league.getResults(id).filter((r) => r.position <= 3)
+  const parts = podium.length > 0
+    ? [podium.map((r) => `${r.position}. ${league.drivers.get(r.driverId)!.name}`).join(', '), race.startTime && formatDate(race.startTime), about]
+    : [race.startTime && `${formatDate(race.startTime)}, ${formatLeagueTime(race.startTime)}`, about]
+  return parts.filter(Boolean).map((part) => `${part}.`).join(' ')
+}
+
+function describeDriver(career: Career) {
+  const { titles, wins, podiums, results, bestResult } = career
+  const latest = career.seasons.find((s) => s.standing !== null)
+  const team = latest?.standing?.team
+  const drives = team ? `${team.name} in ${seasonName(latest!.view.season)}. ` : ''
+  if (results.length === 0) return `${drives}Has not raced yet.`
+
+  const facts = [
+    titles > 0 && plural(titles, 'championship'),
+    wins > 0 && plural(wins, 'win'),
+    podiums > 0 && plural(podiums, 'podium'),
+    wins === 0 && bestResult && `best finish ${ordinal(bestResult.position)}`,
+    plural(results.length, 'race'),
+  ].filter(Boolean).join(', ')
+  return `${drives}${facts[0].toUpperCase()}${facts.slice(1)}.`
+}
+
+const escape = (text: string) => text.replaceAll('&', '&amp;').replaceAll('"', '&quot;').replaceAll('<', '&lt;').replaceAll('>', '&gt;')
+
+/**
+ * Gives a page its own title and description.
+ * @param html The page as it was built, with the title and description of the home page.
+ * @param siteUrl The full address of the site without a slash at the end, as a picture needs that.
+ */
+export function addPreview(html: string, { path, title, description }: Preview, siteUrl: string | undefined) {
+  const property = (name: string, content: string) => `<meta property="${name}" content="${escape(content)}" />`
+  const tags = [
+    `<title>${escape(title === SITE_NAME ? title : `${title} · ${SITE_NAME}`)}</title>`,
+    `<meta name="description" content="${escape(description)}" />`,
+    property('og:type', 'website'),
+    property('og:site_name', SITE_NAME),
+    property('og:title', title),
+    property('og:description', description),
+    ...(siteUrl
+      ? [
+          property('og:url', `${siteUrl}/${path}`),
+          property('og:image', `${siteUrl}/preview.jpg`),
+          property('og:image:width', '1200'),
+          property('og:image:height', '630'),
+          '<meta name="twitter:card" content="summary_large_image" />',
+        ]
+      : []),
+  ]
+  return html
+    .replace(/\s*<meta name="description"[^>]*>/, '')
+    .replace(/<title>.*?<\/title>/s, () => tags.join('\n    '))
+}

@@ -2,6 +2,7 @@
 import { reactive } from 'vue'
 import type { Race } from '../../shared/league'
 import type { SeasonView } from '../../shared/standings'
+import { videoUrl } from '../../shared/video'
 import { call } from '../api'
 import { useLeague } from '../store'
 import FlagSelect from './FlagSelect.vue'
@@ -23,6 +24,7 @@ const form = reactive({
   laps: (props.race?.laps ?? null) as number | '' | null,
   start: props.race ? (props.race.startTime?.slice(0, 16).replace(' ', 'T') ?? '') : nextWeek,
   scoringTableId: props.race ? props.race.scoringTableId : (last?.scoringTableId ?? null),
+  video: props.race?.videoId ? videoUrl(props.race.videoId) : '',
 })
 
 const submit = () =>
@@ -34,6 +36,7 @@ const submit = () =>
     laps: form.laps === '' ? null : form.laps,
     startTime: form.start ? `${form.start.replace('T', ' ')}:00` : null,
     scoringTableId: form.scoringTableId,
+    video: form.video,
   })
 </script>
 
@@ -58,6 +61,7 @@ const submit = () =>
           <option v-for="table in league.data.scoringTables" :key="table.id" :value="table.id">{{ table.name }}</option>
         </select>
       </label>
+      <label class="field wide"><span>Video</span><input v-model="form.video" class="input" inputmode="url" maxlength="300" placeholder="Link to YouTube" autocomplete="off" /></label>
     </div>
   </FormDialog>
 </template>

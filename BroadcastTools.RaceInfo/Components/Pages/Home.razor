@@ -73,6 +73,7 @@
             {
                 <MudIcon Icon="@Icons.Material.Filled.CheckCircle" Size="Size.Small" Color="Color.Success" />
                 <span>Results of the @_savedRace saved</span>
+                <MudButton Size="Size.Small" Variant="Variant.Outlined" StartIcon="@Icons.Material.Filled.CloudUpload" OnClick="() => PublishDialog.Show(DialogService, _selectedSerie!.Id)">Publish to website</MudButton>
             }
             else if (_selectedRace == null)
             {

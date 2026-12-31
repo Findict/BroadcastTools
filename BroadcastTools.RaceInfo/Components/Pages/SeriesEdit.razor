@@ -1,5 +1,6 @@
 ﻿@page "/Series/Edit/{Id:int?}"
 @using System.Globalization
+@using BroadcastTools.RaceInfo.Components.Views
 @using BroadcastTools.RaceInfo.ViewModels
 @using BroadcastTools.Repository.Models.Output
 
@@ -10,6 +11,7 @@
         @if (_progress != null)
         {
             <span class="chip @(_progress.IsCurrent ? "chip-active" : "")">@_progress.Status</span>
+            <MudButton OnClick="() => PublishDialog.Show(DialogService, _progress.Serie.Id)" Variant="Variant.Outlined" StartIcon="@Icons.Material.Filled.CloudUpload">Publish to website</MudButton>
             @if (_progress.HasStarted)
             {
                 <MudButton Href="@($"/Series/{_progress.Serie.Id}")" Variant="Variant.Outlined" StartIcon="@Icons.Material.Filled.EmojiEvents">@(_progress.IsFinished ? "Final results" : "Standings")</MudButton>

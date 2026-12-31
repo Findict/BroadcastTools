@@ -1,11 +1,13 @@
 @page "/Series/Races/{Id:int}"
 @using System.Globalization
+@using BroadcastTools.RaceInfo.Components.Views
 @using BroadcastTools.RaceInfo.Constants
 @using BroadcastTools.Repository.Models.Output
 @using BroadcastTools.Repository.Processors.Interfaces
 @inject IRaceProcessor RaceProcessor
 @inject IResultProcessor ResultProcessor
 @inject ISeriesProcessor SeriesProcessor
+@inject IDialogService DialogService
 
 <PageTitle>@(_race?.Title ?? "Race")</PageTitle>
 
@@ -13,6 +15,10 @@
     @if (_race != null)
     {
         <PageHeader Title="@_race.Title" FlagCode="@_race.FlagCode" Subtitle="@Details" BackHref="@(_serie == null ? "/Series" : $"/Series/{_serie.Id}")" BackText="@(_serie?.Title ?? "All series")">
+            @if (_serie != null)
+            {
+                <MudButton OnClick="() => PublishDialog.Show(DialogService, _serie.Id)" Variant="Variant.Outlined" StartIcon="@Icons.Material.Filled.CloudUpload">Publish to website</MudButton>
+            }
             @if (Neighbour(-1) is { } previous)
             {
                 <MudButton Href="@($"/Series/Races/{previous.Id}")" StartIcon="@Icons.Material.Filled.ChevronLeft">@previous.Title</MudButton>

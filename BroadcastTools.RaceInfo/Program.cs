@@ -3,10 +3,12 @@ using BroadcastTools.RaceInfo.Components;
 using BroadcastTools.RaceInfo.SignalR;
 using BroadcastTools.RaceInfo.SignalR.Hubs;
 using BroadcastTools.RaceInfo.ViewModels;
+using BroadcastTools.RaceInfo.Website;
 using BroadcastTools.Repository.Contexts;
 using BroadcastTools.Repository.Processors;
 using BroadcastTools.Repository.Processors.Interfaces;
 using Microsoft.AspNetCore.Components.Server.Circuits;
+using Microsoft.AspNetCore.DataProtection;
 using Microsoft.AspNetCore.ResponseCompression;
 using Microsoft.EntityFrameworkCore;
 using MudBlazor.Services;
@@ -61,6 +63,11 @@ namespace BroadcastTools.RaceInfo
             builder.Services.AddSingleton(services => new SettingsStore(
                 Path.Combine(Path.GetDirectoryName(dbLocation)!, "Settings.json"),
                 services.GetRequiredService<ILogger<SettingsStore>>()));
+
+            // The name, as otherwise a new version in another folder can't read what the previous one stored.
+            builder.Services.AddDataProtection().SetApplicationName("BroadcastTools.RaceInfo");
+            builder.Services.AddHttpClient<WebsiteClient>();
+            builder.Services.AddTransient<SeasonPublisher>();
 
             builder.Services.AddHostedService<DatabaseWarmUp>();
 

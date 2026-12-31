@@ -1,7 +1,9 @@
 <script setup lang="ts">
-import { computed } from 'vue'
+import { computed, ref } from 'vue'
 import { ordinal, seasonName } from '../format'
 import { me, useLeague } from '../store'
+import AppIcon from './AppIcon.vue'
+import CardDialog from './CardDialog.vue'
 import DriverHero from './DriverHero.vue'
 import ResultRow from './ResultRow.vue'
 
@@ -9,6 +11,7 @@ import ResultRow from './ResultRow.vue'
 const league = useLeague()
 const claim = computed(() => me.value!.claim)
 const career = computed(() => (claim.value ? league.value.getCareer(claim.value.driverId) : undefined))
+const isShowingCard = ref(false)
 const recent = computed(() => career.value?.results.slice(-5).reverse() ?? [])
 const current = computed(() => career.value?.seasons.find((s) => s.standing !== null && ['running', 'incomplete'].includes(s.view.status)))
 </script>
@@ -20,7 +23,9 @@ const current = computed(() => career.value?.seasons.find((s) => s.standing !== 
       <p v-if="current && current.standing!.results.length > 0" class="season">
         <strong>{{ ordinal(current.standing!.position) }}</strong> in {{ seasonName(current.view.season) }} with <strong>{{ current.standing!.points }}</strong> points
       </p>
+      <p><button class="button" @click="isShowingCard = true"><AppIcon name="card" />My driver card</button></p>
     </DriverHero>
+    <CardDialog v-if="isShowingCard" :career="career" @close="isShowingCard = false" />
     <section v-if="recent.length > 0" class="panel">
       <div class="spread">
         <h2>Your latest results</h2>

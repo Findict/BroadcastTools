@@ -3,13 +3,15 @@ import * as auth from './auth'
 import * as claims from './claims'
 import { HttpError, json, type Context, type Env } from './http'
 import * as league from './league'
+import { getConnection, publish } from './publish'
 
 type Handler = (context: Context) => Promise<Response>
 
-/** Everything the API can do, and who may do it. In a path, ":" stands for a number and "*" for a text. */
-export const routes: [method: string, path: string, role: Role | 'public', handler: Handler][] = [
+/** Everything the API can do, and who may do it. "app" is an editor with a key for the broadcasting app. In a path, ":" stands for a number and "*" for a text. */
+export const routes: [method: string, path: string, role: Role | 'public' | 'app', handler: Handler][] = [
   ['GET', '/api/league', 'public', league.getLeague],
   ['GET', '/api/logos/*', 'public', league.getLogo],
+  ['GET', '/api/calendar.ics', 'public', league.getCalendar],
 
   ['GET', '/api/auth/login', 'public', auth.login],
   ['GET', '/api/auth/callback', 'public', auth.callback],
@@ -20,6 +22,12 @@ export const routes: [method: string, path: string, role: Role | 'public', handl
   ['GET', '/api/claims', 'user', claims.listClaimed],
   ['POST', '/api/me/claim', 'user', claims.claimDriver],
   ['DELETE', '/api/me/claim', 'user', claims.releaseDriver],
+
+  ['GET', '/api/publish', 'app', getConnection],
+  ['POST', '/api/publish', 'app', publish],
+  ['GET', '/api/me/keys', 'editor', auth.listKeys],
+  ['POST', '/api/me/keys', 'editor', auth.createKey],
+  ['DELETE', '/api/me/keys/:', 'editor', auth.deleteKey],
 
   ['POST', '/api/seasons', 'editor', league.addSeason],
   ['PUT', '/api/seasons/:', 'editor', league.editSeason],
@@ -50,7 +58,7 @@ export const routes: [method: string, path: string, role: Role | 'public', handl
 
 const compiled = routes.map(([method, path, role, handler]) => ({
   method,
-  pattern: new RegExp(`^${path.replaceAll(':', '(\\d{1,9})').replaceAll('*', '(\\w{1,64})')}$`),
+  pattern: new RegExp(`^${path.replaceAll('.', '\\.').replaceAll(':', '(\\d{1,9})').replaceAll('*', '(\\w{1,64})')}$`),
   role,
   handler,
 }))
@@ -62,8 +70,8 @@ async function handle(request: Request, env: Env): Promise<Response> {
     const match = request.method === method && pattern.exec(url.pathname)
     if (!match) continue
 
-    const user = role === 'public' ? null : await auth.getCurrentUser(env, request)
-    if (role !== 'public') auth.requireRole(user, role)
+    const user = role === 'public' ? null : role === 'app' ? await auth.getAppUser(env, request) : await auth.getCurrentUser(env, request)
+    if (role !== 'public') auth.requireRole(user, role === 'app' ? 'editor' : role)
 
     return handler({ env, request, url, params: match.slice(1), user })
   }

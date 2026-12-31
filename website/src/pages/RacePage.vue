@@ -1,9 +1,11 @@
 <script setup lang="ts">
-import { computed, watchEffect } from 'vue'
+import { computed, ref, watchEffect } from 'vue'
 import AppIcon from '../components/AppIcon.vue'
 import FlagIcon from '../components/FlagIcon.vue'
+import CalendarDialog from '../components/CalendarDialog.vue'
+import RaceVideo from '../components/RaceVideo.vue'
 import ResultRow from '../components/ResultRow.vue'
-import { formatCountdown, formatDate, formatTime, plural, seasonName } from '../format'
+import { formatCountdown, formatDate, formatTime, isUpcoming, plural, seasonName } from '../format'
 import { setTitle } from '../router'
 import { canEdit, useLeague } from '../store'
 import NotFoundPage from './NotFoundPage.vue'
@@ -14,6 +16,7 @@ const league = useLeague()
 const race = computed(() => league.value.races.get(props.id))
 const view = computed(() => race.value && league.value.getSeason(race.value.seasonId))
 const results = computed(() => league.value.getResults(props.id))
+const isAddingToCalendar = ref(false)
 const neighbours = computed(() => {
   const races = view.value?.races ?? []
   const index = races.findIndex((r) => r.id === props.id)
@@ -32,8 +35,13 @@ watchEffect(() => setTitle(race.value && view.value && `${race.value.title}, ${s
         <h1 class="row"><FlagIcon :code="race.flagCode" />{{ race.title }}</h1>
         <p class="muted">{{ [race.startTime ? `${formatDate(race.startTime)}, ${formatTime(race.startTime)}` : 'No date yet', race.laps ? plural(race.laps, 'lap') : null].filter(Boolean).join(' · ') }}</p>
       </div>
-      <RouterLink v-if="canEdit" :to="`/manage/races/${id}`" class="button">{{ results.length > 0 ? 'Edit results' : 'Enter results' }}</RouterLink>
+      <div class="row">
+        <button v-if="isUpcoming(race)" class="button" @click="isAddingToCalendar = true"><AppIcon name="calendar" />Add to calendar</button>
+        <RouterLink v-if="canEdit" :to="`/manage/races/${id}`" class="button">{{ results.length > 0 ? 'Edit results' : 'Enter results' }}</RouterLink>
+      </div>
     </div>
+
+    <RaceVideo v-if="race.videoId" :id="race.videoId" :title="race.title" />
 
     <section class="panel">
       <template v-if="results.length > 0">
@@ -47,5 +55,7 @@ watchEffect(() => setTitle(race.value && view.value && `${race.value.title}, ${s
       <span v-else />
       <RouterLink v-if="neighbours.next" :to="`/races/${neighbours.next.id}`" class="text-button">{{ neighbours.next.title }}<AppIcon name="right" /></RouterLink>
     </nav>
+
+    <CalendarDialog v-if="isAddingToCalendar" :race="race" @close="isAddingToCalendar = false" />
   </div>
 </template>

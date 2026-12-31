@@ -1,9 +1,11 @@
 @page "/Series/{Id:int}"
 @using System.Globalization
+@using BroadcastTools.RaceInfo.Components.Views
 @using BroadcastTools.RaceInfo.ViewModels
 @using BroadcastTools.Repository.Models.Output
 @using BroadcastTools.Repository.Processors.Interfaces
 @inject ISeriesProcessor SeriesProcessor
+@inject IDialogService DialogService
 
 <PageTitle>@(_progress?.Serie.Title ?? "Series")</PageTitle>
 
@@ -12,6 +14,7 @@
     {
         <PageHeader Title="@serie.Title" Subtitle="@($"{(_progress.IsFinished ? "Final results" : "Standings")} · {_progress.Period} · {_progress.RacesDone} of {serie.Races.Count} races done")" BackHref="/Series" BackText="All series">
             <span class="chip @(_progress.IsCurrent ? "chip-active" : "")">@_progress.Status</span>
+            <MudButton OnClick="() => PublishDialog.Show(DialogService, serie.Id)" Variant="Variant.Outlined" StartIcon="@Icons.Material.Filled.CloudUpload">Publish to website</MudButton>
             <MudButton Href="@($"/Series/Edit/{serie.Id}")" Variant="Variant.Outlined" StartIcon="@Icons.Material.Filled.Edit">Edit series</MudButton>
         </PageHeader>
 

@@ -6,6 +6,9 @@ name: Website
 on:
   push:
     branches: [main]
+  # Every night, so links to new races and results get a good preview too.
+  schedule:
+    - cron: '23 3 * * *'
   workflow_dispatch:
 
 permissions:
@@ -77,6 +80,7 @@ jobs:
         env:
           VITE_API_URL: ${{ steps.api.outputs.url }}
           BASE_PATH: ${{ steps.pages.outputs.base_path }}
+          SITE_URL: ${{ steps.pages.outputs.base_url }}
 
       - uses: actions/upload-pages-artifact@v5
         with:

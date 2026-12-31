@@ -1,6 +1,7 @@
 import { computed, reactive, ref, shallowRef } from 'vue'
-import { hasRole, LEAGUE_TIME_ZONE, type LeagueData, type Me } from '../shared/league'
-import { League, toLeagueTime } from '../shared/standings'
+import { hasRole, type LeagueData, type Me } from '../shared/league'
+import { League } from '../shared/standings'
+import { toLeagueTime } from '../shared/time'
 import { ApiError, call, getToken, setToken } from './api'
 
 const league = shallowRef<League>()
@@ -10,7 +11,7 @@ const isMeLoaded = ref(getToken() === null)
 
 export async function loadLeague() {
   try {
-    league.value = new League(await call<LeagueData>('GET', '/league'), toLeagueTime(new Date(), LEAGUE_TIME_ZONE))
+    league.value = new League(await call<LeagueData>('GET', '/league'), toLeagueTime(new Date()))
     loadError.value = undefined
   } catch (error) {
     // Something to show is better than nothing, so what is already there stays.

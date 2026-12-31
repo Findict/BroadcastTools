@@ -33,7 +33,7 @@ function pick(driver: Driver) {
     <label class="field"><span>{{ label }}</span><input v-model="search" type="search" class="input" placeholder="Type a name" autocomplete="off" @keydown.enter.prevent /></label>
     <div v-if="search.trim() !== ''" class="found">
       <RankRow v-for="driver in found.slice(0, MAX)" :key="driver.id" :name="driver.name" :flag-code="driver.flagCode" :sub="plural(league.getCareer(driver.id)!.results.length, 'race')">
-        <button type="button" class="button" :disabled="isBusy" @click="pick(driver)">{{ button }}</button>
+        <template #actions><button type="button" class="button" :disabled="isBusy" @click="pick(driver)">{{ button }}</button></template>
       </RankRow>
       <p v-if="found.length > MAX" class="empty">And {{ found.length - MAX }} more. Type a bit more of the name.</p>
       <p v-if="found.length === 0" class="empty">Nobody found with that name, or they are already taken.</p>

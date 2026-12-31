@@ -8,6 +8,7 @@ import TeamLogo from './TeamLogo.vue'
 defineProps<{
   position?: number | string
   name: string
+  /** Leave out when this list has no flags at all, null for someone without one. */
   flagCode?: string | null
   /** Leave out to show no logo at all, null for a reserve driver. */
   team?: Team | null
@@ -24,10 +25,13 @@ defineProps<{
     <span v-if="position !== undefined" class="position">{{ position }}</span>
     <TeamLogo v-if="team !== undefined" :team="team" />
     <span class="who">
-      <span class="name"><FlagIcon :code="flagCode ?? null" /><span>{{ name }}</span><span v-if="isMine" class="badge lime">You</span></span>
+      <span class="name"><span>{{ name }}</span><span v-if="isMine" class="badge lime">You</span></span>
       <span v-if="sub" class="sub">{{ sub }}</span>
     </span>
     <span class="tags"><slot /></span>
+    <!-- Also without a flag, so the others stay right below each other. -->
+    <span v-if="flagCode !== undefined" class="flag"><FlagIcon :code="flagCode" /></span>
+    <span v-if="$slots.actions" class="tags actions"><slot name="actions" /></span>
     <span v-if="value !== undefined" class="value">{{ value }}<small v-if="valueLabel">{{ valueLabel }}</small></span>
   </component>
 </template>
@@ -90,6 +94,13 @@ a.rank:hover {
   justify-content: flex-end;
 }
 
+.flag {
+  display: flex;
+  flex: none;
+  width: 1.5em;
+  font-size: 1.5rem;
+}
+
 .tags:empty {
   display: none;
 }
@@ -118,6 +129,19 @@ a.rank:hover {
 
   .position {
     width: 1.7rem;
+  }
+
+  .flag {
+    font-size: 1.25rem;
+  }
+
+  /* More than one button leaves no room for the name. */
+  .rank:has(> .actions > :nth-child(2)) {
+    flex-wrap: wrap;
+  }
+
+  .actions:has(> :nth-child(2)) {
+    flex-basis: 100%;
   }
 }
 </style>

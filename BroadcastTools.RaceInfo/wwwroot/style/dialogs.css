@@ -660,6 +660,69 @@
     line-height: 1.5;
 }
 
+/* Publishing to the website */
+
+.publish-text {
+    margin: 0;
+}
+
+.publish-steps {
+    margin: 0;
+    padding-left: 1.25rem;
+    line-height: 1.7;
+}
+
+.publish-changes {
+    max-height: 24rem;
+    padding: 0.75rem 1rem;
+    overflow-y: auto;
+    background: var(--panel-field);
+    border-radius: 8px;
+}
+
+.publish-changes h6 {
+    margin: 0.75rem 0 0.2rem;
+    color: var(--panel-muted);
+    font-size: 0.85rem;
+}
+
+.publish-changes h6:first-child {
+    margin-top: 0;
+}
+
+.publish-changes ul {
+    margin: 0;
+    padding-left: 1.1rem;
+}
+
+.publish-kept summary {
+    margin-bottom: 0.5rem;
+    color: var(--panel-muted);
+    cursor: pointer;
+}
+
+.publish-account {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.25rem 1rem;
+    align-items: center;
+    font-size: 0.9rem;
+}
+
+.publish-account button {
+    padding: 0;
+    color: inherit;
+    text-decoration: underline;
+    background: none;
+    border: none;
+}
+
+.publish-account a {
+    margin-left: auto;
+    color: inherit;
+    text-decoration: underline;
+}
+
 @media (max-width: 600px) {
     .field-row,
     .choices-teams {

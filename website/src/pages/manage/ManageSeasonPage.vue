@@ -67,8 +67,10 @@ const teams = computed(() => [...view.value!.teams].sort((a, b) => a.team.name.l
         <button class="button" @click="race = null"><AppIcon name="plus" />New race</button>
       </div>
       <RankRow v-for="r in view.races" :key="r.id" :position="r.roundNumber ?? '–'" :name="r.title" :flag-code="r.flagCode" :sub="r.startTime ? formatDate(r.startTime) : 'No date yet'">
-        <button class="button" @click="race = r">Edit</button>
-        <RouterLink :to="`/manage/races/${r.id}`" class="button">{{ league.getResults(r.id).length > 0 ? 'Results' : 'Enter results' }}</RouterLink>
+        <template #actions>
+          <button class="button" @click="race = r">Edit</button>
+          <RouterLink :to="`/manage/races/${r.id}`" class="button">Results</RouterLink>
+        </template>
       </RankRow>
     </section>
 
@@ -78,7 +80,7 @@ const teams = computed(() => [...view.value!.teams].sort((a, b) => a.team.name.l
         <button class="button" @click="team = null"><AppIcon name="plus" />New team</button>
       </div>
       <RankRow v-for="t in teams" :key="t.team.id" :team="t.team" :name="t.team.name" :flag-code="t.team.flagCode" :sub="t.drivers.map((d) => d.name).join(', ') || 'No drivers yet'">
-        <button class="button" @click="team = t.team">Edit</button>
+        <template #actions><button class="button" @click="team = t.team">Edit</button></template>
       </RankRow>
     </section>
 
@@ -98,7 +100,7 @@ const teams = computed(() => [...view.value!.teams].sort((a, b) => a.team.name.l
         :flag-code="e.driver.flagCode"
         :sub="[e.entry.driverNumber === null ? null : `#${e.entry.driverNumber}`, e.team?.name ?? 'Reserve driver'].filter(Boolean).join(' · ')"
       >
-        <button class="button" @click="entry = e.driver">Edit</button>
+        <template #actions><button class="button" @click="entry = e.driver">Edit</button></template>
       </RankRow>
     </section>
 

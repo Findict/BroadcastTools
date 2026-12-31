@@ -1,4 +1,5 @@
 import type { Driver, Entry, LeagueData, Logo, Race, Result, ScoringTable, Season, Team } from './league'
+import { asUtc } from './time'
 
 /*
  * Turns the plain data into standings and careers.
@@ -105,14 +106,9 @@ function rank<T extends { points: number; position: number }>(items: T[], getRes
   return items
 }
 
-/** The date and time in the format of the data, in the time zone of the league. */
-export function toLeagueTime(date: Date, timeZone: string) {
-  return new Intl.DateTimeFormat('sv-SE', { timeZone, dateStyle: 'short', timeStyle: 'medium' }).format(date)
-}
-
 /** Moves a time such as "2027-01-31 19:00:00" by a number of hours. */
 function addHours(time: string, hours: number) {
-  return new Date(Date.parse(`${time.replace(' ', 'T')}Z`) + hours * 3_600_000).toISOString().slice(0, 19).replace('T', ' ')
+  return new Date(asUtc(time).getTime() + hours * 3_600_000).toISOString().slice(0, 19).replace('T', ' ')
 }
 
 export class League {

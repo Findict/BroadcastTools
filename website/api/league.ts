@@ -1,10 +1,13 @@
-import type { LeagueData, ResultStatus } from '../shared/league'
+import { buildCalendar } from '../shared/calendar'
+import type { LeagueData, Race, ResultStatus, Season } from '../shared/league'
+import { toLeagueTime } from '../shared/time'
+import { getVideoId } from '../shared/video'
 import { done, Fields, HttpError, json, readBody, type Context, type Env } from './http'
 
 /** Goes up when the shape of the data changes, so browsers don't hold on to the old one. */
-const SHAPE = 1
+const SHAPE = 2
 
-const MAX_LOGO_BYTES = 200_000
+export const MAX_LOGO_BYTES = 200_000
 
 let cached: { version: number; data: LeagueData } | undefined
 
@@ -15,14 +18,31 @@ export async function getLeague({ env, request }: Context) {
 
   if (request.headers.get('If-None-Match') === headers.ETag) return new Response(null, { status: 304, headers })
 
+  return json(await getLeagueData(env, version), { headers })
+}
+
+/** Shared by everyone who asks for the same version, so it may not be changed. */
+export async function getLeagueData(env: Env, version: number) {
   if (cached?.version !== version) cached = { version, data: await loadLeague(env) }
-  return json(cached.data, { headers })
+  return cached.data
+}
+
+const RACES = 'SELECT id, season_id AS seasonId, title, round_number AS roundNumber, flag_code AS flagCode, laps, start_time AS startTime, scoring_table_id AS scoringTableId, video_id AS videoId FROM races'
+const SEASONS = 'SELECT id, title, short_name AS shortName, dropped_races AS droppedRaces FROM seasons'
+
+/** For calendar apps, which come back for changes by themselves. Without the races of long ago. */
+export async function getCalendar({ env }: Context) {
+  const since = toLeagueTime(new Date(Date.now() - 180 * 86_400_000))
+  const [races, seasons] = await env.DB.batch([env.DB.prepare(`${RACES} WHERE start_time >= ? ORDER BY start_time`).bind(since), env.DB.prepare(SEASONS)])
+  return new Response(buildCalendar(races.results as Race[], seasons.results as Season[], env.SITE_URL), {
+    headers: { 'Content-Type': 'text/calendar; charset=utf-8', 'Content-Disposition': 'inline; filename="ssr-races.ics"', 'Cache-Control': 'public, max-age=3600' },
+  })
 }
 
 async function loadLeague(env: Env): Promise<LeagueData> {
   const [seasons, races, teams, drivers, entries, results, scoringTables, points, logos] = await env.DB.batch<any>([
-    env.DB.prepare('SELECT id, title, short_name AS shortName, dropped_races AS droppedRaces FROM seasons'),
-    env.DB.prepare('SELECT id, season_id AS seasonId, title, round_number AS roundNumber, flag_code AS flagCode, laps, start_time AS startTime, scoring_table_id AS scoringTableId FROM races'),
+    env.DB.prepare(SEASONS),
+    env.DB.prepare(RACES),
     env.DB.prepare('SELECT id, season_id AS seasonId, name, color, flag_code AS flagCode, logo_id AS logoId FROM teams'),
     env.DB.prepare('SELECT id, name, nickname, flag_code AS flagCode FROM drivers ORDER BY name COLLATE NOCASE'),
     env.DB.prepare('SELECT season_id AS seasonId, driver_id AS driverId, driver_number AS driverNumber, team_id AS teamId FROM entries'),
@@ -60,7 +80,7 @@ async function remove(context: Context, table: string, whenUsed: string) {
   return changed(await saveOr(context.env, whenUsed, context.env.DB.prepare(`DELETE FROM ${table} WHERE id = ?`).bind(id(context))))
 }
 
-async function saveOr(env: Env, whenRefused: string, ...statements: D1PreparedStatement[]) {
+export async function saveOr(env: Env, whenRefused: string, ...statements: D1PreparedStatement[]) {
   try {
     const results = await env.DB.batch<{ id: number }>([...statements, env.DB.prepare('UPDATE data_version SET version = version + 1')])
     return results[0]
@@ -69,6 +89,7 @@ async function saveOr(env: Env, whenRefused: string, ...statements: D1PreparedSt
     if (message.includes('UNIQUE constraint failed: drivers.name')) throw new HttpError(409, 'There already is a driver with this name.')
     if (message.includes('UNIQUE constraint failed: entries')) throw new HttpError(409, 'This driver already takes part in this season.')
     if (message.includes('UNIQUE constraint failed: logos.version')) throw new HttpError(409, 'This logo is already there.')
+    if (message.includes('UNIQUE constraint failed: data_version')) throw new HttpError(409, 'The website has changed in the meantime. Please look at the changes again.')
     if (message.includes('FOREIGN KEY constraint failed')) throw new HttpError(409, whenRefused)
     throw error
   }
@@ -85,7 +106,7 @@ const id = (context: Context, index = 0) => Number(context.params[index])
 
 // Seasons
 
-function readSeason(body: Fields) {
+export function readSeason(body: Fields) {
   return [body.text('title', 'The title'), body.optionalText('shortName', 'The short name', 20), body.int('droppedRaces', 'The number of dropped races', 0, 50)]
 }
 
@@ -116,13 +137,23 @@ export async function deleteSeason(context: Context) {
 
 // Races
 
-function readRace(body: Fields) {
+const START_TIME = /^\d{4}-(0[1-9]|1[0-2])-(0[1-9]|[12]\d|3[01]) ([01]\d|2[0-3]):[0-5]\d:[0-5]\d$/
+
+function readVideo(body: Fields) {
+  const link = body.optionalText('video', 'The video', 300)
+  if (link === null) return null
+  const videoId = getVideoId(link)
+  if (!videoId) throw new HttpError(400, 'This is not a link to a YouTube video.')
+  return videoId
+}
+
+export function readRace(body: Fields) {
   return [
     body.text('title', 'The title'),
     body.optionalInt('roundNumber', 'The round', 0, 999),
     body.flag(),
     body.optionalInt('laps', 'The number of laps', 1, 9999),
-    body.matching('startTime', 'The start time', /^\d{4}-(0[1-9]|1[0-2])-(0[1-9]|[12]\d|3[01]) ([01]\d|2[0-3]):[0-5]\d:[0-5]\d$/),
+    body.matching('startTime', 'The start time', START_TIME),
     body.optionalInt('scoringTableId', 'The scoring table'),
   ]
 }
@@ -132,18 +163,18 @@ export async function addRace({ env, request }: Context) {
   return created(
     await save(
       env,
-      env.DB.prepare('INSERT INTO races (title, round_number, flag_code, laps, start_time, scoring_table_id, season_id) VALUES (?, ?, ?, ?, ?, ?, ?) RETURNING id')
-        .bind(...readRace(body), body.int('seasonId', 'The season')),
+      env.DB.prepare('INSERT INTO races (title, round_number, flag_code, laps, start_time, scoring_table_id, video_id, season_id) VALUES (?, ?, ?, ?, ?, ?, ?, ?) RETURNING id')
+        .bind(...readRace(body), readVideo(body), body.int('seasonId', 'The season')),
     ),
   )
 }
 
 export async function editRace(context: Context) {
-  const values = readRace(await readBody(context.request))
+  const body = await readBody(context.request)
   return changed(
     await save(
       context.env,
-      context.env.DB.prepare('UPDATE races SET title = ?, round_number = ?, flag_code = ?, laps = ?, start_time = ?, scoring_table_id = ? WHERE id = ?').bind(...values, id(context)),
+      context.env.DB.prepare('UPDATE races SET title = ?, round_number = ?, flag_code = ?, laps = ?, start_time = ?, scoring_table_id = ?, video_id = ? WHERE id = ?').bind(...readRace(body), readVideo(body), id(context)),
     ),
   )
 }
@@ -153,19 +184,14 @@ export async function deleteRace(context: Context) {
   return changed(await save(context.env, context.env.DB.prepare('DELETE FROM races WHERE id = ?').bind(id(context))))
 }
 
-/** Replaces all results of a race. */
-export async function setResults(context: Context) {
-  const { DB } = context.env
-  const race = await DB.prepare('SELECT season_id FROM races WHERE id = ?').bind(id(context)).first<{ season_id: number }>()
-  if (!race) throw new HttpError(404, 'This race no longer exists.')
-
-  const results = (await readBody(context.request)).list('results', 'The list of results', 200).map((value) => {
+export function readResults(body: Fields) {
+  const results = body.list('results', 'The list of results', 200).map((value) => {
     const result = new Fields(value)
     return {
       driverId: result.int('driverId', 'The driver'),
       position: result.int('position', 'The position', 1, 999),
       status: result.oneOf<ResultStatus>('status', 'The status', ['finished', 'dnf']),
-      fastestLap: result.bool('fastestLap') ? 1 : 0,
+      fastestLap: result.bool('fastestLap'),
       teamId: result.optionalInt('teamId', 'The team'),
     }
   })
@@ -173,6 +199,16 @@ export async function setResults(context: Context) {
   if (new Set(results.map((r) => r.driverId)).size < results.length) throw new HttpError(400, 'A driver is in the results twice.')
   if (new Set(results.map((r) => r.position)).size < results.length) throw new HttpError(400, 'Two drivers have the same position.')
   if (results.filter((r) => r.fastestLap).length > 1) throw new HttpError(400, 'Only one driver can have the fastest lap.')
+  return results
+}
+
+/** Replaces all results of a race. */
+export async function setResults(context: Context) {
+  const { DB } = context.env
+  const race = await DB.prepare('SELECT season_id FROM races WHERE id = ?').bind(id(context)).first<{ season_id: number }>()
+  if (!race) throw new HttpError(404, 'This race no longer exists.')
+
+  const results = readResults(await readBody(context.request))
 
   const [entries, teams] = await DB.batch<{ id: number }>([
     DB.prepare('SELECT driver_id AS id FROM entries WHERE season_id = ?').bind(race.season_id),
@@ -196,7 +232,7 @@ export async function setResults(context: Context) {
 
 // Teams
 
-function readTeam(body: Fields) {
+export function readTeam(body: Fields) {
   return [body.text('name', 'The name'), body.matching('color', 'The colour', /^#[0-9a-f]{6}$/i), body.flag(), body.optionalInt('logoId', 'The logo')]
 }
 
@@ -216,7 +252,7 @@ export const deleteTeam = (context: Context) => remove(context, 'teams', 'This t
 
 // Drivers
 
-function readDriver(body: Fields) {
+export function readDriver(body: Fields) {
   return [body.text('name', 'The name'), body.optionalText('nickname', 'The nickname'), body.flag()]
 }
 
@@ -266,7 +302,7 @@ export async function deleteEntry(context: Context) {
 
 // Scoring tables
 
-function readScoringTable(body: Fields) {
+export function readScoringTable(body: Fields) {
   const points = body.list('points', 'The list of points', 100)
   if (points.some((p) => typeof p !== 'number' || !Number.isInteger(p) || p < 0 || p > 10_000)) throw new HttpError(400, 'The list of points is not valid.')
   return { name: body.text('name', 'The name'), fastestLapPoints: body.int('fastestLapPoints', 'The points for the fastest lap', 0, 1000), points: JSON.stringify(points) }
@@ -317,8 +353,7 @@ export async function addLogo({ env, request, url }: Context) {
   const contentType = getImageType(image)
   if (!contentType) throw new HttpError(400, 'This is not a PNG, WebP or JPEG image.')
 
-  const digest = new Uint8Array(await crypto.subtle.digest('SHA-256', image))
-  const version = Array.from(digest.slice(0, 8), (b) => b.toString(16).padStart(2, '0')).join('')
+  const version = await getLogoVersion(image)
 
   return created(
     await save(
@@ -338,10 +373,15 @@ export async function deleteLogo(context: Context) {
   return changed(await save(context.env, context.env.DB.prepare('DELETE FROM logos WHERE id = ?').bind(id(context))))
 }
 
-const readLogo = (body: Fields) => ({ name: body.text('name', 'The name'), description: body.optionalText('description', 'The description', 200) })
+export const readLogo = (body: Fields) => ({ name: body.text('name', 'The name'), description: body.optionalText('description', 'The description', 200) })
+
+export async function getLogoVersion(image: Uint8Array) {
+  const digest = new Uint8Array(await crypto.subtle.digest('SHA-256', image))
+  return Array.from(digest.slice(0, 8), (b) => b.toString(16).padStart(2, '0')).join('')
+}
 
 /** By its first bytes, as anyone can claim that something is an image. No SVG: that can contain scripts. */
-function getImageType(bytes: Uint8Array) {
+export function getImageType(bytes: Uint8Array) {
   const start = String.fromCharCode(...bytes.slice(0, 12))
   if (start.startsWith('\x89PNG\r\n\x1a\n')) return 'image/png'
   if (start.startsWith('RIFF') && start.endsWith('WEBP')) return 'image/webp'

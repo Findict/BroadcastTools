@@ -2,6 +2,7 @@
 import { computed, ref } from 'vue'
 import AppIcon from '../components/AppIcon.vue'
 import DriverDialog from '../components/DriverDialog.vue'
+import DriverTabs from '../components/DriverTabs.vue'
 import RankRow from '../components/RankRow.vue'
 import { plural } from '../format'
 import { canEdit, me, useLeague } from '../store'
@@ -32,6 +33,7 @@ const careers = computed(() => {
       <h1>Drivers</h1>
       <button v-if="canEdit" class="button" @click="isAdding = true"><AppIcon name="plus" />New driver</button>
     </div>
+    <DriverTabs />
 
     <div class="filters">
       <label class="field"><span>Search</span><input v-model="search" type="search" class="input" placeholder="Name or nickname" autocomplete="off" /></label>

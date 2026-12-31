@@ -31,6 +31,13 @@ public class SettingsStore
         set => Save(_settings with { TyreLinks = value });
     }
 
+    /// <summary>The connection with the website, protected so only this user on this computer can read it.</summary>
+    public string? WebsiteCode
+    {
+        get => _settings.WebsiteCode;
+        set => Save(_settings with { WebsiteCode = value });
+    }
+
     private Settings Load()
     {
         try
@@ -59,5 +66,5 @@ public class SettingsStore
         }
     }
 
-    private record Settings(int? SelectedSeriesId = null, IReadOnlyDictionary<string, TyreCompound>? TyreLinks = null);
+    private record Settings(int? SelectedSeriesId = null, IReadOnlyDictionary<string, TyreCompound>? TyreLinks = null, string? WebsiteCode = null);
 }

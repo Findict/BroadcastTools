@@ -82,7 +82,8 @@ describe('permissions', () => {
   it.each(routes.filter(([, , role]) => role !== 'public').map(([method, path, role]) => [method, path, role]))('%s %s is for %s', async (method, path, role) => {
     expect((await api.call(method, example(path))).status).toBe(401)
     expect((await api.call(method, example(path), undefined, 'x'.repeat(43))).status).toBe(401)
-    if (role !== 'user') expect((await api.call(method, example(path), undefined, speedy)).status).toBe(403)
+    // The app has a key of its own, see publish.test.ts.
+    if (role !== 'user') expect((await api.call(method, example(path), undefined, speedy)).status).toBe(role === 'app' ? 401 : 403)
   })
 
   it('lets an editor change results, but not permissions', async () => {
