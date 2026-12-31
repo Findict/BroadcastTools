@@ -13,12 +13,17 @@ const router = useRouter()
 const isAdding = ref(false)
 const isInvestigating = ref(false)
 
+function raceName(id: number) {
+  const race = league.value.races.get(id)!
+  return `${race.title}, ${seasonName(league.value.getSeason(race.seasonId)!.season)}`
+}
+
 const investigations = computed(() =>
-  league.value.data.reports.filter((r) => r.isDraft).map((report) => {
-    const race = league.value.races.get(report.raceId)!
-    return { id: report.id, race: `${race.title}, ${seasonName(league.value.getSeason(race.seasonId)!.season)}`, drivers: report.drivers.map((d) => league.value.drivers.get(d.driverId)?.name).join(', ') }
-  }),
+  league.value.data.reports
+    .filter((r) => r.isDraft)
+    .map((report) => ({ id: report.id, race: raceName(report.raceId), drivers: report.drivers.map((d) => league.value.drivers.get(d.driverId)?.name).join(', ') })),
 )
+const ordersToCheck = computed(() => league.value.data.ordersToCheck.map((id) => ({ id, name: raceName(id) })))
 </script>
 
 <template>
@@ -26,11 +31,12 @@ const investigations = computed(() =>
     <h1>Manage</h1>
     <section v-if="may('steward') && league.data.results.length > 0" class="panel">
       <div class="spread">
-        <h2>Under investigation</h2>
-        <button class="button" @click="isInvestigating = true"><AppIcon name="plus" />New</button>
+        <h2>Stewards</h2>
+        <button class="button" @click="isInvestigating = true"><AppIcon name="plus" />New investigation</button>
       </div>
-      <RankRow v-for="item in investigations" :key="item.id" :name="item.drivers" :sub="item.race" :to="`/manage/reports/${item.id}`"><AppIcon name="right" /></RankRow>
-      <p v-if="investigations.length === 0" class="empty">Nothing at the moment.</p>
+      <RankRow v-for="race in ordersToCheck" :key="race.id" :name="race.name" sub="The results changed, so check the final order" :to="`/manage/races/${race.id}/order`"><AppIcon name="right" /></RankRow>
+      <RankRow v-for="item in investigations" :key="item.id" :name="item.drivers" :sub="`Under investigation · ${item.race}`" :to="`/manage/reports/${item.id}`"><AppIcon name="right" /></RankRow>
+      <p v-if="investigations.length + ordersToCheck.length === 0" class="empty">Nothing to do at the moment.</p>
     </section>
 
     <div class="columns">

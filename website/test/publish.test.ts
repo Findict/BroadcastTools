@@ -239,6 +239,25 @@ describe('publishing a season', () => {
     expect(body.kept).toContainEqual({ title: 'Who takes part', lines: [data.drivers.find((d) => d.id === driver.driverId)!.name] })
   })
 
+  it('leaves the final order of the stewards alone, and tells about it', async () => {
+    const data = await league()
+    const race = data.races.find((r) => r.seasonId === 2)!
+    const ids = data.results.filter((r) => r.raceId === race.id).sort((a, b) => a.position - b.position).map((r) => r.driverId)
+    const order = [ids[1], ids[0], ...ids.slice(2)]
+    expect((await api.call('PUT', `/api/races/${race.id}/order`, { order, seen: ids }, boss)).status).toBe(204)
+
+    const app = fromSite(await league(), 2)
+    expect((await send(app)).body.changes).toEqual([])
+    const results = app.races.find((r) => r.id === race.id)!.results
+    results.find((r) => r.position === 3)!.position = 4
+    results.findLast((r) => r.position === 4)!.position = 3
+    const { kept } = await publish(app)
+    expect(kept.map((k) => [k.title, k.lines])).toContainEqual(['Final order of the stewards, who have to check it again', [race.title]])
+    const after = await league()
+    expect(after.finalPositions.filter((f) => f.raceId === race.id)).toHaveLength(ids.length)
+    expect(after.ordersToCheck).toEqual([race.id])
+  })
+
   it('does not save when someone changed the site in the meantime', async () => {
     const app = fromSite(await league(), 2)
     app.season.droppedRaces = 3

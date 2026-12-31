@@ -45,8 +45,8 @@ namespace BroadcastTools.Repository.Processors
                 Nickname = d.Nickname,
                 Races = d.Results.Count,
                 Seasons = d.Results.Select(r => r.Race.SeriesId).Distinct().Count(),
-                Wins = d.Results.Count(r => r.Position == 1),
-                Podiums = d.Results.Count(r => r.Position >= 1 && r.Position <= 3),
+                Wins = d.Results.Count(r => (r.FinalPosition ?? r.Position) == 1),
+                Podiums = d.Results.Count(r => (r.FinalPosition ?? r.Position) >= 1 && (r.FinalPosition ?? r.Position) <= 3),
                 FastestLaps = d.Results.Count(r => r.HadFastestLap),
                 LastRace = d.Results.Max(r => r.Race.StartTime),
             }).ToListAsync();

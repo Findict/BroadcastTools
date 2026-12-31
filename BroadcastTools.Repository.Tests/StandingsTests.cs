@@ -1,5 +1,6 @@
 using BroadcastTools.Repository.Contexts.Models;
 using BroadcastTools.Repository.Models.Output;
+using BroadcastTools.Repository.Processors;
 
 namespace BroadcastTools.Repository.Tests;
 
@@ -90,6 +91,45 @@ public class StandingsTests
         Assert.Equal(1, Driver(series, 2).RacesDone);
         Assert.Equal(1, Assert.Single(Driver(series, 2).Results).RaceId);
         Assert.Equal(6, series.Teams.Single(t => t.Id == 2).Points);
+    }
+
+    [Fact]
+    public async Task FinalOrder_CountsEverywhere_AndKeepsTheOrderOnTrack()
+    {
+        using var fixture = new SeriesFixture(races: 1);
+        await fixture.Submit(1, [1, 2, 3, 4], fastestLap: 1);
+        fixture.SetFinalOrder(1, 2, 3, 1, 4);
+
+        var series = await fixture.Load();
+
+        Assert.Equal([5, 10, 6, 3], new[] { 1, 2, 3, 4 }.Select(id => Driver(series, id).Points));
+        Assert.Equal([5, 10, 6, 3], new[] { 1, 2, 3, 4 }.Select(id => series.Teams.Single(t => t.Id == id).Points));
+        Assert.Equal((3, 1), (Driver(series, 1).Results.Single().Position, Driver(series, 1).Results.Single().TrackPosition));
+
+        await using var db = fixture.CreateContext();
+        var drivers = new DriverProcessor(db);
+        Assert.Equal([2], (await drivers.GetDriverOverviews()).Where(d => d.Wins == 1).Select(d => d.Id));
+        Assert.Equal([2, 3, 1, 4], (await new ResultProcessor(db, drivers).GetResults(raceId: 1)).Select(r => r.Driver.Id));
+    }
+
+    [Fact]
+    public async Task FinalOrder_StaysUntilTheResultsChange()
+    {
+        using var fixture = new SeriesFixture(races: 2);
+        await fixture.Submit(1, [1, 2, 3, 4]);
+        await fixture.Submit(2, [1, 2, 3, 4]);
+        fixture.SetFinalOrder(1, 2, 1, 3, 4);
+        fixture.SetFinalOrder(2, 2, 1, 3, 4);
+        fixture.Context.ChangeTracker.Clear();
+
+        // Only another driver with the fastest lap.
+        await fixture.Submit(1, [1, 2, 3, 4], fastestLap: 3);
+        Assert.Equal([2, 2], Driver(await fixture.Load(), 1).Results.Select(r => r.Position));
+
+        await fixture.Submit(1, [1, 2, 4]);
+        var changed = await fixture.Load();
+        Assert.Equal([1, 2, 3], new[] { 1, 2, 4 }.Select(id => Driver(changed, id).Results.Single(r => r.RaceId == 1).Position));
+        Assert.Equal(2, Driver(changed, 1).Results.Single(r => r.RaceId == 2).Position);
     }
 
     [Fact]

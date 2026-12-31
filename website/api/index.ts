@@ -48,6 +48,7 @@ export const routes: [method: string, path: string, access: Access, handler: Han
   ['DELETE', '/api/races/:', 'steward', league.deleteRace],
   ['PUT', '/api/races/:/results', 'steward', league.setResults],
   ['POST', '/api/races/:/reports', 'steward', reports.addReport],
+  ['PUT', '/api/races/:/order', 'steward', reports.setOrder],
   ['GET', '/api/reports/:', 'steward', reports.getReport],
   ['PUT', '/api/reports/:', 'steward', reports.editReport],
   ['DELETE', '/api/reports/:', 'steward', reports.deleteReport],

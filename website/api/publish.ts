@@ -10,6 +10,7 @@ import { getImageType, getLogoVersion, getLeagueData, MAX_LOGO_BYTES, readDriver
  * - What the app leaves empty doesn't erase what was filled in here.
  * - Names of drivers that an admin approved here stay, as the app may still have the old ones.
  * - So do flags that drivers chose themselves.
+ * - The final order of the stewards stays, as the app only sends the order on track.
  * - Rows are matched by name, and otherwise by "app_links". So a new name is a change, and not a second driver.
  */
 
@@ -310,6 +311,8 @@ export function plan(data: LeagueData, allLinks: Link[], app: AppSeason, own: Ow
     const sent = new Set(app.results.map((r) => raceIds.get(r.raceId)))
     keep('Races', raceIds.rest.map((r) => r.title))
     keep('Results', allRaces.filter((r) => !sent.has(r.id) && data.results.some((o) => o.raceId === r.id)).map((r) => r.title))
+    const ordered = new Set(data.finalPositions.map((f) => f.raceId))
+    keep('Final order of the stewards, who have to check it again', allRaces.filter((r) => ordered.has(r.id) && results.some((x) => x.raceId === r.id)).map((r) => r.title))
     keep('Teams', teamIds.rest.map(name))
     keep('Approved names', app.drivers.flatMap((d, i) => (simplify(d.name) === simplify(allDrivers[i].name) ? [] : `${allDrivers[i].name}, who is ${d.name} in the app`)))
     keep('Nationalities that drivers chose themselves', app.drivers.flatMap((d, i) => (d.flagCode === null || d.flagCode === allDrivers[i].flagCode ? [] : allDrivers[i].name)))

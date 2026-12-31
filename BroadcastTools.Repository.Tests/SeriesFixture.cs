@@ -73,6 +73,14 @@ internal sealed class SeriesFixture : IDisposable
         db.SaveChanges();
     }
 
+    /// <summary>As the website would send it, with everyone of the race in the order of the stewards.</summary>
+    public void SetFinalOrder(int raceId, params int[] order)
+    {
+        using var db = CreateContext();
+        foreach (var result in db.DriverResults.Where(r => r.RaceId == raceId)) result.FinalPosition = Array.IndexOf(order, result.DriverId) + 1;
+        db.SaveChanges();
+    }
+
     public async Task<SerieDetails> Load()
     {
         await using var db = CreateContext();

@@ -20,7 +20,7 @@ public class SeasonUploadTests
         Driver[] drivers = [new() { Id = 1, Name = "Entered", Nickname = " " }, new() { Id = 2, Name = "Left the season" }, new() { Id = 3, Name = "Never there" }];
 
         RaceRecord Record(Driver driver, int position, string status, int? teamId, bool fastestLap = false) =>
-            new() { Race = races[0], Driver = driver, Result = new DriverResult { RaceId = 1, Position = position, Status = status, TeamId = teamId, FastestLap = fastestLap } };
+            new() { Race = races[0], Driver = driver, Result = new DriverResult { RaceId = 1, Position = 10 - position, TrackPosition = position, Status = status, TeamId = teamId, FastestLap = fastestLap } };
 
         return SeasonUpload.Create(
             new SerieDetails { Id = 4, Title = "Season", ShortName = "", DroppedRaces = 1, LogoId = 8, Races = races, Teams = [team], Participants = [new SerieDriver { DriverId = 1, DriverNumber = 52, Team = team }] },

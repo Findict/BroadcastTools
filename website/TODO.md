@@ -65,7 +65,7 @@ Stewards add reports to a race, one per incident. They work out the new finishin
   - a verdict
 - [x] A report starts as a draft. As long as it is one, its drivers are shown as "Under investigation" in the results of the race
 - [x] A quick way to put an incident under investigation: pick the race and the drivers, and the rest can be filled in later
-- [ ] The final order of a race, which stewards can arrange however they like:
+- [x] The final order of a race, which stewards can arrange however they like:
   - publishing a report shows the order first, with the dropped positions already filled in as a suggestion. The stewards change what they want, and the order counts as soon as the report is published
   - changing, unpublishing or deleting a published report shows the order again, to check whether it is still right
   - a driver who finished can't end up behind one who did not finish

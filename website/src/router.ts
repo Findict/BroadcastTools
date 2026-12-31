@@ -28,6 +28,7 @@ export const router = createRouter({
     { path: '/manage', component: () => import('./pages/manage/ManagePage.vue'), meta: { title: 'Manage', needs: ['steward', 'editor', 'publisher'] } },
     { path: '/manage/seasons/:id(\\d+)', component: () => import('./pages/manage/ManageSeasonPage.vue'), props: withId, meta: { title: 'Edit season', needs: ['steward'] } },
     { path: '/manage/races/:id(\\d+)', component: () => import('./pages/manage/ManageResultsPage.vue'), props: withId, meta: { title: 'Edit results', needs: ['steward'] } },
+    { path: '/manage/races/:id(\\d+)/order', component: () => import('./pages/manage/ManageOrderPage.vue'), props: withId, meta: { title: 'Final order', needs: ['steward'] } },
     { path: '/manage/reports/:id(\\d+)', component: () => import('./pages/manage/ManageReportPage.vue'), props: withId, meta: { title: 'Steward report', needs: ['steward'] } },
     { path: '/manage/logos', component: () => import('./pages/manage/ManageLogosPage.vue'), meta: { title: 'Logos', needs: ['steward'] } },
     { path: '/manage/scoring', component: () => import('./pages/manage/ManageScoringPage.vue'), meta: { title: 'Scoring tables', needs: ['steward'] } },

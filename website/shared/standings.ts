@@ -1,3 +1,4 @@
+import { byPosition } from './finalOrder'
 import type { Driver, Entry, LeagueData, Logo, Race, ReportSummary, Result, ScoringTable, Season, Team } from './league'
 import { asUtc } from './time'
 
@@ -6,7 +7,9 @@ import { asUtc } from './time'
  * The rules are the same as in the broadcasting app (SeriesProcessor.cs), so both always show the same numbers.
  */
 
+/** With the position that counts. That is the one of the stewards, if they changed the order of the race. */
 export interface ScoredResult extends Result {
+  trackPosition: number
   points: number
   race: Race
   /** Whether the stewards are still looking at this driver. */
@@ -139,18 +142,21 @@ export class League {
 
     this.reportsByRace = groupBy(data.reports, (r) => r.raceId)
 
-    const results = data.results.map((r): ScoredResult => {
+    const finalPositions = new Map(data.finalPositions.map((f) => [`${f.raceId}-${f.driverId}`, f.position]))
+    const results = data.results.map((track): ScoredResult => {
+      const r = { ...track, position: finalPositions.get(`${track.raceId}-${track.driverId}`) ?? track.position }
       const race = this.races.get(r.raceId)!
       const own = this.getReports(r.raceId).flatMap(({ id, isDraft, drivers }) => drivers.filter((d) => d.driverId === r.driverId).map(({ penalty }) => ({ id, isDraft, penalty })))
       return {
         ...r,
+        trackPosition: track.position,
         race,
         points: this.getPoints(r, race),
         isInvestigated: own.some((report) => report.isDraft),
         penalties: own.flatMap(({ id, penalty }) => (penalty === null ? [] : { reportId: id, text: penalty })),
       }
     })
-    this.resultsByRace = groupBy(results, (r) => r.raceId)
+    this.resultsByRace = groupBy([...results].sort(byPosition), (r) => r.raceId)
     this.resultsByDriver = groupBy(
       [...results].sort((a, b) => compareText(a.race.startTime, b.race.startTime) || a.raceId - b.raceId),
       (r) => r.driverId,

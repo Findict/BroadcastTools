@@ -35,6 +35,12 @@ namespace BroadcastTools.Repository.Processors
                 .Where(r => r.RaceId == results.RaceId)
                 .ToDictionaryAsync(r => r.DriverId);
 
+            // The order of the stewards was made for the results as they were.
+            if (HasOtherOrder(existingResults, results.DriverResults))
+            {
+                foreach (var existing in existingResults.Values) existing.FinalPosition = null;
+            }
+
             foreach (var result in results.DriverResults.Where(r => existingDriverIds.Contains(r.DriverId)))
             {
                 var teamId = existingTeamIds.Contains(result.TeamId) ? result.TeamId : null;
@@ -67,6 +73,10 @@ namespace BroadcastTools.Repository.Processors
             return true;
         }
 
+        private static bool HasOtherOrder(Dictionary<int, DbDriverResult> existing, List<DriverRaceResult> submitted) =>
+            existing.Count != submitted.Count
+            || submitted.Any(s => !existing.TryGetValue(s.DriverId, out var old) || old.Position != s.Position || old.Status != s.Status);
+
         public async Task<List<RaceRecord>> GetResults(int? driverId = null, int? raceId = null)
         {
             var results = await _dbContext.DriverResults.AsNoTrackingWithIdentityResolution().AsSplitQuery()
@@ -75,7 +85,7 @@ namespace BroadcastTools.Repository.Processors
                 .Include(r => r.Team).ThenInclude(t => t.Logo)
                 .Include(r => r.Team).ThenInclude(t => t.CarSpec)
                 .Where(r => (driverId == null || r.DriverId == driverId) && (raceId == null || r.RaceId == raceId))
-                .OrderBy(r => r.Race.StartTime).ThenBy(r => r.RaceId).ThenBy(r => r.Position)
+                .OrderBy(r => r.Race.StartTime).ThenBy(r => r.RaceId).ThenBy(r => r.FinalPosition ?? r.Position)
                 .ToListAsync();
 
             return

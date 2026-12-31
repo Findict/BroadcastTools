@@ -1,6 +1,7 @@
-import type { Report } from '../shared/league'
+import { applyOrder, byPosition, findOrderError, type OrderRow } from '../shared/finalOrder'
+import type { Report, ResultStatus } from '../shared/league'
 import { done, Fields, HttpError, json, now, readBody, type Context, type Env } from './http'
-import { changed, created, id, readVideo, save } from './league'
+import { changed, created, id, ORDER, readVideo, save } from './league'
 
 interface ReportRow {
   id: number
@@ -62,7 +63,44 @@ export async function addReport(context: Context) {
   )
 }
 
-/** Changes everything about a report, and whether everyone can read it. */
+const isSame = (a: unknown[], b: unknown[]) => JSON.stringify(a) === JSON.stringify(b)
+
+/** What has to be done to give a race the order of the request. Nothing when it has no results yet. */
+async function readOrder(env: Env, raceId: number, body: Fields): Promise<D1PreparedStatement[]> {
+  const [results, rows] = await env.DB.batch([
+    env.DB.prepare('SELECT driver_id AS driverId, position, status FROM results WHERE race_id = ? ORDER BY position').bind(raceId),
+    env.DB.prepare(`SELECT ${ORDER} FROM final_order WHERE race_id = ?`).bind(raceId),
+  ])
+  const track = results.results as { driverId: number; position: number; status: ResultStatus }[]
+  if (track.length === 0) return []
+
+  // What the steward saw when making this order. Someone else can have changed it since then.
+  const current = [...applyOrder(track, rows.results as unknown as OrderRow[])].map(([driverId, position]) => ({ driverId, position })).sort(byPosition)
+  const [order, seen] = [body.list('order', 'The order of the race', 200) as number[], body.list('seen', 'The order of the race', 200)]
+  if (!isSame(seen, current.map((r) => r.driverId))) throw new HttpError(409, 'The order of this race changed in the meantime. Please look at it again.')
+  const error = findOrderError(track, order)
+  if (error) throw new HttpError(400, error)
+
+  const remove = env.DB.prepare('DELETE FROM final_order WHERE race_id = ?').bind(raceId)
+  if (isSame(order, track.map((r) => r.driverId))) return [remove]
+  return [
+    remove,
+    env.DB.prepare(
+      `INSERT INTO final_order (race_id, driver_id, place, track_position, track_status)
+       SELECT r.race_id, r.driver_id, o.key + 1, r.position, r.status FROM json_each(?2) o JOIN results r ON r.race_id = ?1 AND r.driver_id = o.value`,
+    ).bind(raceId, JSON.stringify(order)),
+  ]
+}
+
+/** Changes the order of a race without a report, or tells that it is still right after a correction of the results. */
+export async function setOrder(context: Context) {
+  const raceId = id(context)
+  if (!(await context.env.DB.prepare('SELECT 1 FROM races WHERE id = ?').bind(raceId).first())) throw new HttpError(404, 'This race no longer exists.')
+  await save(context.env, ...(await readOrder(context.env, raceId, await readBody(context.request))))
+  return done()
+}
+
+/** Changes everything about a report, and whether everyone can read it. When they could or can, the order of the race comes with it. */
 export async function editReport(context: Context) {
   const { DB } = context.env
   const report = await findReport(context.env, id(context))
@@ -73,11 +111,14 @@ export async function editReport(context: Context) {
   const verdict = body.optionalText('verdict', 'The verdict', 5000)
   if (isPublished && (description === null || verdict === null)) throw new HttpError(400, 'A report needs a description and a verdict before you can publish it.')
 
+  const order = isPublished || report.publishedAt !== null ? await readOrder(context.env, report.raceId, body) : []
+
   await save(
     context.env,
     DB.prepare('UPDATE reports SET video_id = ?, description = ?, verdict = ?, published_at = ? WHERE id = ?').bind(readVideo(body), description, verdict, isPublished ? (report.publishedAt ?? now()) : null, report.id),
     DB.prepare('DELETE FROM report_drivers WHERE report_id = ?').bind(report.id),
     DB.prepare(`INSERT INTO report_drivers (report_id, driver_id, penalty, dropped) SELECT ?1, value ->> 'driverId', value ->> 'penalty', value ->> 'dropped' FROM json_each(?2)`).bind(report.id, drivers),
+    ...order,
   )
   return done()
 }

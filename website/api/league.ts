@@ -1,11 +1,12 @@
 import { buildCalendar } from '../shared/calendar'
-import type { LeagueData, Race, ResultStatus, Season } from '../shared/league'
+import { applyOrder, isOutdated, type OrderRow } from '../shared/finalOrder'
+import type { LeagueData, Race, Result, ResultStatus, Season } from '../shared/league'
 import { toLeagueTime } from '../shared/time'
 import { getVideoId } from '../shared/video'
 import { done, Fields, HttpError, json, readBody, type Context, type Env } from './http'
 
 /** Goes up when the shape of the data changes, so browsers don't hold on to the old one. */
-const SHAPE = 4
+const SHAPE = 5
 
 export const MAX_LOGO_BYTES = 200_000
 
@@ -39,8 +40,10 @@ export async function getCalendar({ env }: Context) {
   })
 }
 
+export const ORDER = 'driver_id AS driverId, place, track_position AS trackPosition, track_status AS trackStatus'
+
 async function loadLeague(env: Env): Promise<LeagueData> {
-  const [seasons, races, teams, drivers, entries, results, scoringTables, points, logos, site, reports] = await env.DB.batch<any>([
+  const [seasons, races, teams, drivers, entries, results, scoringTables, points, logos, site, reports, orders] = await env.DB.batch<any>([
     env.DB.prepare(SEASONS),
     env.DB.prepare(RACES),
     env.DB.prepare('SELECT id, season_id AS seasonId, name, color, flag_code AS flagCode, logo_id AS logoId FROM teams'),
@@ -56,6 +59,7 @@ async function loadLeague(env: Env): Promise<LeagueData> {
       `SELECT r.id, r.race_id AS raceId, r.published_at IS NULL AS isDraft, json_group_array(json_object('driverId', d.driver_id, 'penalty', CASE WHEN r.published_at IS NOT NULL THEN d.penalty END)) AS drivers
        FROM reports r JOIN report_drivers d ON d.report_id = r.id GROUP BY r.id ORDER BY r.published_at, r.id`,
     ),
+    env.DB.prepare(`SELECT race_id AS raceId, ${ORDER} FROM final_order`),
   ])
 
   for (const table of scoringTables.results) table.points = []
@@ -63,6 +67,12 @@ async function loadLeague(env: Env): Promise<LeagueData> {
   for (const p of points.results) tables.get(p.tableId).points[p.position - 1] = p.points
   for (const table of scoringTables.results) table.points = Array.from(table.points, (p) => p ?? 0)
   for (const result of results.results) result.fastestLap = result.fastestLap === 1
+
+  const finalOrders = [...new Set(orders.results.map((o) => o.raceId as number))].map((raceId) => ({
+    raceId,
+    rows: orders.results.filter((o) => o.raceId === raceId) as OrderRow[],
+    track: results.results.filter((r) => r.raceId === raceId) as Result[],
+  }))
 
   return {
     seasons: seasons.results,
@@ -72,6 +82,8 @@ async function loadLeague(env: Env): Promise<LeagueData> {
     entries: entries.results,
     results: results.results,
     reports: reports.results.map((r) => ({ ...r, isDraft: r.isDraft === 1, drivers: JSON.parse(r.drivers) })),
+    finalPositions: finalOrders.flatMap(({ raceId, rows, track }) => [...applyOrder(track, rows)].map(([driverId, position]) => ({ raceId, driverId, position }))),
+    ordersToCheck: finalOrders.filter(({ rows, track }) => isOutdated(track, rows)).map((o) => o.raceId),
     scoringTables: scoringTables.results,
     logos: logos.results,
     site: site.results[0],

@@ -77,7 +77,7 @@ public class SeriesProcessor : ISeriesProcessor
                 {
                     Points = racePoints.OrderByDescending(p => p).Take(maxRacesCounted).Sum(),
                     CountbackString =
-                        GetCountbackString(driverRaceResults.Select(r => r.Position)),
+                        GetCountbackString(driverRaceResults.Select(r => r.OfficialPosition)),
                     DroppedPoints = droppedRaces == 0 ? 0 : racePoints.OrderBy(r => r).Take(droppedRaces).Sum(),
                 };
             });
@@ -87,10 +87,10 @@ public class SeriesProcessor : ISeriesProcessor
             {
                 Points = localSeries.Entries.SelectMany(e => e.Driver.Results.Where(res => res.Race.SeriesId == id && res.TeamId == t.Id)).Sum(res => 
                         res.Race?.ScoringTable?.Scorings?
-                            .FirstOrDefault(s => s.Position == res.Position)?.Points ?? 0) +
+                            .FirstOrDefault(s => s.Position == res.OfficialPosition)?.Points ?? 0) +
                     localSeries.Entries.SelectMany(e => e.Driver.Results.Where(res => res.Race.SeriesId == id && res.TeamId == t.Id && res.HadFastestLap))
                         .Sum(res => res.Race.ScoringTable?.FastestLapPoints) ?? 0,
-                CountbackString = GetCountbackString(localSeries.Entries.SelectMany(e => e.Driver.Results.Where(res => res.Race.SeriesId == id && res.TeamId == t.Id)).Select(r => r.Position)),
+                CountbackString = GetCountbackString(localSeries.Entries.SelectMany(e => e.Driver.Results.Where(res => res.Race.SeriesId == id && res.TeamId == t.Id)).Select(r => r.OfficialPosition)),
             });
 
         return new SerieDetails()
@@ -314,7 +314,8 @@ public class SeriesProcessor : ISeriesProcessor
         RaceId = result.RaceId,
         TeamId = result.TeamId,
         FastestLap = result.HadFastestLap,
-        Position = result.Position,
+        Position = result.OfficialPosition,
+        TrackPosition = result.Position,
         Points = GetRacePoints(result),
         Status = result.Status,
     };
@@ -322,7 +323,7 @@ public class SeriesProcessor : ISeriesProcessor
     private static int GetRacePoints(DbDriverResult result)
     {
         var scoringTable = result.Race?.ScoringTable;
-        var positionPoints = scoringTable?.Scorings?.FirstOrDefault(s => s.Position == result.Position)?.Points ?? 0;
+        var positionPoints = scoringTable?.Scorings?.FirstOrDefault(s => s.Position == result.OfficialPosition)?.Points ?? 0;
         var fastestLapPoints = result.HadFastestLap ? scoringTable?.FastestLapPoints ?? 0 : 0;
 
         return positionPoints + fastestLapPoints;

@@ -1,12 +1,14 @@
 <script setup lang="ts">
 import { computed, ref } from 'vue'
 import { onBeforeRouteLeave, useRouter } from 'vue-router'
+import { suggestOrder } from '../../../shared/finalOrder'
 import type { Report } from '../../../shared/league'
 import { videoUrl } from '../../../shared/video'
 import { call } from '../../api'
 import AppIcon from '../../components/AppIcon.vue'
+import OrderEditor from '../../components/OrderEditor.vue'
 import { seasonName } from '../../format'
-import { save, useLeague } from '../../store'
+import { loadLeague, save, showMessage, useLeague } from '../../store'
 
 /** The whole report of an incident, from the investigation up to the verdict. */
 const props = defineProps<{ id: number }>()
@@ -56,15 +58,56 @@ function add(select: HTMLSelectElement) {
   select.value = ''
 }
 
-async function submit(publish: boolean) {
+type Action = 'save' | 'publish' | 'unpublish' | 'delete'
+
+/** The order of the race, to be checked before anything happens to a report that everyone can read. */
+const check = ref<{ action: Action; seen: number[]; order: number[] }>()
+
+function start(action: Action) {
+  const isPublic = isPublished.value || action === 'publish'
+  if (!isPublic) return action === 'delete' ? remove() : submit(false)
+  if (['save', 'publish'].includes(action) && (!form.value.description.trim() || !form.value.verdict.trim())) {
+    return showMessage('Fill in what happened and the verdict first.', true)
+  }
+  if (form.value.drivers.length === 0) return showMessage('Choose at least one driver.', true)
+
+  const current = league.value.getResults(report.value!.raceId)
+  if (current.length === 0) return finish(action)
+
+  // Positions that this report already took before don't count again.
+  const dropped = new Map<number, number>()
+  const count = (drivers: { driverId: number; dropped: number | '' }[], sign: number) => drivers.forEach((d) => dropped.set(d.driverId, (dropped.get(d.driverId) ?? 0) + sign * (d.dropped || 0)))
+  if (isPublished.value) count(report.value!.drivers, -1)
+  if (action === 'save' || action === 'publish') count(form.value.drivers, 1)
+  check.value = { action, seen: current.map((r) => r.driverId), order: suggestOrder(current, dropped) }
+  scrollTo({ top: 0 })
+}
+
+async function finish(action: Action) {
+  // Deleting something that everyone can read is unpublishing it first, which also saves the order.
+  if (!(await submit(action === 'save' || action === 'publish', action === 'delete'))) {
+    // Most likely someone else changed the order, so it has to be looked at again.
+    await loadLeague()
+    check.value = undefined
+  } else if (action === 'delete') {
+    await remove()
+  }
+}
+
+const confirmText: Record<Action, string> = { save: 'Save the report', publish: 'Publish the report', unpublish: 'Unpublish the report', delete: 'Delete the report' }
+
+async function submit(publish: boolean, stay = false) {
   isBusy.value = true
-  const body = { ...form.value, drivers: form.value.drivers.map((d) => ({ ...d, dropped: d.dropped || 0 })), isPublished: publish }
+  const { order, seen } = check.value ?? {}
+  const body = { ...form.value, drivers: form.value.drivers.map((d) => ({ ...d, dropped: d.dropped || 0 })), isPublished: publish, order, seen }
   const message = publish === isPublished.value ? 'Report saved' : publish ? 'Everyone can read this report now' : 'This report is a draft again'
   const isDone = await save(() => call('PUT', `/reports/${props.id}`, body), message)
   isBusy.value = false
-  if (!isDone) return
+  if (!isDone) return false
   saved.value = JSON.stringify(form.value)
+  if (stay) return true
   await router.push(`/races/${report.value!.raceId}${publish ? `#report-${props.id}` : ''}`)
+  return true
 }
 
 async function remove() {
@@ -82,7 +125,19 @@ onBeforeRouteLeave(() => !isChanged.value || confirm('Your changes are not saved
 <template>
   <p v-if="error" class="panel empty">{{ error }}</p>
   <p v-else-if="!report || !race || !season" class="muted" role="status">Loading…</p>
-  <form v-else class="page" @submit.prevent="submit(isPublished)">
+  <div v-else-if="check" class="page">
+    <div>
+      <p class="crumb"><button type="button" class="back" @click="check = undefined">Back to the report</button></p>
+      <h1>Final order</h1>
+      <p class="muted">{{ race.title }}, {{ seasonName(season.season) }}. This is a suggestion, with the dropped positions of this report. Change it however you like: it counts as soon as you confirm.</p>
+    </div>
+    <OrderEditor v-model="check.order" :race-id="race.id" />
+    <div class="spread">
+      <button type="button" class="button" @click="check = undefined">Back</button>
+      <button type="button" class="button" :class="check.action === 'save' || check.action === 'publish' ? 'primary' : 'danger'" :disabled="isBusy" @click="finish(check.action)">{{ confirmText[check.action] }}</button>
+    </div>
+  </div>
+  <form v-else class="page" @submit.prevent="start('save')">
     <div>
       <p class="crumb"><RouterLink :to="`/races/${race.id}`">{{ race.title }}, {{ seasonName(season.season) }}</RouterLink></p>
       <h1>Steward report</h1>
@@ -114,16 +169,18 @@ onBeforeRouteLeave(() => !isChanged.value || confirm('Your changes are not saved
     <div v-if="isDeleting" class="panel padded stack">
       <p>Delete this report? This can't be undone.</p>
       <div class="row">
-        <button type="button" class="button danger" :disabled="isBusy" @click="remove">Yes, delete</button>
+        <button type="button" class="button danger" :disabled="isBusy" @click="start('delete')">Yes, delete</button>
         <button type="button" class="button" @click="isDeleting = false">No</button>
       </div>
     </div>
     <div v-else class="spread">
-      <button v-if="isPublished" type="button" class="button danger" :disabled="isBusy" @click="submit(false)">Unpublish</button>
-      <button v-else type="button" class="button danger" :disabled="isBusy" @click="isDeleting = true">Delete</button>
+      <div class="row">
+        <button type="button" class="button danger" :disabled="isBusy" @click="isDeleting = true">Delete</button>
+        <button v-if="isPublished" type="button" class="button" :disabled="isBusy" @click="start('unpublish')">Unpublish</button>
+      </div>
       <div class="row">
         <button class="button" :class="{ primary: isPublished }" :disabled="isBusy || !isChanged">{{ isPublished ? 'Save' : 'Save draft' }}</button>
-        <button v-if="!isPublished" type="button" class="button primary" :disabled="isBusy" @click="submit(true)">Publish</button>
+        <button v-if="!isPublished" type="button" class="button primary" :disabled="isBusy" @click="start('publish')">Publish</button>
       </div>
     </div>
   </form>
@@ -141,6 +198,17 @@ onBeforeRouteLeave(() => !isChanged.value || confirm('Your changes are not saved
 
 .driver > strong {
   grid-column: 1 / -1;
+}
+
+/* Looks like the link that other pages have there. */
+.back {
+  padding: 0;
+  color: inherit;
+  font: inherit;
+  text-decoration: underline;
+  cursor: pointer;
+  background: none;
+  border: 0;
 }
 
 .padded > select {

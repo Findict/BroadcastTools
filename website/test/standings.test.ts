@@ -70,6 +70,8 @@ describe('standings', () => {
       drivers: [1, 2, 3, 4].map((id) => ({ id, name: `Driver ${id}`, nickname: null, flagCode: null })),
       entries: [1, 2, 3, 4].map((id) => ({ seasonId: 1, driverId: id, driverNumber: id, teamId: id })),
       reports: [],
+      finalPositions: [],
+      ordersToCheck: [],
       results: races.flatMap((order, i) =>
         order.map((driverId, p) => ({ raceId: i + 1, driverId, position: p + 1, status: 'finished' as const, fastestLap: driverId === fastestLap, teamId: driverId })),
       ),

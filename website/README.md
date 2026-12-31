@@ -103,6 +103,8 @@ Good to know:
 
 Stewards can put drivers under investigation, on the page of a race or under **Manage**. That starts a report as a draft. Until it is published, visitors only see that those drivers are under investigation: the API sends nothing else of a draft to them. After that, the report is on the page of the race, and the penalties are in the results with a link to it.
 
+When a report is published, the steward also sees the order of the race, with the dropped positions of that report already in it, and can change it. That **final order** counts for the points and all standings. The result on track is kept next to it, which is the one that you see when you edit the results. When the result on track changes later on, by hand or from the broadcasting app, the final order stays and the site asks the stewards to check it. The broadcasting app gets the final order with **Get data from website**.
+
 ## Videos and the calendar
 
 - Every race can have a link to its video on YouTube, under **Manage → Seasons → the race**. YouTube is only contacted for the picture until a visitor presses play.

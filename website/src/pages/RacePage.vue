@@ -17,6 +17,7 @@ const league = useLeague()
 const race = computed(() => league.value.races.get(props.id))
 const view = computed(() => race.value && league.value.getSeason(race.value.seasonId))
 const results = computed(() => league.value.getResults(props.id))
+const hasFinalOrder = computed(() => league.value.data.finalPositions.some((f) => f.raceId === props.id))
 const isAddingToCalendar = ref(false)
 const neighbours = computed(() => {
   const races = view.value?.races ?? []
@@ -38,17 +39,21 @@ watchEffect(() => setTitle(race.value && view.value && `${race.value.title}, ${s
       </div>
       <div class="row">
         <button v-if="isUpcoming(race)" class="button" @click="isAddingToCalendar = true"><AppIcon name="calendar" />Add to calendar</button>
+        <RouterLink v-if="may('steward') && results.length > 0" :to="`/manage/races/${id}/order`" class="button">Final order</RouterLink>
         <RouterLink v-if="may('steward')" :to="`/manage/races/${id}`" class="button">{{ results.length > 0 ? 'Edit results' : 'Enter results' }}</RouterLink>
       </div>
     </div>
 
     <RaceVideo v-if="race.videoId" :id="race.videoId" :title="race.title" />
 
+    <p v-if="may('steward') && league.data.ordersToCheck.includes(id)" class="panel padded">The results on track changed after the stewards made the final order. <RouterLink :to="`/manage/races/${id}/order`">Check the final order</RouterLink></p>
+
     <section class="panel">
       <template v-if="results.length > 0">
         <ResultRow v-for="result in results" :key="result.driverId" :result="result" />
       </template>
-      <p v-else class="empty">{{ race.id === view.nextRace?.id ? `This race is still to come. ${formatCountdown(race.startTime!)}.` : 'There are no results yet.' }}</p>
+      <p v-if="hasFinalOrder" class="empty small">The stewards changed the order of this race.</p>
+      <p v-else-if="results.length === 0" class="empty">{{ race.id === view.nextRace?.id ? `This race is still to come. ${formatCountdown(race.startTime!)}.` : 'There are no results yet.' }}</p>
     </section>
 
     <StewardReports v-if="results.length > 0 || league.getReports(id).length > 0" :race="race" />

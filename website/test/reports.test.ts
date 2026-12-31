@@ -13,7 +13,13 @@ let drivers: number[]
 
 const league = async (): Promise<LeagueData> => (await api.call('GET', '/api/league')).body
 const start = async (...ids: number[]) => (await api.call('POST', `/api/races/${raceId}/reports`, { drivers: ids.map((driverId) => ({ driverId })) }, boss)).body.id as number
-const edit = (id: number, body: object) => api.call('PUT', `/api/reports/${id}`, body, boss)
+/** The order that counts at this moment. */
+const getOrder = async () => new League(await league(), '2027-01-01 00:00:00').getResults(raceId).map((r) => r.driverId)
+/** Leaves the order of the race as it is, unless the body says otherwise. */
+const edit = async (id: number, body: object) => {
+  const seen = await getOrder()
+  return api.call('PUT', `/api/reports/${id}`, { order: seen, seen, ...body }, boss)
+}
 const read = async (): Promise<Report[]> => (await api.call('GET', `/api/races/${raceId}/reports`)).body
 const remove = (id: number) => api.call('DELETE', `/api/reports/${id}`, undefined, boss)
 const result = async (driverId: number) => new League(await league(), '2027-01-01 00:00:00').getResults(raceId).find((r) => r.driverId === driverId)!

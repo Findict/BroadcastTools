@@ -84,6 +84,13 @@ export interface Report {
   drivers: { driverId: number; penalty: string | null; dropped: number }[]
 }
 
+/** Where a driver ended up according to the stewards. "Result.position" is the one on track. */
+export interface FinalPosition {
+  raceId: number
+  driverId: number
+  position: number
+}
+
 export interface ScoringTable {
   id: number
   name: string
@@ -107,6 +114,10 @@ export interface LeagueData {
   entries: Entry[]
   results: Result[]
   reports: ReportSummary[]
+  /** Only of races where the stewards changed the order, and then of everyone in it. */
+  finalPositions: FinalPosition[]
+  /** The races of which the results on track changed after the stewards made their order. */
+  ordersToCheck: number[]
   scoringTables: ScoringTable[]
   logos: Logo[]
   site: SiteSettings

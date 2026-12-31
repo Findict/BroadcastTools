@@ -88,6 +88,15 @@ public sealed class DatabaseReplacerTests : IDisposable
     }
 
     [Fact]
+    public async Task The_order_of_the_stewards_comes_along()
+    {
+        await DatabaseReplacer.Replace(_db, CreateLeague() with { FinalPositions = [new(20, 32, 1), new(20, 31, 2)] }, _images);
+
+        var serie = (await new SeriesProcessor(_db).GetSerieAsync(3))!;
+        Assert.Equal([(31, 7, 2, 1), (32, 10, 1, 2)], serie.Participants.OrderBy(p => p.DriverId).Select(p => (p.DriverId, p.Points, p.Results.Single().Position, p.Results.Single().TrackPosition)));
+    }
+
+    [Fact]
     public async Task It_replaces_what_was_there_and_keeps_what_only_this_app_knows()
     {
         AddOwnData();

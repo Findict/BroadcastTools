@@ -148,7 +148,7 @@ namespace BroadcastTools.RaceInfo.Components.Pages
             _selectedRace = _selectedSerie.Races.FirstOrDefault(r => r.Id == selectedId);
             var results = _selectedSerie.Participants.SelectMany(p =>
                 p.Results.Where(r => r.RaceId == selectedId)
-                    .Select(r => new { p.DriverId, r.TeamId, r.Position, r.Status, r.FastestLap }))
+                    .Select(r => new { p.DriverId, r.TeamId, Position = r.TrackPosition, r.Status, r.FastestLap }))
                 .ToList();
             
             _fastestLapDriver = results.FirstOrDefault(r => r.FastestLap)?.DriverId;
