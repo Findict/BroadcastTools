@@ -5,6 +5,7 @@ import { suggestOrder, type OrderChange, type Place } from '../../../shared/fina
 import type { Report } from '../../../shared/league'
 import { videoUrl } from '../../../shared/video'
 import { call } from '../../api'
+import AddDriversDialog from '../../components/AddDriversDialog.vue'
 import AppIcon from '../../components/AppIcon.vue'
 import OrderEditor from '../../components/OrderEditor.vue'
 import { seasonName } from '../../format'
@@ -54,16 +55,11 @@ const season = computed(() => race.value && league.value.getSeason(race.value.se
 const isPublished = computed(() => report.value !== undefined && report.value.publishedAt !== null)
 const driverName = (id: number) => league.value.drivers.get(id)?.name
 
-/** Who can still be added: first those in the result, in that order. */
-const others = computed(() => {
-  if (!race.value || !season.value) return []
-  const all = new Set([...league.value.getResults(race.value.id).map((r) => r.driverId), ...season.value.drivers.map((d) => d.driver.id)])
-  return [...all].filter((id) => !form.value.drivers.some((d) => d.driverId === id))
-})
+const isAdding = ref(false)
 
-function add(select: HTMLSelectElement) {
-  form.value.drivers.push({ driverId: Number(select.value), penalty: '', dropped: 0, isDisqualified: false })
-  select.value = ''
+function add(ids: number[]) {
+  form.value.drivers.push(...ids.map((driverId) => ({ driverId, penalty: '', dropped: 0, isDisqualified: false })))
+  isAdding.value = false
 }
 
 type Action = 'save' | 'publish' | 'unpublish' | 'delete'
@@ -167,13 +163,10 @@ onBeforeRouteLeave(() => !isChanged.value || confirm('Your changes are not saved
         <label class="check"><input v-model="driver.isDisqualified" type="checkbox" />Disqualify</label>
         <button type="button" class="button square" :aria-label="`Remove ${driverName(driver.driverId)}`" @click="form.drivers.splice(index, 1)"><AppIcon name="close" /></button>
       </div>
-      <div class="padded">
-        <select class="input" aria-label="Add a driver" @change="add($event.target as HTMLSelectElement)">
-          <option value="">Add a driver…</option>
-          <option v-for="driverId in others" :key="driverId" :value="driverId">{{ driverName(driverId) }}</option>
-        </select>
-      </div>
+      <p class="padded"><button type="button" class="button" @click="isAdding = true"><AppIcon name="plus" />Add drivers</button></p>
     </section>
+
+    <AddDriversDialog v-if="isAdding" :race-id="race.id" :exclude="form.drivers.map((d) => d.driverId)" @add="add" @close="isAdding = false" />
 
     <section class="panel padded stack">
       <label class="field"><span>Video of the incident</span><input v-model="form.video" class="input" inputmode="url" maxlength="300" placeholder="Link to YouTube" autocomplete="off" /></label>
@@ -228,10 +221,6 @@ onBeforeRouteLeave(() => !isChanged.value || confirm('Your changes are not saved
   cursor: pointer;
   background: none;
   border: 0;
-}
-
-.padded > select {
-  max-width: 20rem;
 }
 
 @media (min-width: 48rem) {

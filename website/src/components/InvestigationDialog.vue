@@ -1,62 +1,123 @@
 <script setup lang="ts">
-import { computed, ref, watch } from 'vue'
+import { computed, ref } from 'vue'
+import { useRouter } from 'vue-router'
 import { call } from '../api'
-import { seasonName } from '../format'
+import { formatDate, isUpcoming, seasonName } from '../format'
 import { useLeague } from '../store'
+import FlagIcon from './FlagIcon.vue'
 import FormDialog from './FormDialog.vue'
+import RaceDriverPicker from './RaceDriverPicker.vue'
+import RacePickerDialog from './RacePickerDialog.vue'
 
 /** Puts drivers under investigation. The rest of the report can follow later. */
 const props = defineProps<{ raceId?: number }>()
-const emit = defineEmits<{ close: []; added: [id: number] }>()
+const emit = defineEmits<{ close: [] }>()
 
 const league = useLeague()
+const router = useRouter()
 
-/** Per season, the latest race with results first, as that is most likely the one. */
-const seasons = computed(() =>
-  league.value.seasons.map((view) => ({ view, races: view.races.filter((r) => league.value.getResults(r.id).length > 0).reverse() })).filter((s) => s.races.length > 0),
+/** What was driven, also when nobody entered the result yet. The latest first, as that is most likely the one. */
+const races = computed(() =>
+  league.value.data.races
+    .filter((r) => league.value.getResults(r.id).length > 0 || (r.startTime !== null && !isUpcoming(r)))
+    .sort((a, b) => (b.startTime ?? '').localeCompare(a.startTime ?? '') || (b.roundNumber ?? 0) - (a.roundNumber ?? 0)),
 )
-const latest = computed(() => seasons.value.flatMap((s) => s.races).reduce((a, b) => ((b.startTime ?? '') > (a.startTime ?? '') ? b : a)))
-const raceId = ref(props.raceId ?? latest.value.id)
+const raceId = ref(props.raceId ?? races.value[0].id)
+const race = computed(() => league.value.races.get(raceId.value)!)
+const isPickingRace = ref(false)
 const chosen = ref<number[]>([])
-watch(raceId, () => (chosen.value = []))
+const names = computed(() => chosen.value.map((id) => league.value.drivers.get(id)!.name).join(', '))
 
-/** In the order of the result, or everyone of the season when there is none yet. */
-const drivers = computed(() => {
-  const results = league.value.getResults(raceId.value)
-  if (results.length > 0) return results.map((r) => league.value.drivers.get(r.driverId)!)
-  return league.value.getSeason(league.value.races.get(raceId.value)!.seasonId)!.drivers.map((d) => d.driver)
-})
+/** On the page of a race it is always that one. */
+function changeRace() {
+  if (props.raceId === undefined) isPickingRace.value = true
+}
+
+function pickRace(id: number) {
+  if (id !== raceId.value) chosen.value = []
+  raceId.value = id
+  isPickingRace.value = false
+}
+
+/** Set by the button that was pressed. */
+const opensReport = ref(false)
+let added = 0
 
 async function submit() {
-  if (chosen.value.length === 0) throw new Error('Choose at least one driver.')
-  emit('added', (await call<{ id: number }>('POST', `/races/${raceId.value}/reports`, { drivers: chosen.value.map((driverId) => ({ driverId })) })).id)
+  added = (await call<{ id: number }>('POST', `/races/${raceId.value}/reports`, { drivers: chosen.value.map((driverId) => ({ driverId })) })).id
+}
+
+function onClose() {
+  emit('close')
+  if (added && opensReport.value) void router.push(`/manage/reports/${added}`)
 }
 </script>
 
 <template>
-  <FormDialog title="Start an investigation" :submit="submit" @close="emit('close')">
-    <p class="muted">These drivers are shown as "Under investigation" right away. You can fill in the report later.</p>
-    <label v-if="props.raceId === undefined" class="field">
-      <span>Race</span>
-      <select v-model="raceId" class="input">
-        <optgroup v-for="s in seasons" :key="s.view.season.id" :label="seasonName(s.view.season)">
-          <option v-for="race in s.races" :key="race.id" :value="race.id">{{ race.title }}</option>
-        </optgroup>
-      </select>
-    </label>
-    <fieldset>
-      <legend class="hidden">Drivers</legend>
-      <label v-for="driver in drivers" :key="driver.id" class="check"><input v-model="chosen" type="checkbox" :value="driver.id" />{{ driver.name }}</label>
-    </fieldset>
+  <RacePickerDialog v-if="isPickingRace" :races="races" :current-id="raceId" @pick="pickRace" @close="isPickingRace = false" />
+  <FormDialog v-else title="New investigation" button="Start" :submit="submit" :is-disabled="chosen.length === 0" @close="onClose">
+    <component :is="props.raceId === undefined ? 'button' : 'div'" type="button" class="race" @click="changeRace">
+      <FlagIcon :code="race.flagCode" class="flag" />
+      <span class="what">
+        <strong>{{ race.title }}</strong>
+        <span class="muted small">{{ [seasonName(league.getSeason(race.seasonId)!.season), race.startTime && formatDate(race.startTime)].filter(Boolean).join(' · ') }}</span>
+      </span>
+      <span v-if="props.raceId === undefined" class="change">Change</span>
+    </component>
+
+    <div class="stack drivers">
+      <h3>Who was involved?</h3>
+      <RaceDriverPicker :key="raceId" v-model="chosen" :race-id="raceId" />
+      <p class="small" role="status"><strong v-if="chosen.length > 0">{{ names }}</strong><span v-else class="muted">Nobody chosen yet</span></p>
+    </div>
+    <p class="muted small">Everyone can see right away that these drivers are under investigation. The rest of the report stays with the stewards until you publish it.</p>
+    <template #other>
+      <button class="button" :disabled="chosen.length === 0" @click="opensReport = true">Start and write report</button>
+    </template>
   </FormDialog>
 </template>
 
 <style scoped>
-fieldset {
+.race {
+  display: flex;
+  gap: 0.8rem;
+  align-items: center;
+  width: 100%;
+  padding: 0.7rem 0.9rem;
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  background: var(--raised);
+  border: 1px solid var(--line);
+  border-radius: 0.6rem;
+}
+
+button.race {
+  cursor: pointer;
+}
+
+button.race:hover {
+  border-color: var(--teal);
+}
+
+.flag {
+  flex: none;
+  font-size: 2rem;
+}
+
+.what {
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(min(12rem, 100%), 1fr));
-  margin: 0;
-  padding: 0;
-  border: 0;
+  flex: 1;
+  min-width: 0;
+  line-height: 1.3;
+}
+
+.change {
+  color: var(--teal);
+  font-weight: 600;
+}
+
+.drivers {
+  gap: 0.6rem;
 }
 </style>
