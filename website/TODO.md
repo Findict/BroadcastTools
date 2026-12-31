@@ -2,55 +2,86 @@
 
 A temporary list: remove this file when everything on it is done or has moved somewhere else.
 
-## Articles (first)
-- [ ] Editors and admins can write, change and publish articles
+## Permissions (first)
+The ideas below need these, so they come before the articles. The permissions stand side by side: none includes another, and someone can have more than one.
+
+| Permission | What it allows |
+| --- | --- |
+| Steward | What an editor can do now (race results, seasons, teams, drivers and so on), and steward reports |
+| Editor | Write, change and publish articles |
+| Post updates | For broadcasters: publish from the broadcasting app |
+| Admin | All of the above, members and this site, and managing the reports by drivers |
+
+- [ ] Replace the one role per member by separate permissions, in the database, the API and **Manage → Members**
+- [ ] Everyone who is an editor now becomes a steward, with "Post updates" as well, so nobody loses anything
+
+Mind these:
+- "Editor" gets another meaning. Every place that asks for `editor` now has to become `steward` or "Post updates" in the same change, or article writers could change results.
+- `hasRole` in `shared/league.ts` compares ranks (user < editor < admin), and `users.role` only allows those three. Both have to go.
+- Connection codes of the broadcasting app check the permission with every use, so they have to ask for "Post updates".
+
+To decide:
+- Whether "Post updates" is indeed about publishing from the broadcasting app, and not about writing news or messages.
+- Whether a steward can publish from the app without "Post updates".
+
+## Articles
+- [ ] Editors can write, change and publish articles
 - [ ] Show the newest ones on the home page
 
 To decide: whether an article can be linked to a race, season or driver, and whether it can have pictures.
 
 ## Race reports by drivers
-- [ ] Drivers can write a report of a race from their own perspective
+- [ ] Everyone with a confirmed driver profile can write a report of a race from their own perspective. No other permission is needed
 - [ ] Show the reports on the page of that race, and on the page of the driver
+- [ ] Admins can change, hide and delete reports
+- [ ] Admins can restrict a driver: their reports need approval first, or they can't post at all
 
-To decide: whether this needs a confirmed driver profile, and whether an editor approves a report before it is online. It could be a kind of article, so keep it in mind when building those.
+It could be a kind of article, so keep it in mind when building those.
+
+To decide: whether a driver can only write about races they were in, and what happens to the reports that are already there when a driver is banned from posting.
 
 ## Driver of the day
 - [ ] **Before building anything: ask Domschka for opinions and ideas**
-- [ ] An editor or admin nominates a number of drivers after a race
+- [ ] Someone with permission nominates a number of drivers after a race
 - [ ] That opens a vote by itself, which closes after a few days (maybe a number of days we can choose)
 - [ ] Voting needs signing in, with one vote per person
 - [ ] Show the winner on the page of the race, and count the awards on the page of the driver
 
-To decide: whether the votes so far are visible while the vote is open, and whether drivers can vote for themselves.
+To decide: who can nominate (editors, stewards or broadcasters), whether the votes so far are visible while the vote is open, and whether drivers can vote for themselves.
 
 ## Steward reports and penalties
-Admins add steward reports to a race, one per incident.
+Stewards add reports to a race, one per incident. They work out the new finishing order themselves, outside the site, and only enter it here.
 
 - [ ] A report has:
   - the drivers involved, each with their penalty as text, if any (32 characters at most)
-  - for each of them, the number of positions they drop in this race, filled in by hand because there are no finishing times
+  - for each of them, the number of positions they dropped in this race
   - a video of the incident (YouTube link)
   - a description of the incident
   - a verdict
-- [ ] A report can be saved first and published later. The dropped positions count as soon as it is published
+- [ ] A report starts as a draft. As long as it is one, its drivers are shown as "Under investigation" in the results of the race
+- [ ] A quick way to put an incident under investigation: pick the race and the drivers, and the rest can be filled in later
+- [ ] The final order of a race, which stewards can arrange however they like:
+  - publishing a report shows the order first, with the dropped positions already filled in as a suggestion. The stewards change what they want, and the order counts as soon as the report is published
+  - changing, unpublishing or deleting a published report shows the order again, to check whether it is still right
+  - a driver who finished can't end up behind one who did not finish
 - [ ] Show penalties in the results of the race:
   - one penalty: its text, as a link to the report
   - more than one: "2 penalties", which opens a list of them, each with a link to its report
 - [ ] A part "Steward reports" under each race, with all published reports of that race
 
-How to apply the dropped positions, so that changing a report stays safe:
-- Leave `results.position` as it was on track, and work out the final positions from the published reports in `shared/standings.ts`. Changing, unpublishing or deleting a report then corrects everything by itself, and nothing is applied twice.
-- Changing the stored positions instead would go wrong: saving results and publishing from the broadcasting app both replace all results of a race, and with them the penalties.
-- The standings, records, driver pages, driver cards and link previews should all use the final positions. Raise `data_version` with every change of a published report.
-- The broadcasting app works out its own standings, so it needs the penalties too ("Get data from website"). Otherwise it shows other numbers than the site.
+How to keep the final order safe:
+- There is one final order per race, not one per report. So it doesn't matter in which order penalties count, and changing a report never applies anything twice.
+- Store it apart from `results.position`, which stays as it was on track. Saving results and publishing from the broadcasting app both replace all results of a race, and would erase the order of the stewards.
+- When the results on track change after that, tell the stewards that the final order has to be checked. Some drivers may be new or gone.
+- The standings, records, driver pages, driver cards and link previews should all use the final order. Raise `data_version` when it changes.
+- The broadcasting app works out its own standings, so it needs the final order too ("Get data from website"). Otherwise it shows other numbers than the site. Publishing from the app after that may not send the final order back as the result on track.
+- Of a draft, the API only gives everyone the race and the drivers. The description, video, penalty and verdict stay with the stewards until it is published.
 - A row in the results is already one big link to the driver, so the link to a report needs its own place in it.
-- Test at least: two penalties for one driver, penalties for drivers next to each other, more positions than there are places left, and changing or unpublishing a report.
+- Test at least: two penalties for one driver, a published report that is changed or unpublished, new results after the stewards set an order, and what someone who isn't signed in gets to see of a draft.
 
 To decide:
-- Whether a race can show that a driver is under investigation, before there is a verdict (the idea this started with).
-- What happens with a penalty that would drop someone behind the drivers who did not finish.
-- In which order penalties count when several drivers in a race have one.
-- Whether editors can write reports too, or only admins.
+- The rest of the rule about drivers who did not finish (the answer was "No, but the ...").
+- Whether a driver can be disqualified. A result can only be "finished" or "dnf" now.
 
 ## Discord bot
 - [ ] A bot that can post in a channel and send messages to drivers
