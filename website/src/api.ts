@@ -15,8 +15,8 @@ export const logoUrl = (version: string) => `${BASE}/api/logos/${version}`
 
 export const pictureUrl = (version: string) => `${BASE}/api/pictures/${version}`
 
-/** The races for calendar apps, which keep looking here for changes. */
-export const calendarUrl = `${new URL(BASE, location.href).origin}/api/calendar.ics`
+/** The races of one season or of all, for calendar apps. Those keep looking here for changes. */
+export const calendarUrl = (seasonId?: number) => `${new URL(BASE, location.href).origin}/api/${seasonId === undefined ? '' : `seasons/${seasonId}/`}calendar.ics`
 
 export async function call<T = void>(method: 'GET' | 'POST' | 'PUT' | 'DELETE', path: string, body?: unknown): Promise<T> {
   const token = getToken()

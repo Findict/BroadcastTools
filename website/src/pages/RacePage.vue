@@ -72,6 +72,6 @@ watchEffect(() => setTitle(race.value && view.value && `${race.value.title}, ${s
       <RouterLink v-if="neighbours.next" :to="`/races/${neighbours.next.id}`" class="text-button">{{ neighbours.next.title }}<AppIcon name="right" /></RouterLink>
     </nav>
 
-    <CalendarDialog v-if="isAddingToCalendar" :race="race" @close="isAddingToCalendar = false" />
+    <CalendarDialog v-if="isAddingToCalendar" :season="view.season" :race="race" @close="isAddingToCalendar = false" />
   </div>
 </template>

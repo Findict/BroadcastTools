@@ -35,10 +35,22 @@ const SEASONS = 'SELECT id, title, short_name AS shortName, dropped_races AS dro
 export async function getCalendar({ env }: Context) {
   const since = toLeagueTime(new Date(Date.now() - 180 * 86_400_000))
   const [races, seasons] = await env.DB.batch([env.DB.prepare(`${RACES} WHERE start_time >= ? ORDER BY start_time`).bind(since), env.DB.prepare(SEASONS)])
-  return new Response(buildCalendar(races.results as Race[], seasons.results as Season[], env.SITE_URL), {
+  return toCalendar(buildCalendar(races.results as Race[], seasons.results as Season[], env.SITE_URL))
+}
+
+/** The same with all races of one season, and no others. */
+export async function getSeasonCalendar(context: Context) {
+  const { env } = context
+  const season = await env.DB.prepare(`${SEASONS} WHERE id = ?`).bind(id(context)).first<Season>()
+  if (!season) throw new HttpError(404, 'This season does not exist.')
+  const { results } = await env.DB.prepare(`${RACES} WHERE season_id = ? ORDER BY start_time`).bind(season.id).all<Race>()
+  return toCalendar(buildCalendar(results, [season], env.SITE_URL, `SSR ${season.title}`))
+}
+
+const toCalendar = (text: string) =>
+  new Response(text, {
     headers: { 'Content-Type': 'text/calendar; charset=utf-8', 'Content-Disposition': 'inline; filename="ssr-races.ics"', 'Cache-Control': 'public, max-age=3600' },
   })
-}
 
 export const ORDER = 'driver_id AS driverId, place, is_disqualified AS isDisqualified, track_position AS trackPosition, track_status AS trackStatus'
 

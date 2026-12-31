@@ -23,7 +23,7 @@ const isAddingToCalendar = ref(false)
       </span>
     </RouterLink>
     <button class="button square" aria-label="Add to calendar" title="Add to calendar" @click="isAddingToCalendar = true"><AppIcon name="calendar" /></button>
-    <CalendarDialog v-if="isAddingToCalendar" :race="view.nextRace" @close="isAddingToCalendar = false" />
+    <CalendarDialog v-if="isAddingToCalendar" :season="view.season" :race="view.nextRace" @close="isAddingToCalendar = false" />
   </section>
 </template>
 

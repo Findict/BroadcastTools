@@ -18,6 +18,7 @@ export const routes: [method: string, path: string, access: Access, handler: Han
   ['GET', '/api/league', 'public', league.getLeague],
   ['GET', '/api/logos/*', 'public', league.getLogo],
   ['GET', '/api/calendar.ics', 'public', league.getCalendar],
+  ['GET', '/api/seasons/:/calendar.ics', 'public', league.getSeasonCalendar],
   ['GET', '/api/races/:/reports', 'public', reports.listReports],
   ['GET', '/api/races/:/stories', 'public', stories.listOfRace],
   ['GET', '/api/drivers/:/stories', 'public', stories.listOfDriver],

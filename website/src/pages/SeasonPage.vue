@@ -1,13 +1,15 @@
 <script setup lang="ts">
-import { computed, watchEffect } from 'vue'
+import { computed, ref, watchEffect } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { logoUrl } from '../api'
+import AppIcon from '../components/AppIcon.vue'
+import CalendarDialog from '../components/CalendarDialog.vue'
 import NextRace from '../components/NextRace.vue'
 import RaceRow from '../components/RaceRow.vue'
 import RelatedArticles from '../components/RelatedArticles.vue'
 import ResultsGrid from '../components/ResultsGrid.vue'
 import StandingRows from '../components/StandingRows.vue'
-import { formatPeriod, plural, statusName } from '../format'
+import { formatPeriod, isUpcoming, plural, statusName } from '../format'
 import { setTitle } from '../router'
 import { may, useLeague } from '../store'
 import NotFoundPage from './NotFoundPage.vue'
@@ -22,6 +24,8 @@ const view = computed(() => league.value.getSeason(props.id))
 watchEffect(() => setTitle(view.value?.season.title))
 
 const logo = computed(() => (view.value?.season.logoId ? league.value.logos.get(view.value.season.logoId) : undefined))
+
+const isAddingToCalendar = ref(false)
 
 const tabs = computed(() => ({
   drivers: 'Drivers',
@@ -44,7 +48,10 @@ const tab = computed(() => (String(route.query.tab) in tabs.value ? String(route
           <template v-if="view.season.droppedRaces > 0"> · {{ view.season.droppedRaces === 1 ? 'the worst result' : `the ${view.season.droppedRaces} worst results` }} of each driver doesn't count</template>
         </p>
       </div>
-      <RouterLink v-if="may('results')" :to="`/manage/seasons/${id}`" class="button">Edit season</RouterLink>
+      <div class="row">
+        <button v-if="view.races.some(isUpcoming)" class="button" @click="isAddingToCalendar = true"><AppIcon name="calendar" />Add to calendar</button>
+        <RouterLink v-if="may('results')" :to="`/manage/seasons/${id}`" class="button">Edit season</RouterLink>
+      </div>
     </div>
 
     <NextRace :view="view" />
@@ -63,6 +70,8 @@ const tab = computed(() => (String(route.query.tab) in tabs.value ? String(route
     </section>
 
     <RelatedArticles :about="[{ type: 'season', id }]" />
+
+    <CalendarDialog v-if="isAddingToCalendar" :season="view.season" @close="isAddingToCalendar = false" />
   </div>
 </template>
 
@@ -72,6 +81,10 @@ const tab = computed(() => (String(route.query.tab) in tabs.value ? String(route
   width: 4rem;
   height: 4rem;
   object-fit: contain;
+}
+
+.row:empty {
+  display: none;
 }
 
 .title {
