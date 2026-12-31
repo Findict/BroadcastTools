@@ -41,6 +41,11 @@ dialog::backdrop {
   background: rgb(3 9 12 / 75%);
 }
 
+.content > .spread:first-child {
+  flex-wrap: nowrap;
+  align-items: start;
+}
+
 .content {
   display: grid;
   grid-template-columns: minmax(0, 1fr);

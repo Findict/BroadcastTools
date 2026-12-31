@@ -12,7 +12,7 @@ Both have a free plan that is more than enough for this.
 
 Every push to `main` puts the site online, through `.github/workflows/website.yml`. That file is the only thing outside this folder, because GitHub only looks there.
 
-It also runs every night. That is for the previews of links in Discord and other apps: each race, season and driver gets a small page with its own title and description, made from the data at that moment. GitHub stops this after 60 days without any change in the repository and sends an email about it. One click on **Actions → Website → Enable workflow** starts it again.
+It also runs every night. That is for the previews of links in Discord and other apps: each race, season, driver, article and steward report gets a small page with its own title, description and picture, made from the data at that moment (see `scripts/pictures.ts`). GitHub stops this after 60 days without any change in the repository and sends an email about it. One click on **Actions → Website → Enable workflow** starts it again.
 
 ## Setting it up (once)
 
@@ -70,9 +70,16 @@ Now you can sign in on the site, and you are admin right away.
 ## Who can do what
 
 - **Everyone** can see everything, without signing in.
-- **Signed in with Discord**: can claim one driver profile, and sees their own results on the home page. Once an admin confirmed that profile, they can ask for another display name and nickname, which an admin has to approve under **Manage → Members**.
-- **Editor**: can also change seasons, races, results, teams, drivers, logos and scoring tables.
-- **Admin**: can also confirm and change who belongs to which driver, and decide who is editor or admin. Under **Manage → This site** they can replace the logo next to the title and the Discord link.
+- **Signed in with Discord**: can claim one driver profile, and sees their own results on the home page. Whoever isn't in the list yet can ask for a new driver under **Me**, with a display name and a nationality. An admin approves it under **Manage → Members**, which adds the driver and links them right away. Once an admin confirmed that profile, they can change their nationality, write reports about their races, and ask for another display name and nickname, which an admin has to approve under **Manage → Members**. This is the role **Driver**, which nobody has to give.
+
+The other roles come from an admin, under **Manage → Members**. Someone can have more than one:
+
+- **Steward**: can change seasons, races, results, teams, drivers, logos and scoring tables, and write steward reports. Can also publish from the broadcasting app.
+- **Broadcaster**: can only publish from the broadcasting app. That includes changes to the season, its teams and its drivers.
+- **Editor**: can write articles, and approve or flag the race reports that drivers write.
+- **Admin**: can do all of the above, confirm and change who belongs to which driver, give roles, and restrict or ban drivers who write race reports. Under **Manage → This site** they can replace the logo next to the title and the Discord link.
+
+In the code, a role is a set of permissions. Which ones is in one place: `shared/league.ts`.
 
 Whoever is in `ADMIN_DISCORD_IDS` is always admin.
 
@@ -82,28 +89,49 @@ Nobody has to enter results twice: the broadcasting app has a **Publish to websi
 
 To connect the app, which is needed once on each computer:
 
-1. Sign in on the site as an editor or admin and go to **Manage → Broadcasting app**.
+1. Sign in on the site as a steward or broadcaster and go to **Manage → Broadcasting app**.
 2. Choose **Make a connection code** and copy it.
 3. In the app, choose **Publish to website** and paste the code.
 
 Good to know:
 
-- The site checks with every use whether the person who made the code may still edit. Someone who is no longer an editor can't publish any more. Removing the code on that same page works right away too.
+- The site checks with every use whether the person who made the code still has the right role. Someone who lost it can't publish any more. Removing the code on that same page works right away too.
 - Publishing never deletes anything. What is only on the site stays there, and the app shows that as well.
 - What is empty in the app doesn't erase what is on the site. A logo that is already on the site keeps its picture.
-- Names of drivers that an admin approved on the site are not changed by the app.
+- Names of drivers that an admin approved on the site are not changed by the app, and neither is a nationality that a driver chose.
 - The other way around: **Get data from website**, on the page with all series in the app, replaces everything in the app by what is on the site. It makes a backup first. This works without a connection code.
+
+## Steward reports
+
+Stewards can put drivers under investigation, on the page of a race or under **Manage**. That starts a report as a draft. Until it is published, visitors only see that those drivers are under investigation: the API sends nothing else of a draft to them. After that, the report is on the page of the race, and the penalties are in the results with a link to it. Every published report also has a page of its own, with a **Copy link** button to share it.
+
+When a report is published, the steward also sees the order of the race, with the penalties of that report already in it, and can change it. Stewards can also change the order without a report, to correct a mistake. First come the drivers who finished, then those who did not, and then those who are disqualified, who get no points. That **final order** counts for the points and all standings. The result on track is kept next to it, which is the one that you see when you edit the results. When the result on track changes later on, by hand or from the broadcasting app, the final order stays and the site asks the stewards to check it. The broadcasting app gets the final order with **Get data from website**. Its standings use it, but race control always shows the result on track.
+
+## Articles
+
+Editors write articles under **Manage → Articles**. A new one is a draft that only editors can see, until it is published. The newest three are on the home page and all of them under **Articles** in the menu. An article can have one picture at the top (the site makes it smaller by itself). It can be about any number of races, drivers, seasons and published steward reports: it links to those, and their pages show the article. The author is only named when they have a confirmed driver profile.
+
+The text is [Markdown](https://commonmark.org/help/), also with tables and ~~struck~~ words (see `shared/text.ts`). Buttons above the text put in the most common things. Race reports by drivers have the same, only without pictures from other websites: those become a link. A text is never shown as HTML, so nothing that someone types can do anything on the page of a reader. A link to a new article works right away, but Discord only shows its own title and picture after the next deployment, which is every night.
+
+## Race reports by drivers
+
+Whoever has a confirmed driver profile can write one report about each race that they were in, on the page of that race or under **Me**. It is on the page of the race and of the driver right away. Under **Manage → Members**, admins choose for each person whether their reports go online right away, only after approval (restricted), or whether they can't post at all (banned). What is already online stays there when that choice changes.
+
+Under **Manage → Race reports by drivers**, editors approve the reports of restricted drivers, but not their own. When something is wrong with a report, they can flag it. It leaves the site right away, the driver becomes restricted, and admins see it under **Manage**, with a number in the menu. Only an admin can put a flagged report back. Admins can also change, hide and delete all reports.
+
+In the code these are called "stories", because "reports" are those of the stewards.
 
 ## Videos and the calendar
 
-- Every race can have a link to its video on YouTube, under **Manage → Seasons → the race**. YouTube is only contacted for the picture until a visitor presses play.
-- `/api/calendar.ics` on the API has all races for calendar apps, which look there for changes by themselves. Google Calendar can take up to a day for that.
+- Every race can have a link to its video on YouTube, under **Manage → Seasons → the race**. It is shown at the top of the page of the race.
+- The video of a steward report plays on the site itself. YouTube is only contacted for the picture until a visitor presses play.
+- `/api/calendar.ics` on the API has all races for calendar apps, and `/api/seasons/9/calendar.ics` only those of one season. Such apps look there for changes by themselves. Google Calendar can take up to a day for that.
 
 ## The database
 
 The files in `migrations` run once each, in order. The first ones made the database and filled it with all results up to season 8, and with the videos of the races. After that, all changes come from the site and the broadcasting app, and a deployment leaves them alone.
 
-To change the structure, add a new file such as `0010_something.sql`. If it changes data, let it raise the number in `data_version` as well, as `0008_race_videos.sql` does. Never change a file that has been online.
+To change the structure, add a new file such as `0020_something.sql`. If it changes data, let it raise the number in `data_version` as well, as `0008_race_videos.sql` does. Never change a file that has been online.
 
 Something went wrong? Cloudflare can take the database back to any minute of the last 7 days (free plan):
 

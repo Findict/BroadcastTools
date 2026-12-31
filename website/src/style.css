@@ -137,6 +137,28 @@ img {
   justify-content: space-between;
 }
 
+/* Who or what a page is about, with the golden border of the card in the broadcast. */
+.hero {
+  position: relative;
+  padding: 1.25rem;
+  background: linear-gradient(100deg, rgb(7 20 26 / 88%), rgb(7 20 26 / 55%)), url('./streaks.webp') top / cover;
+  border-radius: 1rem;
+}
+
+.hero::after {
+  position: absolute;
+  inset: 0;
+  padding: 2.5px;
+  pointer-events: none;
+  content: '';
+  background: var(--gold-line);
+  border-radius: inherit;
+  -webkit-mask: linear-gradient(black, black) content-box, linear-gradient(black, black);
+  -webkit-mask-composite: xor;
+  mask: linear-gradient(black, black) content-box, linear-gradient(black, black);
+  mask-composite: exclude;
+}
+
 .panel {
   overflow: hidden;
   background: var(--panel);
@@ -335,6 +357,15 @@ a.text-button {
   border-radius: 0.6rem;
 }
 
+textarea.input {
+  display: block;
+  resize: vertical;
+}
+
+.input:disabled {
+  opacity: 0.5;
+}
+
 .input::placeholder {
   color: #7f9c97;
 }
@@ -348,6 +379,7 @@ a.text-button {
 }
 
 .check > input {
+  flex: none;
   width: 1.3rem;
   height: 1.3rem;
   accent-color: var(--teal);

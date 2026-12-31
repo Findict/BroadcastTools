@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { computed } from 'vue'
-import type { SeasonView } from '../../shared/standings'
+import type { ScoredResult, SeasonView } from '../../shared/standings'
 import { me } from '../store'
 import FlagIcon from './FlagIcon.vue'
 
@@ -13,6 +13,9 @@ const drivers = computed(() =>
     .map((d) => ({ ...d, lost: d.results.filter((r) => d.droppedRaceIds.has(r.raceId)).reduce((total, r) => total + r.points, 0) })),
 )
 const hasDropped = computed(() => drivers.value.some((d) => d.droppedRaceIds.size > 0))
+
+/** What to show instead of a position. */
+const unplaced = (result: ScoredResult) => (result.isDisqualified ? 'DSQ' : result.status === 'dnf' ? 'DNF' : undefined)
 </script>
 
 <template>
@@ -38,9 +41,9 @@ const hasDropped = computed(() => drivers.value.some((d) => d.droppedRaceIds.siz
               <span
                 v-if="result"
                 class="result"
-                :class="[result.status === 'dnf' ? 'out' : result.position <= 3 ? `p${result.position}` : result.points > 0 ? 'points' : '', { fastest: result.fastestLap, dropped: d.droppedRaceIds.has(race.id) }]"
-                :title="[`${result.points} points`, result.status === 'dnf' ? 'did not finish' : '', result.fastestLap ? 'fastest lap' : '', d.droppedRaceIds.has(race.id) ? 'does not count' : ''].filter(Boolean).join(', ')"
-              >{{ result.status === 'dnf' ? 'DNF' : result.position }}</span>
+                :class="[unplaced(result) ? 'out' : result.position <= 3 ? `p${result.position}` : result.points > 0 ? 'points' : '', { fastest: result.fastestLap, dropped: d.droppedRaceIds.has(race.id) }]"
+                :title="[`${result.points} points`, result.isDisqualified ? 'disqualified' : result.status === 'dnf' ? 'did not finish' : '', result.fastestLap ? 'fastest lap' : '', d.droppedRaceIds.has(race.id) ? 'does not count' : ''].filter(Boolean).join(', ')"
+              >{{ unplaced(result) ?? result.position }}</span>
             </td>
           </template>
           <td class="total">{{ d.points }}<small v-if="d.lost > 0" title="Points that don't count">−{{ d.lost }}</small></td>

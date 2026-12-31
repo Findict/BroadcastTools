@@ -26,9 +26,9 @@ afterAll(() => api.stop())
 
 describe('signing in', () => {
   it('makes the owner admin, and nobody else', async () => {
-    expect(await me(boss)).toMatchObject({ name: 'Boss (admin)', role: 'admin', claim: null })
-    expect(await me(speedy)).toMatchObject({ name: 'Speedy', role: 'user' })
-    expect(await me(rookie)).toMatchObject({ name: 'rookie', role: 'user' })
+    expect(await me(boss)).toMatchObject({ name: 'Boss (admin)', roles: ['admin'], claim: null })
+    expect(await me(speedy)).toMatchObject({ name: 'Speedy', roles: [] })
+    expect(await me(rookie)).toMatchObject({ name: 'rookie', roles: [] })
   })
 
   it('goes back to the site and nowhere else', async () => {
@@ -71,33 +71,61 @@ describe('signing in', () => {
   })
 })
 
-describe('permissions', () => {
+describe('roles', () => {
   const example = (path: string) => path.replaceAll(':', '999999').replaceAll('*', 'x')
 
   it('only lets visitors read', () => {
-    const writing = routes.filter(([method, path, role]) => role === 'public' && method !== 'GET' && !path.startsWith('/api/auth/'))
+    const writing = routes.filter(([method, path, access]) => access === 'public' && method !== 'GET' && !path.startsWith('/api/auth/'))
     expect(writing).toEqual([])
   })
 
-  it.each(routes.filter(([, , role]) => role !== 'public').map(([method, path, role]) => [method, path, role]))('%s %s is for %s', async (method, path, role) => {
+  it.each(routes.filter(([, , access]) => access !== 'public').map(([method, path, access]) => [method, path, access]))('%s %s is for %s', async (method, path, access) => {
     expect((await api.call(method, example(path))).status).toBe(401)
     expect((await api.call(method, example(path), undefined, 'x'.repeat(43))).status).toBe(401)
     // The app has a key of its own, see publish.test.ts.
-    if (role !== 'user') expect((await api.call(method, example(path), undefined, speedy)).status).toBe(role === 'app' ? 401 : 403)
+    if (access !== 'user') expect((await api.call(method, example(path), undefined, speedy)).status).toBe(access === 'app' ? 401 : 403)
   })
 
-  it('lets an editor change results, but not permissions', async () => {
-    await api.call('PUT', `/api/members/${ids.speedy}/role`, { role: 'editor' }, boss)
-    const added = await api.call('POST', '/api/drivers', { name: 'By an editor' }, speedy)
+  const allow = (user: number, ...list: string[]) => api.call('PUT', `/api/members/${user}/access`, { roles: list, posting: 'free' }, boss)
+
+  it.each([
+    ['steward', ['submit', 'results']],
+    ['broadcaster', ['submit']],
+    ['editor', ['writing']],
+    ['admin', ['submit', 'results', 'writing', 'admin']],
+  ])('only lets a %s do %s', async (role, allowed) => {
+    expect((await allow(ids.speedy, role)).status).toBe(204)
+    for (const [method, path, access] of routes) {
+      if (access === 'public' || access === 'user' || access === 'app') continue
+      const { status } = await api.call(method, example(path), undefined, speedy)
+      if (allowed.includes(access)) expect(status, `${method} ${path}`).not.toBe(403)
+      else expect(status, `${method} ${path}`).toBe(403)
+    }
+    await allow(ids.speedy)
+    expect((await me(speedy)).roles).toEqual([])
+  })
+
+  it('lets someone have more than one, and lose them again', async () => {
+    await allow(ids.speedy, 'steward', 'editor', 'steward')
+    expect((await me(speedy)).roles.sort()).toEqual(['editor', 'steward'])
+    const added = await api.call('POST', '/api/drivers', { name: 'By a steward' }, speedy)
     expect(added.status).toBe(201)
     expect((await api.call('DELETE', `/api/drivers/${added.body.id}`, undefined, speedy)).status).toBe(204)
-    expect((await api.call('PUT', `/api/members/${ids.rookie}/role`, { role: 'admin' }, speedy)).status).toBe(403)
-    await api.call('PUT', `/api/members/${ids.speedy}/role`, { role: 'user' }, boss)
+    expect((await api.call('PUT', `/api/members/${ids.speedy}/access`, { roles: ['admin'], posting: 'free' }, speedy)).status).toBe(403)
+    await allow(ids.speedy)
     expect((await api.call('POST', '/api/drivers', { name: 'Not any more' }, speedy)).status).toBe(403)
   })
 
+  it('refuses roles that do not exist, and keeps the old ones', async () => {
+    await allow(ids.speedy, 'editor')
+    for (const list of [['king'], [1], 'admin', undefined]) expect((await api.call('PUT', `/api/members/${ids.speedy}/access`, { roles: list, posting: 'free' }, boss)).status).toBe(400)
+    expect((await me(speedy)).roles).toEqual(['editor'])
+    await allow(ids.speedy)
+  })
+
   it('never takes the rights of the owner', async () => {
-    expect((await api.call('PUT', `/api/members/${ids.boss}/role`, { role: 'user' }, boss)).status).toBe(409)
+    expect((await allow(ids.boss)).status).toBe(409)
+    expect((await allow(ids.boss, 'admin')).status).toBe(204)
   })
 
   it('only accepts the site itself in a browser', async () => {
@@ -273,6 +301,68 @@ describe('the site itself', () => {
   })
 })
 
+describe('a new driver', () => {
+  const ask = (body: unknown, token = speedy) => api.call('PUT', '/api/me/new-driver', body, token)
+  const approve = (body: unknown) => api.call('PUT', `/api/members/${ids.speedy}/new-driver`, body, boss)
+  const wanted = { name: 'Brand New', flagCode: 'nl' }
+
+  it('only appears once an admin approves it, and is theirs right away', async () => {
+    const before = await league()
+    expect((await ask({ ...wanted, name: 'First Try' })).status).toBe(204)
+    // Without a nickname, whatever they send.
+    expect((await ask({ ...wanted, nickname: 'The Champion' })).status).toBe(204)
+    expect(await me(speedy)).toMatchObject({ claim: null, driverRequest: wanted })
+    expect((await me(boss)).todo.newDrivers).toBe(1)
+    expect((await me(speedy)).todo.newDrivers).toBe(0)
+    expect(await league()).toEqual(before)
+
+    expect((await approve({ ...wanted, name: 'First Try' })).status).toBe(409)
+    const { status, body } = await approve(wanted)
+    expect(status).toBe(201)
+    expect(await me(speedy)).toMatchObject({ claim: { driverId: body.id, status: 'confirmed' }, driverRequest: null })
+    const after = await league()
+    expect(after.drivers.find((d) => d.id === body.id)).toEqual({ id: body.id, nickname: null, ...wanted })
+    expect({ ...after, drivers: after.drivers.filter((d) => d.id !== body.id) }).toEqual(before)
+    expect((await approve(wanted)).status).toBe(409)
+
+    // Someone with a profile doesn't need another one.
+    expect((await ask({ ...wanted, name: 'Second One' })).status).toBe(409)
+    await api.call('DELETE', '/api/me/claim', undefined, speedy)
+    expect((await api.call('DELETE', `/api/drivers/${body.id}`, undefined, boss)).status).toBe(204)
+  })
+
+  it('needs a name that nobody has, and a nationality', async () => {
+    const { name } = (await league()).drivers[0]
+    expect((await ask({ ...wanted, name: name.toUpperCase() })).status).toBe(409)
+    for (const body of [{ name: 'No Flag' }, { ...wanted, name: ' ' }, { ...wanted, name: 'x'.repeat(41) }, { ...wanted, flagCode: '../x' }]) expect((await ask(body)).status).toBe(400)
+
+    // Someone else can get that name while they wait.
+    await ask(wanted)
+    const { id } = (await api.call('POST', '/api/drivers', { name: 'brand new' }, boss)).body
+    expect((await approve(wanted)).status).toBe(409)
+    expect(await me(speedy)).toMatchObject({ claim: null, driverRequest: wanted })
+    await api.call('DELETE', `/api/drivers/${id}`, undefined, boss)
+  })
+
+  it('can be withdrawn and rejected, and is gone when they turn out to be someone else', async () => {
+    const isGone = async () => (await me(speedy)).driverRequest === null
+    await ask(wanted)
+    expect((await api.call('DELETE', '/api/me/new-driver', undefined, speedy)).status).toBe(204)
+    expect(await isGone()).toBe(true)
+    await ask(wanted)
+    expect((await api.call('DELETE', `/api/members/${ids.speedy}/new-driver`, undefined, boss)).status).toBe(204)
+    expect(await isGone()).toBe(true)
+    await ask(wanted)
+    expect((await api.call('POST', '/api/me/claim', { driverId: 70 }, speedy)).status).toBe(204)
+    expect(await isGone()).toBe(true)
+    await api.call('DELETE', '/api/me/claim', undefined, speedy)
+    await ask(wanted)
+    expect((await api.call('PUT', `/api/members/${ids.speedy}/driver`, { driverId: 70 }, boss)).status).toBe(204)
+    expect(await isGone()).toBe(true)
+    await api.call('DELETE', '/api/me/claim', undefined, speedy)
+  })
+})
+
 describe('new names', () => {
   const ask = (body: unknown, token = rookie) => api.call('PUT', '/api/me/names', body, token)
   const link = (driverId: number | null) => api.call('PUT', `/api/members/${ids.rookie}/driver`, { driverId }, boss)
@@ -321,6 +411,22 @@ describe('new names', () => {
     expect((await api.call('DELETE', `/api/members/${ids.rookie}/names`, undefined, boss)).status).toBe(204)
     expect((await me(rookie)).nameRequest).toBeNull()
     expect((await driver(60)).nickname).toBe('The Rocket')
+  })
+
+  it('are not needed for another nationality, which is only for a confirmed profile', async () => {
+    const fly = (flagCode: unknown, token = rookie) => api.call('PUT', '/api/me/flag', { flagCode }, token)
+    const before = await league()
+    expect((await fly('jp')).status).toBe(204)
+    const after = await league()
+    expect(after.drivers).toEqual(before.drivers.map((d) => (d.id === 60 ? { ...d, flagCode: 'jp' } : d)))
+    expect((await fly('nowhere')).status).toBe(400)
+    expect((await fly(null)).status).toBe(204)
+    expect((await driver(60)).flagCode).toBeNull()
+
+    expect((await fly('jp', speedy)).status).toBe(403)
+    await api.call('POST', '/api/me/claim', { driverId: 64 }, speedy)
+    expect((await fly('jp', speedy)).status).toBe(403)
+    await api.call('DELETE', '/api/me/claim', undefined, speedy)
   })
 
   it('never end up with another driver', async () => {

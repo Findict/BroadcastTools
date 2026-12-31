@@ -5,10 +5,12 @@ import CardDialog from '../components/CardDialog.vue'
 import DriverDialog from '../components/DriverDialog.vue'
 import DriverHero from '../components/DriverHero.vue'
 import RankRow from '../components/RankRow.vue'
+import RelatedArticles from '../components/RelatedArticles.vue'
 import ResultRow from '../components/ResultRow.vue'
+import StoryList from '../components/StoryList.vue'
 import { formatPeriod, plural, seasonName } from '../format'
 import { setTitle } from '../router'
-import { canEdit, me, useLeague } from '../store'
+import { may, me, useLeague } from '../store'
 import NotFoundPage from './NotFoundPage.vue'
 
 const props = defineProps<{ id: number }>()
@@ -17,6 +19,7 @@ const league = useLeague()
 const career = computed(() => league.value.getCareer(props.id))
 const isEditing = ref(false)
 const isShowingCard = ref(false)
+const storyCount = ref(0)
 
 watchEffect(() => setTitle(career.value?.driver.name))
 </script>
@@ -30,8 +33,8 @@ watchEffect(() => setTitle(career.value?.driver.name))
 
     <div class="row">
       <button class="button" @click="isShowingCard = true"><AppIcon name="card" />Driver card</button>
-      <button v-if="canEdit" class="button" @click="isEditing = true">Edit driver</button>
-      <RouterLink v-if="me && !me.claim && !canEdit" :to="`/me?driver=${id}`" class="button">This is me</RouterLink>
+      <button v-if="may('results')" class="button" @click="isEditing = true">Edit driver</button>
+      <RouterLink v-if="me && !me.claim && !may('results')" :to="`/me?driver=${id}`" class="button">This is me</RouterLink>
     </div>
 
     <div v-if="career.seasons.length > 0" class="columns">
@@ -63,6 +66,13 @@ watchEffect(() => setTitle(career.value?.driver.name))
         <p v-if="career.results.length === 0" class="empty">No results yet.</p>
       </section>
     </div>
+
+    <section v-show="storyCount > 0" class="stack">
+      <h2>Race reports</h2>
+      <StoryList :driver-id="id" @loaded="(n) => (storyCount = n)" />
+    </section>
+
+    <RelatedArticles :about="[{ type: 'driver', id }]" />
 
     <CardDialog v-if="isShowingCard" :career="career" @close="isShowingCard = false" />
     <DriverDialog v-if="isEditing" :driver="career.driver" @close="isEditing = false" />

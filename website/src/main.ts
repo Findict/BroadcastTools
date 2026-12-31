@@ -8,11 +8,13 @@ import '@fontsource/barlow-condensed/latin-800-italic.css'
 import '@fontsource/barlow-condensed/latin-ext-800-italic.css'
 import './style.css'
 import { createApp } from 'vue'
+import { loadArticles } from './articles'
 import App from './App.vue'
 import { router } from './router'
 import { loadLeague, loadMe } from './store'
 
 void loadLeague()
+void loadArticles()
 void loadMe()
 
 createApp(App).use(router).mount('#app')

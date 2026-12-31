@@ -123,6 +123,7 @@
 
     private static string Remarks(DriverResult result) => string.Join(", ", new[]
     {
+        result.IsDisqualified ? "Disqualified" : null,
         result.Status == DriverStateColumn.Dnf ? "Did not finish" : null,
         result.FastestLap ? "Fastest lap" : null,
     }.Where(r => r != null));

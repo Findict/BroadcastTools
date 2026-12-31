@@ -5,7 +5,7 @@ import DriverDialog from '../components/DriverDialog.vue'
 import DriverTabs from '../components/DriverTabs.vue'
 import RankRow from '../components/RankRow.vue'
 import { plural } from '../format'
-import { canEdit, me, useLeague } from '../store'
+import { may, me, useLeague } from '../store'
 
 const league = useLeague()
 const search = ref('')
@@ -31,7 +31,7 @@ const careers = computed(() => {
   <div class="page">
     <div class="spread">
       <h1>Drivers</h1>
-      <button v-if="canEdit" class="button" @click="isAdding = true"><AppIcon name="plus" />New driver</button>
+      <button v-if="may('results')" class="button" @click="isAdding = true"><AppIcon name="plus" />New driver</button>
     </div>
     <DriverTabs />
 

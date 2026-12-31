@@ -26,8 +26,11 @@ function fold(line: string) {
   return [...parts, part].join('\r\n ')
 }
 
-/** The races with a date, as a calendar file that every calendar app can read. */
-export function buildCalendar(races: Race[], seasons: Season[], siteUrl: string, now = new Date()) {
+/**
+ * The races with a date, as a calendar file that every calendar app can read.
+ * @param name What such an app calls it.
+ */
+export function buildCalendar(races: Race[], seasons: Season[], siteUrl: string, name = 'SSR Grand Prix Classics', now = new Date()) {
   const titles = new Map(seasons.map((s) => [s.id, s.title]))
   const events = races.flatMap((race) => {
     if (race.startTime === null) return []
@@ -52,7 +55,7 @@ export function buildCalendar(races: Race[], seasons: Season[], siteUrl: string,
     'PRODID:-//SSR Grand Prix Classics//Website//EN',
     'CALSCALE:GREGORIAN',
     'METHOD:PUBLISH',
-    'X-WR-CALNAME:SSR Grand Prix Classics',
+    `X-WR-CALNAME:${escape(name)}`,
     'REFRESH-INTERVAL;VALUE=DURATION:PT12H',
     'X-PUBLISHED-TTL:PT12H',
     ...events,

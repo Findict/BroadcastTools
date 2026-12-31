@@ -1,17 +1,30 @@
-import type { Role } from '../shared/league'
+import { isAllowed, type Permission } from '../shared/league'
+import * as articles from './articles'
 import * as auth from './auth'
 import * as claims from './claims'
 import { HttpError, json, type Context, type Env } from './http'
 import * as league from './league'
 import { getConnection, publish } from './publish'
+import * as reports from './reports'
+import * as stories from './stories'
 
 type Handler = (context: Context) => Promise<Response>
 
-/** Everything the API can do, and who may do it. "app" is an editor with a key for the broadcasting app. In a path, ":" stands for a number and "*" for a text. */
-export const routes: [method: string, path: string, role: Role | 'public' | 'app', handler: Handler][] = [
+/** Who may do something: everyone, everyone who is signed in, or only with that permission. "app" is "submit" with a key for the broadcasting app. */
+export type Access = 'public' | 'user' | 'app' | Permission
+
+/** Everything the API can do, and who may do it. In a path, ":" stands for a number and "*" for a text. */
+export const routes: [method: string, path: string, access: Access, handler: Handler][] = [
   ['GET', '/api/league', 'public', league.getLeague],
   ['GET', '/api/logos/*', 'public', league.getLogo],
   ['GET', '/api/calendar.ics', 'public', league.getCalendar],
+  ['GET', '/api/seasons/:/calendar.ics', 'public', league.getSeasonCalendar],
+  ['GET', '/api/races/:/reports', 'public', reports.listReports],
+  ['GET', '/api/races/:/stories', 'public', stories.listOfRace],
+  ['GET', '/api/drivers/:/stories', 'public', stories.listOfDriver],
+  ['GET', '/api/articles', 'public', articles.listArticles],
+  ['GET', '/api/articles/:', 'public', articles.getArticle],
+  ['GET', '/api/pictures/*', 'public', articles.getPicture],
 
   ['GET', '/api/auth/login', 'public', auth.login],
   ['GET', '/api/auth/callback', 'public', auth.callback],
@@ -23,61 +36,91 @@ export const routes: [method: string, path: string, role: Role | 'public' | 'app
   ['POST', '/api/me/claim', 'user', claims.claimDriver],
   ['DELETE', '/api/me/claim', 'user', claims.releaseDriver],
 
+  ['PUT', '/api/me/flag', 'user', claims.setFlag],
   ['PUT', '/api/me/names', 'user', claims.requestNames],
   ['DELETE', '/api/me/names', 'user', claims.withdrawNames],
+  ['PUT', '/api/me/new-driver', 'user', claims.requestDriver],
+  ['DELETE', '/api/me/new-driver', 'user', claims.withdrawDriver],
+
+  ['GET', '/api/me/stories', 'user', stories.listOwn],
+  ['PUT', '/api/me/stories/:', 'user', stories.setOwn],
+  ['DELETE', '/api/me/stories/:', 'user', stories.deleteOwn],
 
   ['GET', '/api/publish', 'app', getConnection],
   ['POST', '/api/publish', 'app', publish],
-  ['GET', '/api/me/keys', 'editor', auth.listKeys],
-  ['POST', '/api/me/keys', 'editor', auth.createKey],
-  ['DELETE', '/api/me/keys/:', 'editor', auth.deleteKey],
+  ['GET', '/api/me/keys', 'submit', auth.listKeys],
+  ['POST', '/api/me/keys', 'submit', auth.createKey],
+  ['DELETE', '/api/me/keys/:', 'submit', auth.deleteKey],
 
-  ['POST', '/api/seasons', 'editor', league.addSeason],
-  ['PUT', '/api/seasons/:', 'editor', league.editSeason],
-  ['DELETE', '/api/seasons/:', 'editor', league.deleteSeason],
-  ['PUT', '/api/seasons/:/drivers/:', 'editor', league.setEntry],
-  ['DELETE', '/api/seasons/:/drivers/:', 'editor', league.deleteEntry],
-  ['POST', '/api/races', 'editor', league.addRace],
-  ['PUT', '/api/races/:', 'editor', league.editRace],
-  ['DELETE', '/api/races/:', 'editor', league.deleteRace],
-  ['PUT', '/api/races/:/results', 'editor', league.setResults],
-  ['POST', '/api/teams', 'editor', league.addTeam],
-  ['PUT', '/api/teams/:', 'editor', league.editTeam],
-  ['DELETE', '/api/teams/:', 'editor', league.deleteTeam],
-  ['POST', '/api/drivers', 'editor', league.addDriver],
-  ['PUT', '/api/drivers/:', 'editor', league.editDriver],
-  ['DELETE', '/api/drivers/:', 'editor', league.deleteDriver],
-  ['POST', '/api/scoring-tables', 'editor', league.addScoringTable],
-  ['PUT', '/api/scoring-tables/:', 'editor', league.editScoringTable],
-  ['DELETE', '/api/scoring-tables/:', 'editor', league.deleteScoringTable],
-  ['POST', '/api/logos', 'editor', league.addLogo],
-  ['PUT', '/api/logos/:', 'editor', league.editLogo],
-  ['DELETE', '/api/logos/:', 'editor', league.deleteLogo],
+  ['POST', '/api/seasons', 'results', league.addSeason],
+  ['PUT', '/api/seasons/:', 'results', league.editSeason],
+  ['DELETE', '/api/seasons/:', 'results', league.deleteSeason],
+  ['PUT', '/api/seasons/:/drivers/:', 'results', league.setEntry],
+  ['DELETE', '/api/seasons/:/drivers/:', 'results', league.deleteEntry],
+  ['POST', '/api/races', 'results', league.addRace],
+  ['PUT', '/api/races/:', 'results', league.editRace],
+  ['DELETE', '/api/races/:', 'results', league.deleteRace],
+  ['PUT', '/api/races/:/results', 'results', league.setResults],
+  ['POST', '/api/races/:/reports', 'results', reports.addReport],
+  ['PUT', '/api/races/:/order', 'results', reports.setOrder],
+  ['GET', '/api/reports/:', 'results', reports.getReport],
+  ['PUT', '/api/reports/:', 'results', reports.editReport],
+  ['DELETE', '/api/reports/:', 'results', reports.deleteReport],
+  ['POST', '/api/teams', 'results', league.addTeam],
+  ['PUT', '/api/teams/:', 'results', league.editTeam],
+  ['DELETE', '/api/teams/:', 'results', league.deleteTeam],
+  ['POST', '/api/drivers', 'results', league.addDriver],
+  ['PUT', '/api/drivers/:', 'results', league.editDriver],
+  ['DELETE', '/api/drivers/:', 'results', league.deleteDriver],
+  ['POST', '/api/scoring-tables', 'results', league.addScoringTable],
+  ['PUT', '/api/scoring-tables/:', 'results', league.editScoringTable],
+  ['DELETE', '/api/scoring-tables/:', 'results', league.deleteScoringTable],
+  ['POST', '/api/logos', 'results', league.addLogo],
+  ['PUT', '/api/logos/:', 'results', league.editLogo],
+  ['DELETE', '/api/logos/:', 'results', league.deleteLogo],
+
+  ['GET', '/api/drafts', 'writing', articles.listDrafts],
+  ['GET', '/api/drafts/:', 'writing', articles.getDraft],
+  ['POST', '/api/articles', 'writing', articles.addArticle],
+  ['PUT', '/api/articles/:', 'writing', articles.editArticle],
+  ['DELETE', '/api/articles/:', 'writing', articles.deleteArticle],
+  ['PUT', '/api/articles/:/picture', 'writing', articles.setPicture],
+  ['DELETE', '/api/articles/:/picture', 'writing', articles.deletePicture],
 
   ['GET', '/api/members', 'admin', auth.listMembers],
-  ['PUT', '/api/members/:/role', 'admin', auth.setRole],
+  ['PUT', '/api/members/:/access', 'admin', auth.setAccess],
   ['PUT', '/api/members/:/driver', 'admin', claims.setDriver],
   ['PUT', '/api/members/:/names', 'admin', claims.approveNames],
   ['DELETE', '/api/members/:/names', 'admin', claims.rejectNames],
+  ['PUT', '/api/members/:/new-driver', 'admin', claims.approveDriver],
+  ['DELETE', '/api/members/:/new-driver', 'admin', claims.rejectDriver],
+  ['GET', '/api/stories', 'writing', stories.listAll],
+  ['PUT', '/api/stories/:/approval', 'writing', stories.decide],
+  ['PUT', '/api/stories/:/flag', 'writing', stories.flag],
+  ['PUT', '/api/stories/:', 'admin', stories.edit],
+  ['DELETE', '/api/stories/:', 'admin', stories.remove],
   ['PUT', '/api/site', 'admin', league.editSite],
 ]
 
-const compiled = routes.map(([method, path, role, handler]) => ({
+const compiled = routes.map(([method, path, access, handler]) => ({
   method,
   pattern: new RegExp(`^${path.replaceAll('.', '\\.').replaceAll(':', '(\\d{1,9})').replaceAll('*', '(\\w{1,64})')}$`),
-  role,
+  access,
   handler,
 }))
 
 async function handle(request: Request, env: Env): Promise<Response> {
   const url = new URL(request.url)
 
-  for (const { method, pattern, role, handler } of compiled) {
+  for (const { method, pattern, access, handler } of compiled) {
     const match = request.method === method && pattern.exec(url.pathname)
     if (!match) continue
 
-    const user = role === 'public' ? null : role === 'app' ? await auth.getAppUser(env, request) : await auth.getCurrentUser(env, request)
-    if (role !== 'public') auth.requireRole(user, role === 'app' ? 'editor' : role)
+    if (access === 'public') return handler({ env, request, url, params: match.slice(1), user: null })
+
+    const user = access === 'app' ? await auth.getAppUser(env, request) : await auth.getCurrentUser(env, request)
+    if (!user) throw new HttpError(401, 'Please sign in first.')
+    if (access !== 'user' && !isAllowed(user.roles, access === 'app' ? 'submit' : access)) throw new HttpError(403, 'You are not allowed to do this.')
 
     return handler({ env, request, url, params: match.slice(1), user })
   }

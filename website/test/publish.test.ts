@@ -63,17 +63,17 @@ describe('the key of the broadcasting app', () => {
     expect((await api.call('GET', '/api/publish', undefined, boss)).status).toBe(401)
   })
 
-  it('stops working when its owner is no editor any more, or removes it', async () => {
+  it('stops working when its owner may not publish any more, or removes it', async () => {
     const speedy = await api.signIn(SPEEDY)
     const id = (await api.call('GET', '/api/me', undefined, speedy)).body.id
-    await api.call('PUT', `/api/members/${id}/role`, { role: 'editor' }, boss)
+    await api.call('PUT', `/api/members/${id}/access`, { roles: ['broadcaster'], posting: 'free' }, boss)
     const own = new URL((await api.call('POST', '/api/me/keys', undefined, speedy)).body.code).hash.slice(1)
     expect((await api.call('GET', '/api/publish', undefined, own)).status).toBe(200)
 
-    await api.call('PUT', `/api/members/${id}/role`, { role: 'user' }, boss)
+    await api.call('PUT', `/api/members/${id}/access`, { roles: ['editor'], posting: 'free' }, boss)
     expect((await api.call('GET', '/api/publish', undefined, own)).status).toBe(403)
 
-    await api.call('PUT', `/api/members/${id}/role`, { role: 'editor' }, boss)
+    await api.call('PUT', `/api/members/${id}/access`, { roles: ['broadcaster'], posting: 'free' }, boss)
     const [{ id: keyId, lastUsedAt }] = (await api.call('GET', '/api/me/keys', undefined, speedy)).body
     expect(lastUsedAt).toBeGreaterThan(0)
     await api.call('DELETE', `/api/me/keys/${keyId}`, undefined, boss)
@@ -214,6 +214,19 @@ describe('publishing a season', () => {
     expect((await league()).drivers.find((d) => d.id === driver.id)).toMatchObject({ name: 'Approved Name', nickname: 'Approved Too', flagCode: 'be' })
   })
 
+  it('does not undo a nationality that a driver chose', async () => {
+    const app = fromSite(await league(), 5)
+    const rookie = await api.signIn(ROOKIE)
+    const { claim } = (await api.call('GET', '/api/me', undefined, rookie)).body
+    const driver = app.drivers.find((d) => d.id === claim.driverId)!
+    expect((await api.call('PUT', '/api/me/flag', { flagCode: 'jp' }, rookie)).status).toBe(204)
+
+    const { body } = await send(app)
+    expect(body.changes).toEqual([])
+    expect(body.kept).toContainEqual({ title: 'Nationalities that drivers chose themselves', lines: [driver.name] })
+    expect((await send({ ...app, drivers: app.drivers.map((d) => (d === driver ? { ...d, flagCode: null } : d)) })).body.kept).toEqual([])
+  })
+
   it('never deletes, but tells what is only on the site', async () => {
     const data = await league()
     const app = fromSite(data, 2)
@@ -224,6 +237,25 @@ describe('publishing a season', () => {
     expect(body.kept).toContainEqual({ title: 'Races', lines: [race.title] })
     expect(body.kept).toContainEqual({ title: 'Results', lines: [app.races[0].title] })
     expect(body.kept).toContainEqual({ title: 'Who takes part', lines: [data.drivers.find((d) => d.id === driver.driverId)!.name] })
+  })
+
+  it('leaves the final order of the stewards alone, and tells about it', async () => {
+    const data = await league()
+    const race = data.races.find((r) => r.seasonId === 2)!
+    const ids = data.results.filter((r) => r.raceId === race.id).sort((a, b) => a.position - b.position).map((r) => r.driverId)
+    const order = [ids[1], ids[0], ...ids.slice(2)]
+    expect((await api.call('PUT', `/api/races/${race.id}/order`, { order: order.map((driverId) => ({ driverId })), seen: ids.map((driverId) => ({ driverId })) }, boss)).status).toBe(204)
+
+    const app = fromSite(await league(), 2)
+    expect((await send(app)).body.changes).toEqual([])
+    const results = app.races.find((r) => r.id === race.id)!.results
+    results.find((r) => r.position === 3)!.position = 4
+    results.findLast((r) => r.position === 4)!.position = 3
+    const { kept } = await publish(app)
+    expect(kept.map((k) => [k.title, k.lines])).toContainEqual(['Final order of the stewards, who have to check it again', [race.title]])
+    const after = await league()
+    expect(after.finalPositions.filter((f) => f.raceId === race.id)).toHaveLength(ids.length)
+    expect(after.ordersToCheck).toEqual([race.id])
   })
 
   it('does not save when someone changed the site in the meantime', async () => {

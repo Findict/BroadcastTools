@@ -73,6 +73,22 @@ internal sealed class SeriesFixture : IDisposable
         db.SaveChanges();
     }
 
+    /// <summary>As the website would send it, with everyone of the race in the order of the stewards.</summary>
+    public void SetFinalOrder(int raceId, params int[] order)
+    {
+        using var db = CreateContext();
+        foreach (var result in db.DriverResults.Where(r => r.RaceId == raceId)) result.FinalPosition = Array.IndexOf(order, result.DriverId) + 1;
+        db.SaveChanges();
+    }
+
+    /// <summary>Puts a driver behind everyone else of the race.</summary>
+    public void Disqualify(int raceId, int driverId)
+    {
+        using var db = CreateContext();
+        db.DriverResults.Single(r => r.RaceId == raceId && r.DriverId == driverId).IsDisqualified = true;
+        db.SaveChanges();
+    }
+
     public async Task<SerieDetails> Load()
     {
         await using var db = CreateContext();

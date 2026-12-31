@@ -39,10 +39,10 @@ public record SeasonUpload(
                 r.ScoringTable?.Id,
                 [.. results
                     .Where(x => x.Race.Id == r.Id && x.Result.Status != DriverStateColumn.NotPresent)
-                    .OrderBy(x => x.Result.Position)
+                    .OrderBy(x => x.Result.TrackPosition)
                     .Select(x => new UploadResult(
                         x.Driver.Id,
-                        x.Result.Position,
+                        x.Result.TrackPosition,
                         x.Result.Status == DriverStateColumn.Dnf ? "dnf" : "finished",
                         x.Result.FastestLap,
                         x.Result.TeamId is { } teamId && teamIds.Contains(teamId) ? teamId : null))]))]);

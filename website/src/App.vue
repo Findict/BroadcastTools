@@ -1,11 +1,10 @@
 <script setup lang="ts">
 import { computed, watchEffect } from 'vue'
 import { useRoute } from 'vue-router'
-import { hasRole } from '../shared/league'
 import AppIcon from './components/AppIcon.vue'
 import DiscordLink from './components/DiscordLink.vue'
 import { startLogin } from './api'
-import { canEdit, isMeLoaded, league, loadError, loadLeague, me, messages, site } from './store'
+import { isMeLoaded, league, loadError, loadLeague, may, me, messages, site, todoCount } from './store'
 
 const route = useRoute()
 
@@ -13,13 +12,14 @@ const links = computed(() => [
   { to: '/', icon: 'home', text: 'Home', isActive: route.path === '/' },
   { to: '/seasons', icon: 'trophy', text: 'Seasons', isActive: /^\/(seasons|races)/.test(route.path) },
   { to: '/drivers', icon: 'helmet', text: 'Drivers', isActive: /^\/(drivers|records)/.test(route.path) },
-  ...(canEdit.value ? [{ to: '/manage', icon: 'edit', text: 'Manage', isActive: route.path.startsWith('/manage') }] : []),
+  { to: '/articles', icon: 'article', text: 'Articles', isActive: route.path.startsWith('/articles') },
+  ...(may('submit', 'writing') ? [{ to: '/manage', icon: 'edit', text: 'Manage', isActive: route.path.startsWith('/manage') }] : []),
   { to: '/me', icon: 'person', text: me.value ? 'Me' : 'Sign in', isActive: /^\/(me|login)/.test(route.path) },
 ])
 
 watchEffect(() => document.querySelectorAll<HTMLLinkElement>('link[rel$=icon]').forEach((link) => (link.href = site.value.logoUrl)))
 
-const isAllowed = computed(() => !route.meta.role || hasRole(me.value?.role, route.meta.role))
+const isAllowed = computed(() => !route.meta.needs || may(...route.meta.needs))
 </script>
 
 <template>
@@ -30,6 +30,7 @@ const isAllowed = computed(() => !route.meta.role || hasRole(me.value?.role, rou
         <img v-if="link.to === '/me' && me?.avatarUrl" :src="me.avatarUrl" alt="" class="avatar" />
         <AppIcon v-else :name="link.icon" />
         <span>{{ link.text }}</span>
+        <span v-if="link.to === '/manage' && todoCount > 0" class="count">{{ todoCount }}<span class="hidden"> to do</span></span>
       </RouterLink>
     </nav>
     <DiscordLink class="discord" aria-label="Join us on Discord" title="Join us on Discord" />
@@ -40,7 +41,7 @@ const isAllowed = computed(() => !route.meta.role || hasRole(me.value?.role, rou
       <p>{{ loadError }}</p>
       <p><button class="button" @click="loadLeague">Try again</button></p>
     </div>
-    <p v-else-if="!league || (route.meta.role && !isMeLoaded)" class="muted" role="status">Loading…</p>
+    <p v-else-if="!league || (route.meta.needs && !isMeLoaded)" class="muted" role="status">Loading…</p>
     <div v-else-if="!isAllowed" class="panel padded stack">
       <p>{{ me ? 'You are not allowed to see this page.' : 'Please sign in to see this page.' }}</p>
       <p v-if="!me"><button class="button primary" @click="startLogin(route.fullPath)">Sign in with Discord</button></p>
@@ -125,6 +126,7 @@ nav {
 }
 
 nav > a {
+  position: relative;
   display: grid;
   flex: 1;
   gap: 0.15rem;
@@ -145,6 +147,22 @@ nav > a.active {
   width: 1.5rem;
   height: 1.5rem;
   border-radius: 50%;
+}
+
+/* In the corner of the icon on a phone. */
+.count {
+  position: absolute;
+  top: 0.3rem;
+  left: calc(50% + 0.4rem);
+  min-width: 1.2rem;
+  padding: 0 0.3rem;
+  color: #2e2003;
+  font-size: 0.75rem;
+  font-weight: 700;
+  line-height: 1.2rem;
+  text-align: center;
+  background: var(--gold);
+  border-radius: 0.6rem;
 }
 
 main {
@@ -226,8 +244,17 @@ main {
     white-space: nowrap;
   }
 
+  /* No room for these next to the longest menu. */
+  nav > a > :is(svg, img) {
+    display: none;
+  }
+
   nav > a:hover {
     color: var(--text);
+  }
+
+  .count {
+    position: static;
   }
 
   nav > a.active:hover {
@@ -247,13 +274,17 @@ main {
   }
 }
 
-@media (min-width: 68rem) {
+@media (min-width: 72rem) {
   .brand {
     font-size: 2.2rem;
   }
 
   nav > a {
-    padding: 0 1rem;
+    padding: 0 0.7rem;
+  }
+
+  nav > a > :is(svg, img) {
+    display: block;
   }
 }
 </style>

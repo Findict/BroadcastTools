@@ -19,9 +19,9 @@ public class DriverCareer(Driver driver, IReadOnlyList<RaceRecord> results, IEnu
 
     public int Titles => Seasons.Count(s => s.IsChampion);
 
-    public int Wins => Results.Count(r => r.Result.Position == 1);
+    public int Wins => Classified.Count(r => r.Result.Position == 1);
 
-    public int Podiums => Results.Count(r => r.Result.Position is >= 1 and <= 3);
+    public int Podiums => Classified.Count(r => r.Result.Position is >= 1 and <= 3);
 
     public int FastestLaps => Results.Count(r => r.Result.FastestLap);
 
@@ -43,7 +43,9 @@ public class DriverCareer(Driver driver, IReadOnlyList<RaceRecord> results, IEnu
 
     public string? WinRate => Wins == 0 ? null : $"{Math.Round(100.0 * Wins / Races)}%";
 
-    private IEnumerable<RaceRecord> Finishes => Results.Where(r => r.Result.Status != DriverStateColumn.Dnf);
+    private IEnumerable<RaceRecord> Classified => Results.Where(r => !r.Result.IsDisqualified);
+
+    private IEnumerable<RaceRecord> Finishes => Classified.Where(r => r.Result.Status != DriverStateColumn.Dnf);
 
     public DriverSeason? GetSeason(RaceRecord record) => Seasons.FirstOrDefault(s => s.Progress.Serie.Id == record.Race.SeriesId);
 

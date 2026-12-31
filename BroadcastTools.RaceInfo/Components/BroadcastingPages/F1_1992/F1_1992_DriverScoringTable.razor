@@ -31,10 +31,11 @@
                 @foreach (var race in ViewModel!.Races)
                 {
                     var result = ViewModel.GetSeasonResult(driver, race);
-                    var showAsDnf = result?.Status == DriverStateColumn.Dnf && result.Points == 0;
+                    var isDisqualified = result?.IsDisqualified ?? false;
+                    var showAsDnf = isDisqualified || result?.Status == DriverStateColumn.Dnf && result.Points == 0;
                     var podiumClass = !showAsDnf && result?.Position is >= 1 and <= 3 ? $"pos-{result.Position}" : "";
 
-                    <div class="element-backdrop race-result @podiumClass @(result?.FastestLap ?? false ? "fastest-lap" : "")">@(showAsDnf ? "DNF" : result?.Position.ToString() ?? "")</div>
+                    <div class="element-backdrop race-result @podiumClass @(result?.FastestLap ?? false ? "fastest-lap" : "")">@(isDisqualified ? "DSQ" : showAsDnf ? "DNF" : result?.Position.ToString() ?? "")</div>
                 }
                 <div class="element-backdrop text-end">@driver.Driver?.Points</div>
             }

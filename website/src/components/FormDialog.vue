@@ -6,6 +6,10 @@ import AppDialog from './AppDialog.vue'
 /** A window with a form. Closes by itself when the server accepted the change. */
 const props = defineProps<{
   title: string
+  /** The text of the button. */
+  button?: string
+  /** While something that is needed is still missing. */
+  isDisabled?: boolean
   submit: () => Promise<unknown>
   /** Leave out when it can't be deleted. */
   remove?: () => Promise<unknown>
@@ -55,8 +59,8 @@ async function onRemove() {
       </div>
       <div v-else class="spread">
         <button v-if="remove" type="button" class="button danger" :disabled="isBusy" @click="isAsking = true">{{ removeText ?? 'Delete' }}</button>
-        <span v-else />
-        <button class="button primary" :disabled="isBusy">Save</button>
+        <slot v-else name="other"><span /></slot>
+        <button class="button primary" :disabled="isBusy || isDisabled">{{ button ?? 'Save' }}</button>
       </div>
     </form>
   </AppDialog>

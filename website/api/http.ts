@@ -15,7 +15,7 @@ export interface Env {
 export interface CurrentUser {
   id: number
   discordId: string
-  role: Role
+  roles: Role[]
 }
 
 export interface Context {

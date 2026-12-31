@@ -37,9 +37,10 @@ const current = computed(() => career.value?.seasons.find((s) => s.standing !== 
   <section v-else class="panel padded spread">
     <div>
       <h2>Welcome, {{ me!.name }}</h2>
-      <p class="muted">Do you race with us? Claim your driver profile to see your own results here.</p>
+      <p v-if="me!.driverRequest" class="muted">An admin still has to approve your new driver profile, {{ me!.driverRequest.name }}.</p>
+      <p v-else class="muted">Do you race with us, or do you want to? Claim your driver profile or ask for a new one, and see your own results here.</p>
     </div>
-    <RouterLink to="/me" class="button primary">Find my profile</RouterLink>
+    <RouterLink to="/me" class="button" :class="{ primary: !me!.driverRequest }">{{ me!.driverRequest ? 'My request' : 'My driver profile' }}</RouterLink>
   </section>
 </template>
 

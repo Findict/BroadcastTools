@@ -5,6 +5,7 @@ import type { ResultStatus } from '../../../shared/league'
 import { call } from '../../api'
 import AppIcon from '../../components/AppIcon.vue'
 import FlagIcon from '../../components/FlagIcon.vue'
+import { byPosition } from '../../../shared/finalOrder'
 import { seasonName } from '../../format'
 import { save, useLeague } from '../../store'
 import NotFoundPage from '../NotFoundPage.vue'
@@ -25,8 +26,9 @@ const router = useRouter()
 const race = computed(() => league.value.races.get(props.id))
 const view = computed(() => race.value && league.value.getSeason(race.value.seasonId))
 
-/** In finishing order. */
-const rows = ref<Row[]>(league.value.getResults(props.id).map(({ driverId, teamId, position, status, fastestLap }) => ({ driverId, teamId, position, status, fastestLap })))
+/** In the order on track, so not the one of the stewards. */
+const rows = ref<Row[]>(league.value.getResults(props.id).map(({ driverId, teamId, trackPosition, status, fastestLap }) => ({ driverId, teamId, position: trackPosition, status, fastestLap })).sort(byPosition))
+const hasFinalOrder = computed(() => league.value.data.finalPositions.some((f) => f.raceId === props.id))
 const saved = ref(JSON.stringify(rows.value))
 const isChanged = computed(() => JSON.stringify(rows.value) !== saved.value)
 const isBusy = ref(false)
@@ -80,6 +82,8 @@ onBeforeRouteLeave(() => !isChanged.value || confirm('Your changes are not saved
       <h1 class="row"><FlagIcon :code="race.flagCode" />{{ race.title }}</h1>
       <p class="muted">Add the drivers in the order in which they finished.</p>
     </div>
+
+    <p v-if="hasFinalOrder" class="panel padded">This is the order on track. The stewards made <RouterLink :to="`/manage/races/${id}/order`">another final order</RouterLink>, which has to be checked after you change something here.</p>
 
     <section class="panel">
       <ol>

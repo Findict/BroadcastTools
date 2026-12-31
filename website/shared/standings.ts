@@ -1,4 +1,5 @@
-import type { Driver, Entry, LeagueData, Logo, Race, Result, ScoringTable, Season, Team } from './league'
+import { byPosition } from './finalOrder'
+import type { Driver, Entry, LeagueData, Logo, Race, ReportSummary, Result, ScoringTable, Season, Team } from './league'
 import { asUtc } from './time'
 
 /*
@@ -6,9 +7,15 @@ import { asUtc } from './time'
  * The rules are the same as in the broadcasting app (SeriesProcessor.cs), so both always show the same numbers.
  */
 
+/** With the position that counts. That is the one of the stewards, if they changed the order of the race. */
 export interface ScoredResult extends Result {
+  trackPosition: number
+  isDisqualified: boolean
   points: number
   race: Race
+  /** Whether the stewards are still looking at this driver. */
+  isInvestigated: boolean
+  penalties: { reportId: number; text: string }[]
 }
 
 export interface DriverStanding {
@@ -87,7 +94,8 @@ function groupBy<T, K>(items: T[], key: (item: T) => K) {
 }
 
 /** With equal points the one with more wins is ahead, then more second places, and so on. */
-function compareRecords(a: Result[], b: Result[]) {
+function compareRecords(all: ScoredResult[], others: ScoredResult[]) {
+  const [a, b] = [all, others].map((results) => results.filter((r) => !r.isDisqualified))
   const last = Math.max(0, ...a.map((r) => r.position), ...b.map((r) => r.position))
   for (let position = 1; position <= last; position++) {
     const difference = b.filter((r) => r.position === position).length - a.filter((r) => r.position === position).length
@@ -97,7 +105,7 @@ function compareRecords(a: Result[], b: Result[]) {
 }
 
 /** Equal points and equal results share a position. */
-function rank<T extends { points: number; position: number }>(items: T[], getResults: (item: T) => Result[]): T[] {
+function rank<T extends { points: number; position: number }>(items: T[], getResults: (item: T) => ScoredResult[]): T[] {
   const compare = (a: T, b: T) => b.points - a.points || compareRecords(getResults(a), getResults(b))
   items.sort(compare)
   items.forEach((item, index) => {
@@ -120,6 +128,7 @@ export class League {
   /** The running season first, then the latest. */
   readonly seasons: SeasonView[]
 
+  private readonly reportsByRace: Map<number, ReportSummary[]>
   private readonly resultsByRace: Map<number, ScoredResult[]>
   private readonly resultsByDriver: Map<number, ScoredResult[]>
   private readonly careers = new Map<number, Career>()
@@ -133,11 +142,24 @@ export class League {
     this.logos = byId(data.logos)
     this.scoringTables = byId(data.scoringTables)
 
-    const results = data.results.map((r): ScoredResult => {
+    this.reportsByRace = groupBy(data.reports, (r) => r.raceId)
+
+    const finalPositions = new Map(data.finalPositions.map((f) => [`${f.raceId}-${f.driverId}`, f]))
+    const results = data.results.map((track): ScoredResult => {
+      const final = finalPositions.get(`${track.raceId}-${track.driverId}`)
+      const r = { ...track, position: final?.position ?? track.position, isDisqualified: final?.isDisqualified ?? false }
       const race = this.races.get(r.raceId)!
-      return { ...r, race, points: this.getPoints(r, race) }
+      const own = this.getReports(r.raceId).flatMap(({ id, isDraft, drivers }) => drivers.filter((d) => d.driverId === r.driverId).map(({ penalty }) => ({ id, isDraft, penalty })))
+      return {
+        ...r,
+        trackPosition: track.position,
+        race,
+        points: r.isDisqualified ? 0 : this.getPoints(r, race),
+        isInvestigated: own.some((report) => report.isDraft),
+        penalties: own.flatMap(({ id, penalty }) => (penalty === null ? [] : { reportId: id, text: penalty })),
+      }
     })
-    this.resultsByRace = groupBy(results, (r) => r.raceId)
+    this.resultsByRace = groupBy([...results].sort(byPosition), (r) => r.raceId)
     this.resultsByDriver = groupBy(
       [...results].sort((a, b) => compareText(a.race.startTime, b.race.startTime) || a.raceId - b.raceId),
       (r) => r.driverId,
@@ -153,6 +175,9 @@ export class League {
 
   /** In finishing order. */
   getResults = (raceId: number) => this.resultsByRace.get(raceId) ?? []
+
+  /** Of the stewards. The drafts too, as far as everyone may know them. */
+  getReports = (raceId: number) => this.reportsByRace.get(raceId) ?? []
 
   getCareer(driverId: number): Career | undefined {
     const driver = this.drivers.get(driverId)
@@ -231,7 +256,8 @@ export class League {
 
   private buildCareer(driver: Driver): Career {
     const results = this.resultsByDriver.get(driver.id) ?? []
-    const finishes = results.filter((r) => r.status !== 'dnf')
+    const classified = results.filter((r) => !r.isDisqualified)
+    const finishes = classified.filter((r) => r.status !== 'dnf')
 
     const seasons = this.seasons
       .map((view): CareerSeason => {
@@ -253,8 +279,8 @@ export class League {
       results,
       seasons,
       titles: seasons.filter((s) => s.isChampion).length,
-      wins: results.filter((r) => r.position === 1).length,
-      podiums: results.filter((r) => r.position <= 3).length,
+      wins: classified.filter((r) => r.position === 1).length,
+      podiums: classified.filter((r) => r.position <= 3).length,
       fastestLaps: results.filter((r) => r.fastestLap).length,
       retirements: results.filter((r) => r.status === 'dnf').length,
       points: sum(results.map((r) => r.points)),

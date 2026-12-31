@@ -3,9 +3,12 @@ import { computed, ref } from 'vue'
 import { useRoute } from 'vue-router'
 import { call, startLogin } from '../api'
 import DriverPicker from '../components/DriverPicker.vue'
+import NationalityForm from '../components/NationalityForm.vue'
+import MyStories from '../components/MyStories.vue'
 import NameRequestForm from '../components/NameRequestForm.vue'
+import NewDriverForm from '../components/NewDriverForm.vue'
 import RankRow from '../components/RankRow.vue'
-import { plural } from '../format'
+import { plural, roleName } from '../format'
 import { isMeLoaded, loadMe, logout, me, showMessage, useLeague } from '../store'
 
 const league = useLeague()
@@ -13,6 +16,7 @@ const route = useRoute()
 
 const isBusy = ref(false)
 const isAsking = ref(false)
+const isNew = ref(false)
 const taken = ref<number[]>([])
 /** The driver they are about to claim. */
 const chosenId = ref(Number(route.query.driver) || null)
@@ -33,6 +37,7 @@ async function change(action: () => Promise<unknown>, message: string) {
   }
   await Promise.all([loadMe(), loadTaken()])
   chosenId.value = null
+  isNew.value = false
   isAsking.value = false
   isBusy.value = false
 }
@@ -55,7 +60,8 @@ const release = () => change(() => call('DELETE', '/me/claim'), 'You let go of t
     <div class="row">
       <img v-if="me.avatarUrl" :src="me.avatarUrl" alt="" class="avatar" />
       <h1>{{ me.name }}</h1>
-      <span v-if="me.role !== 'user'" class="badge lime">{{ me.role === 'admin' ? 'Admin' : 'Editor' }}</span>
+      <span v-for="role in me.roles" :key="role" class="badge lime">{{ roleName[role] }}</span>
+      <span v-if="me.claim?.status === 'confirmed'" class="badge lime">Driver</span>
     </div>
 
     <section class="panel">
@@ -66,7 +72,10 @@ const release = () => change(() => call('DELETE', '/me/claim'), 'You let go of t
         </RankRow>
         <div class="padded stack">
           <p v-if="me.claim!.status === 'provisional'" class="muted">An admin still has to confirm that this is you. You can already see your results on the home page.</p>
-          <NameRequestForm v-else :driver="mine.driver" :request="me.nameRequest" />
+          <template v-else>
+            <NameRequestForm :driver="mine.driver" :request="me.nameRequest" />
+            <NationalityForm :driver="mine.driver" />
+          </template>
           <div v-if="isAsking" class="row">
             <span>Let go of this profile? Someone else can claim it then.</span>
             <button class="button danger" :disabled="isBusy" @click="release">Yes, let go</button>
@@ -82,10 +91,16 @@ const release = () => change(() => call('DELETE', '/me/claim'), 'You let go of t
           <button class="button" @click="chosenId = null">No</button>
         </div>
       </div>
-      <div v-else class="padded">
+      <div v-else-if="me.driverRequest || isNew" class="padded">
+        <NewDriverForm :key="String(me.driverRequest === null)" :request="me.driverRequest" @cancel="isNew = false" @pick="(d) => (chosenId = d.id)" />
+      </div>
+      <div v-else class="padded stack">
         <DriverPicker label="Which driver are you?" button="That's me" :exclude="taken" :is-busy="isBusy" @pick="(d) => (chosenId = d.id)" />
+        <p class="row"><span class="muted">Never raced with us before?</span><button class="button" @click="isNew = true">I'm new here</button></p>
       </div>
     </section>
+
+    <MyStories v-if="me.claim?.status === 'confirmed'" />
 
     <p><button class="button" @click="logout">Sign out</button></p>
   </div>

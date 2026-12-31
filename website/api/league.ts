@@ -1,11 +1,12 @@
 import { buildCalendar } from '../shared/calendar'
-import type { LeagueData, Race, ResultStatus, Season } from '../shared/league'
+import { applyOrder, isOutdated, type OrderRow } from '../shared/finalOrder'
+import type { LeagueData, Race, Result, ResultStatus, Season } from '../shared/league'
 import { toLeagueTime } from '../shared/time'
 import { getVideoId } from '../shared/video'
 import { done, Fields, HttpError, json, readBody, type Context, type Env } from './http'
 
 /** Goes up when the shape of the data changes, so browsers don't hold on to the old one. */
-const SHAPE = 3
+const SHAPE = 6
 
 export const MAX_LOGO_BYTES = 200_000
 
@@ -34,13 +35,29 @@ const SEASONS = 'SELECT id, title, short_name AS shortName, dropped_races AS dro
 export async function getCalendar({ env }: Context) {
   const since = toLeagueTime(new Date(Date.now() - 180 * 86_400_000))
   const [races, seasons] = await env.DB.batch([env.DB.prepare(`${RACES} WHERE start_time >= ? ORDER BY start_time`).bind(since), env.DB.prepare(SEASONS)])
-  return new Response(buildCalendar(races.results as Race[], seasons.results as Season[], env.SITE_URL), {
-    headers: { 'Content-Type': 'text/calendar; charset=utf-8', 'Content-Disposition': 'inline; filename="ssr-races.ics"', 'Cache-Control': 'public, max-age=3600' },
-  })
+  return toCalendar(buildCalendar(races.results as Race[], seasons.results as Season[], env.SITE_URL))
 }
 
+/** The same with all races of one season, and no others. */
+export async function getSeasonCalendar(context: Context) {
+  const { env } = context
+  const season = await env.DB.prepare(`${SEASONS} WHERE id = ?`).bind(id(context)).first<Season>()
+  if (!season) throw new HttpError(404, 'This season does not exist.')
+  const { results } = await env.DB.prepare(`${RACES} WHERE season_id = ? ORDER BY start_time`).bind(season.id).all<Race>()
+  return toCalendar(buildCalendar(results, [season], env.SITE_URL, `SSR ${season.title}`))
+}
+
+const toCalendar = (text: string) =>
+  new Response(text, {
+    headers: { 'Content-Type': 'text/calendar; charset=utf-8', 'Content-Disposition': 'inline; filename="ssr-races.ics"', 'Cache-Control': 'public, max-age=3600' },
+  })
+
+export const ORDER = 'driver_id AS driverId, place, is_disqualified AS isDisqualified, track_position AS trackPosition, track_status AS trackStatus'
+
+export const readRows = (rows: any[]): OrderRow[] => rows.map((row) => ({ ...row, isDisqualified: row.isDisqualified === 1 }))
+
 async function loadLeague(env: Env): Promise<LeagueData> {
-  const [seasons, races, teams, drivers, entries, results, scoringTables, points, logos, site] = await env.DB.batch<any>([
+  const [seasons, races, teams, drivers, entries, results, scoringTables, points, logos, site, reports, orders] = await env.DB.batch<any>([
     env.DB.prepare(SEASONS),
     env.DB.prepare(RACES),
     env.DB.prepare('SELECT id, season_id AS seasonId, name, color, flag_code AS flagCode, logo_id AS logoId FROM teams'),
@@ -51,6 +68,12 @@ async function loadLeague(env: Env): Promise<LeagueData> {
     env.DB.prepare('SELECT scoring_table_id AS tableId, position, points FROM scoring_points'),
     env.DB.prepare('SELECT id, name, description, version FROM logos ORDER BY name COLLATE NOCASE, description'),
     env.DB.prepare('SELECT discord_url AS discordUrl, logo_id AS logoId FROM site_settings'),
+    // Everyone gets to see this, so nothing about a draft but who is in it.
+    env.DB.prepare(
+      `SELECT r.id, r.race_id AS raceId, r.published_at IS NULL AS isDraft, json_group_array(json_object('driverId', d.driver_id, 'penalty', CASE WHEN r.published_at IS NOT NULL THEN d.penalty END)) AS drivers
+       FROM reports r JOIN report_drivers d ON d.report_id = r.id GROUP BY r.id ORDER BY r.published_at, r.id`,
+    ),
+    env.DB.prepare(`SELECT race_id AS raceId, ${ORDER} FROM final_order`),
   ])
 
   for (const table of scoringTables.results) table.points = []
@@ -59,6 +82,12 @@ async function loadLeague(env: Env): Promise<LeagueData> {
   for (const table of scoringTables.results) table.points = Array.from(table.points, (p) => p ?? 0)
   for (const result of results.results) result.fastestLap = result.fastestLap === 1
 
+  const finalOrders = [...new Set(orders.results.map((o) => o.raceId as number))].map((raceId) => ({
+    raceId,
+    rows: readRows(orders.results.filter((o) => o.raceId === raceId)),
+    track: results.results.filter((r) => r.raceId === raceId) as Result[],
+  }))
+
   return {
     seasons: seasons.results,
     races: races.results,
@@ -66,6 +95,9 @@ async function loadLeague(env: Env): Promise<LeagueData> {
     drivers: drivers.results,
     entries: entries.results,
     results: results.results,
+    reports: reports.results.map((r) => ({ ...r, isDraft: r.isDraft === 1, drivers: JSON.parse(r.drivers) })),
+    finalPositions: finalOrders.flatMap(({ raceId, rows, track }) => applyOrder(track, rows).map((place) => ({ raceId, ...place }))),
+    ordersToCheck: finalOrders.filter(({ rows, track }) => isOutdated(track, rows)).map((o) => o.raceId),
     scoringTables: scoringTables.results,
     logos: logos.results,
     site: site.results[0],
@@ -97,14 +129,14 @@ export async function saveOr(env: Env, whenRefused: string, ...statements: D1Pre
   }
 }
 
-const created = (result: D1Result<{ id: number }>) => json({ id: result.results[0].id }, { status: 201 })
+export const created = (result: D1Result<{ id: number }>) => json({ id: result.results[0].id }, { status: 201 })
 
 export function changed(result: D1Result) {
   if (result.meta.changes === 0) throw new HttpError(404, 'This no longer exists.')
   return done()
 }
 
-const id = (context: Context, index = 0) => Number(context.params[index])
+export const id = (context: Context, index = 0) => Number(context.params[index])
 
 // Seasons
 
@@ -141,7 +173,7 @@ export async function deleteSeason(context: Context) {
 
 const START_TIME = /^\d{4}-(0[1-9]|1[0-2])-(0[1-9]|[12]\d|3[01]) ([01]\d|2[0-3]):[0-5]\d:[0-5]\d$/
 
-function readVideo(body: Fields) {
+export function readVideo(body: Fields) {
   const link = body.optionalText('video', 'The video', 300)
   if (link === null) return null
   const videoId = getVideoId(link)
@@ -181,7 +213,7 @@ export async function editRace(context: Context) {
   )
 }
 
-/** Together with its results. */
+/** Together with its results and reports. */
 export async function deleteRace(context: Context) {
   return changed(await save(context.env, context.env.DB.prepare('DELETE FROM races WHERE id = ?').bind(id(context))))
 }
@@ -268,7 +300,7 @@ export async function editDriver(context: Context) {
   return changed(await save(context.env, context.env.DB.prepare('UPDATE drivers SET name = ?, nickname = ?, flag_code = ? WHERE id = ?').bind(...values, id(context))))
 }
 
-export const deleteDriver = (context: Context) => remove(context, 'drivers', 'This driver is still part of a season, or is the profile of a member.')
+export const deleteDriver = (context: Context) => remove(context, 'drivers', 'This driver is still part of a season or a report, or is the profile of a member.')
 
 // Who takes part in a season
 
