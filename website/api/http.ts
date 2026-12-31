@@ -1,4 +1,4 @@
-import type { Role } from '../shared/league'
+import type { Permission } from '../shared/league'
 
 export interface Env {
   DB: D1Database
@@ -15,7 +15,7 @@ export interface Env {
 export interface CurrentUser {
   id: number
   discordId: string
-  role: Role
+  permissions: Permission[]
 }
 
 export interface Context {

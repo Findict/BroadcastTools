@@ -1,4 +1,4 @@
-import { hasRole, type AppKey, type Claim, type Me, type Member, type Role } from '../shared/league'
+import { permissions, type AppKey, type Claim, type Me, type Member, type Permission } from '../shared/league'
 import { done, HttpError, json, now, readBody, type Context, type CurrentUser, type Env } from './http'
 
 const SESSION_SECONDS = 30 * 24 * 3600
@@ -94,14 +94,20 @@ export async function logout({ env, request }: Context) {
   return done()
 }
 
+/** Everything that a user may do, as one text. */
+const PERMISSIONS = '(SELECT group_concat(permission) FROM user_permissions WHERE user_id = u.id) AS permissions'
+
+const readPermissions = (env: Env, row: { discord_id: string; permissions: string | null }): Permission[] =>
+  isOwner(env, row.discord_id) ? ['admin'] : ((row.permissions?.split(',') ?? []) as Permission[])
+
 export async function getCurrentUser(env: Env, request: Request): Promise<CurrentUser | null> {
   const token = getToken(request)
   if (!token) return null
 
   const tokenHash = await hash(token)
-  const row = await env.DB.prepare('SELECT u.id, u.discord_id, u.role, s.expires_at FROM sessions s JOIN users u ON u.id = s.user_id WHERE s.token_hash = ? AND s.expires_at >= ?')
+  const row = await env.DB.prepare(`SELECT u.id, u.discord_id, ${PERMISSIONS}, s.expires_at FROM sessions s JOIN users u ON u.id = s.user_id WHERE s.token_hash = ? AND s.expires_at >= ?`)
     .bind(tokenHash, now())
-    .first<{ id: number; discord_id: string; role: Role; expires_at: number }>()
+    .first<{ id: number; discord_id: string; permissions: string | null; expires_at: number }>()
 
   if (!row) return null
 
@@ -110,7 +116,7 @@ export async function getCurrentUser(env: Env, request: Request): Promise<Curren
     await env.DB.prepare('UPDATE sessions SET expires_at = ? WHERE token_hash = ?').bind(now() + SESSION_SECONDS, tokenHash).run()
   }
 
-  return { id: row.id, discordId: row.discord_id, role: isOwner(env, row.discord_id) ? 'admin' : row.role }
+  return { id: row.id, discordId: row.discord_id, permissions: readPermissions(env, row) }
 }
 
 /** For the broadcasting app, which has a key of its own. Someone who loses their rights can't use their key any more either. */
@@ -119,14 +125,14 @@ export async function getAppUser(env: Env, request: Request): Promise<CurrentUse
   if (!token) return null
 
   const tokenHash = await hash(token)
-  const row = await env.DB.prepare('SELECT u.id, u.discord_id, u.role FROM app_keys k JOIN users u ON u.id = k.user_id WHERE k.token_hash = ?')
+  const row = await env.DB.prepare(`SELECT u.id, u.discord_id, ${PERMISSIONS} FROM app_keys k JOIN users u ON u.id = k.user_id WHERE k.token_hash = ?`)
     .bind(tokenHash)
-    .first<{ id: number; discord_id: string; role: Role }>()
+    .first<{ id: number; discord_id: string; permissions: string | null }>()
 
   if (!row) return null
 
   await env.DB.prepare('UPDATE app_keys SET last_used_at = ? WHERE token_hash = ?').bind(now(), tokenHash).run()
-  return { id: row.id, discordId: row.discord_id, role: isOwner(env, row.discord_id) ? 'admin' : row.role }
+  return { id: row.id, discordId: row.discord_id, permissions: readPermissions(env, row) }
 }
 
 const MAX_KEYS = 10
@@ -153,32 +159,37 @@ export async function deleteKey({ env, params, user }: Context) {
 
 export async function getMe({ env, user }: Context) {
   const [member] = await getMembers(env, user!.id)
-  const { id, name, avatarUrl, role, claim, nameRequest } = member
-  return json({ id, name, avatarUrl, role, claim, nameRequest } satisfies Me)
+  const { id, name, avatarUrl, permissions, claim, nameRequest } = member
+  return json({ id, name, avatarUrl, permissions, claim, nameRequest } satisfies Me)
 }
 
 export async function listMembers({ env }: Context) {
   return json(await getMembers(env))
 }
 
-export async function setRole({ env, request, params }: Context) {
-  const role = (await readBody(request)).oneOf('role', 'The role', ['user', 'editor', 'admin'] as const)
+/** Replaces everything that a member may do. */
+export async function setPermissions({ env, request, params }: Context) {
+  const wanted = new Set((await readBody(request)).list('permissions', 'The list of permissions', permissions.length) as Permission[])
+  if ([...wanted].some((p) => !permissions.includes(p))) throw new HttpError(400, 'The list of permissions is not valid.')
   const [member] = await getMembers(env, Number(params[0]))
   if (!member) throw new HttpError(404, 'This user does not exist.')
   if (member.isOwner) throw new HttpError(409, 'This is an owner of the site, who is always admin.')
 
-  await env.DB.prepare('UPDATE users SET role = ? WHERE id = ?').bind(role, member.id).run()
+  await env.DB.batch([
+    env.DB.prepare('DELETE FROM user_permissions WHERE user_id = ?').bind(member.id),
+    env.DB.prepare('INSERT INTO user_permissions (user_id, permission) SELECT ?, value FROM json_each(?)').bind(member.id, JSON.stringify([...wanted])),
+  ])
   return done()
 }
 
 async function getMembers(env: Env, id?: number): Promise<Member[]> {
   const { results } = await env.DB.prepare(
-    `SELECT u.*, c.driver_id, c.status, n.name AS new_name, n.nickname AS new_nickname FROM users u LEFT JOIN claims c ON c.user_id = u.id LEFT JOIN name_requests n ON n.user_id = u.id
+    `SELECT u.*, ${PERMISSIONS}, c.driver_id, c.status, n.name AS new_name, n.nickname AS new_nickname FROM users u LEFT JOIN claims c ON c.user_id = u.id LEFT JOIN name_requests n ON n.user_id = u.id
      ${id === undefined ? '' : 'WHERE u.id = ?'} ORDER BY COALESCE(u.display_name, u.username) COLLATE NOCASE`,
   )
     .bind(...(id === undefined ? [] : [id]))
     .all<{
-      id: number; discord_id: string; username: string; display_name: string | null; avatar: string | null; role: Role
+      id: number; discord_id: string; username: string; display_name: string | null; avatar: string | null; permissions: string | null
       created_at: number; last_login_at: number; driver_id: number | null; status: Claim['status'] | null; new_name: string | null; new_nickname: string | null
     }>()
 
@@ -187,18 +198,13 @@ async function getMembers(env: Env, id?: number): Promise<Member[]> {
     name: u.display_name ?? u.username,
     username: u.username,
     avatarUrl: u.avatar ? `https://cdn.discordapp.com/avatars/${u.discord_id}/${u.avatar}.webp?size=128` : null,
-    role: isOwner(env, u.discord_id) ? 'admin' : u.role,
+    permissions: readPermissions(env, u),
     isOwner: isOwner(env, u.discord_id),
     claim: u.driver_id && u.status ? { driverId: u.driver_id, status: u.status } : null,
     nameRequest: u.new_name === null ? null : { name: u.new_name, nickname: u.new_nickname },
     createdAt: u.created_at,
     lastLoginAt: u.last_login_at,
   }))
-}
-
-export function requireRole(user: CurrentUser | null, role: Role) {
-  if (!user) throw new HttpError(401, 'Please sign in first.')
-  if (!hasRole(user.role, role)) throw new HttpError(403, 'You are not allowed to do this.')
 }
 
 interface DiscordProfile {

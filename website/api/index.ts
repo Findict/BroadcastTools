@@ -1,4 +1,4 @@
-import type { Role } from '../shared/league'
+import { isAllowed, type Permission } from '../shared/league'
 import * as auth from './auth'
 import * as claims from './claims'
 import { HttpError, json, type Context, type Env } from './http'
@@ -7,8 +7,11 @@ import { getConnection, publish } from './publish'
 
 type Handler = (context: Context) => Promise<Response>
 
-/** Everything the API can do, and who may do it. "app" is an editor with a key for the broadcasting app. In a path, ":" stands for a number and "*" for a text. */
-export const routes: [method: string, path: string, role: Role | 'public' | 'app', handler: Handler][] = [
+/** Who may do something: everyone, everyone who is signed in, or only with that permission. "app" is a publisher with a key for the broadcasting app. */
+export type Access = 'public' | 'user' | 'app' | Permission
+
+/** Everything the API can do, and who may do it. In a path, ":" stands for a number and "*" for a text. */
+export const routes: [method: string, path: string, access: Access, handler: Handler][] = [
   ['GET', '/api/league', 'public', league.getLeague],
   ['GET', '/api/logos/*', 'public', league.getLogo],
   ['GET', '/api/calendar.ics', 'public', league.getCalendar],
@@ -29,56 +32,59 @@ export const routes: [method: string, path: string, role: Role | 'public' | 'app
 
   ['GET', '/api/publish', 'app', getConnection],
   ['POST', '/api/publish', 'app', publish],
-  ['GET', '/api/me/keys', 'editor', auth.listKeys],
-  ['POST', '/api/me/keys', 'editor', auth.createKey],
-  ['DELETE', '/api/me/keys/:', 'editor', auth.deleteKey],
+  ['GET', '/api/me/keys', 'publisher', auth.listKeys],
+  ['POST', '/api/me/keys', 'publisher', auth.createKey],
+  ['DELETE', '/api/me/keys/:', 'publisher', auth.deleteKey],
 
-  ['POST', '/api/seasons', 'editor', league.addSeason],
-  ['PUT', '/api/seasons/:', 'editor', league.editSeason],
-  ['DELETE', '/api/seasons/:', 'editor', league.deleteSeason],
-  ['PUT', '/api/seasons/:/drivers/:', 'editor', league.setEntry],
-  ['DELETE', '/api/seasons/:/drivers/:', 'editor', league.deleteEntry],
-  ['POST', '/api/races', 'editor', league.addRace],
-  ['PUT', '/api/races/:', 'editor', league.editRace],
-  ['DELETE', '/api/races/:', 'editor', league.deleteRace],
-  ['PUT', '/api/races/:/results', 'editor', league.setResults],
-  ['POST', '/api/teams', 'editor', league.addTeam],
-  ['PUT', '/api/teams/:', 'editor', league.editTeam],
-  ['DELETE', '/api/teams/:', 'editor', league.deleteTeam],
-  ['POST', '/api/drivers', 'editor', league.addDriver],
-  ['PUT', '/api/drivers/:', 'editor', league.editDriver],
-  ['DELETE', '/api/drivers/:', 'editor', league.deleteDriver],
-  ['POST', '/api/scoring-tables', 'editor', league.addScoringTable],
-  ['PUT', '/api/scoring-tables/:', 'editor', league.editScoringTable],
-  ['DELETE', '/api/scoring-tables/:', 'editor', league.deleteScoringTable],
-  ['POST', '/api/logos', 'editor', league.addLogo],
-  ['PUT', '/api/logos/:', 'editor', league.editLogo],
-  ['DELETE', '/api/logos/:', 'editor', league.deleteLogo],
+  ['POST', '/api/seasons', 'steward', league.addSeason],
+  ['PUT', '/api/seasons/:', 'steward', league.editSeason],
+  ['DELETE', '/api/seasons/:', 'steward', league.deleteSeason],
+  ['PUT', '/api/seasons/:/drivers/:', 'steward', league.setEntry],
+  ['DELETE', '/api/seasons/:/drivers/:', 'steward', league.deleteEntry],
+  ['POST', '/api/races', 'steward', league.addRace],
+  ['PUT', '/api/races/:', 'steward', league.editRace],
+  ['DELETE', '/api/races/:', 'steward', league.deleteRace],
+  ['PUT', '/api/races/:/results', 'steward', league.setResults],
+  ['POST', '/api/teams', 'steward', league.addTeam],
+  ['PUT', '/api/teams/:', 'steward', league.editTeam],
+  ['DELETE', '/api/teams/:', 'steward', league.deleteTeam],
+  ['POST', '/api/drivers', 'steward', league.addDriver],
+  ['PUT', '/api/drivers/:', 'steward', league.editDriver],
+  ['DELETE', '/api/drivers/:', 'steward', league.deleteDriver],
+  ['POST', '/api/scoring-tables', 'steward', league.addScoringTable],
+  ['PUT', '/api/scoring-tables/:', 'steward', league.editScoringTable],
+  ['DELETE', '/api/scoring-tables/:', 'steward', league.deleteScoringTable],
+  ['POST', '/api/logos', 'steward', league.addLogo],
+  ['PUT', '/api/logos/:', 'steward', league.editLogo],
+  ['DELETE', '/api/logos/:', 'steward', league.deleteLogo],
 
   ['GET', '/api/members', 'admin', auth.listMembers],
-  ['PUT', '/api/members/:/role', 'admin', auth.setRole],
+  ['PUT', '/api/members/:/permissions', 'admin', auth.setPermissions],
   ['PUT', '/api/members/:/driver', 'admin', claims.setDriver],
   ['PUT', '/api/members/:/names', 'admin', claims.approveNames],
   ['DELETE', '/api/members/:/names', 'admin', claims.rejectNames],
   ['PUT', '/api/site', 'admin', league.editSite],
 ]
 
-const compiled = routes.map(([method, path, role, handler]) => ({
+const compiled = routes.map(([method, path, access, handler]) => ({
   method,
   pattern: new RegExp(`^${path.replaceAll('.', '\\.').replaceAll(':', '(\\d{1,9})').replaceAll('*', '(\\w{1,64})')}$`),
-  role,
+  access,
   handler,
 }))
 
 async function handle(request: Request, env: Env): Promise<Response> {
   const url = new URL(request.url)
 
-  for (const { method, pattern, role, handler } of compiled) {
+  for (const { method, pattern, access, handler } of compiled) {
     const match = request.method === method && pattern.exec(url.pathname)
     if (!match) continue
 
-    const user = role === 'public' ? null : role === 'app' ? await auth.getAppUser(env, request) : await auth.getCurrentUser(env, request)
-    if (role !== 'public') auth.requireRole(user, role === 'app' ? 'editor' : role)
+    if (access === 'public') return handler({ env, request, url, params: match.slice(1), user: null })
+
+    const user = access === 'app' ? await auth.getAppUser(env, request) : await auth.getCurrentUser(env, request)
+    if (!user) throw new HttpError(401, 'Please sign in first.')
+    if (access !== 'user' && !isAllowed(user.permissions, access === 'app' ? 'publisher' : access)) throw new HttpError(403, 'You are not allowed to do this.')
 
     return handler({ env, request, url, params: match.slice(1), user })
   }

@@ -1,12 +1,12 @@
 import { createRouter, createWebHistory, type RouteLocationNormalized } from 'vue-router'
-import type { Role } from '../shared/league'
+import type { Permission } from '../shared/league'
 import HomePage from './pages/HomePage.vue'
 
 declare module 'vue-router' {
   interface RouteMeta {
     title?: string
-    /** Who may open this page. The API checks this again for every change. */
-    role?: Role
+    /** Who may open this page: someone with at least one of these. */
+    needs?: Permission[]
   }
 }
 
@@ -25,14 +25,14 @@ export const router = createRouter({
     { path: '/records', component: () => import('./pages/RecordsPage.vue'), meta: { title: 'Records' } },
     { path: '/me', component: () => import('./pages/MePage.vue'), meta: { title: 'My profile' } },
     { path: '/login', component: () => import('./pages/LoginPage.vue'), meta: { title: 'Sign in' } },
-    { path: '/manage', component: () => import('./pages/manage/ManagePage.vue'), meta: { title: 'Manage', role: 'editor' } },
-    { path: '/manage/seasons/:id(\\d+)', component: () => import('./pages/manage/ManageSeasonPage.vue'), props: withId, meta: { title: 'Edit season', role: 'editor' } },
-    { path: '/manage/races/:id(\\d+)', component: () => import('./pages/manage/ManageResultsPage.vue'), props: withId, meta: { title: 'Edit results', role: 'editor' } },
-    { path: '/manage/logos', component: () => import('./pages/manage/ManageLogosPage.vue'), meta: { title: 'Logos', role: 'editor' } },
-    { path: '/manage/scoring', component: () => import('./pages/manage/ManageScoringPage.vue'), meta: { title: 'Scoring tables', role: 'editor' } },
-    { path: '/manage/app', component: () => import('./pages/manage/ManageAppPage.vue'), meta: { title: 'Broadcasting app', role: 'editor' } },
-    { path: '/manage/members', component: () => import('./pages/manage/ManageMembersPage.vue'), meta: { title: 'Members', role: 'admin' } },
-    { path: '/manage/site', component: () => import('./pages/manage/ManageSitePage.vue'), meta: { title: 'This site', role: 'admin' } },
+    { path: '/manage', component: () => import('./pages/manage/ManagePage.vue'), meta: { title: 'Manage', needs: ['steward', 'editor', 'publisher'] } },
+    { path: '/manage/seasons/:id(\\d+)', component: () => import('./pages/manage/ManageSeasonPage.vue'), props: withId, meta: { title: 'Edit season', needs: ['steward'] } },
+    { path: '/manage/races/:id(\\d+)', component: () => import('./pages/manage/ManageResultsPage.vue'), props: withId, meta: { title: 'Edit results', needs: ['steward'] } },
+    { path: '/manage/logos', component: () => import('./pages/manage/ManageLogosPage.vue'), meta: { title: 'Logos', needs: ['steward'] } },
+    { path: '/manage/scoring', component: () => import('./pages/manage/ManageScoringPage.vue'), meta: { title: 'Scoring tables', needs: ['steward'] } },
+    { path: '/manage/app', component: () => import('./pages/manage/ManageAppPage.vue'), meta: { title: 'Broadcasting app', needs: ['publisher'] } },
+    { path: '/manage/members', component: () => import('./pages/manage/ManageMembersPage.vue'), meta: { title: 'Members', needs: ['admin'] } },
+    { path: '/manage/site', component: () => import('./pages/manage/ManageSitePage.vue'), meta: { title: 'This site', needs: ['admin'] } },
     { path: '/:path(.*)', component: () => import('./pages/NotFoundPage.vue'), meta: { title: 'Not found' } },
   ],
 })

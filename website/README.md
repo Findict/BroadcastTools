@@ -71,8 +71,13 @@ Now you can sign in on the site, and you are admin right away.
 
 - **Everyone** can see everything, without signing in.
 - **Signed in with Discord**: can claim one driver profile, and sees their own results on the home page. Once an admin confirmed that profile, they can change their nationality, and ask for another display name and nickname, which an admin has to approve under **Manage → Members**.
-- **Editor**: can also change seasons, races, results, teams, drivers, logos and scoring tables.
-- **Admin**: can also confirm and change who belongs to which driver, and decide who is editor or admin. Under **Manage → This site** they can replace the logo next to the title and the Discord link.
+
+On top of that, an admin can give someone permissions under **Manage → Members**. They stand side by side, so someone can have more than one:
+
+- **Steward**: can change seasons, races, results, teams, drivers, logos and scoring tables.
+- **Editor**: can write articles.
+- **Post updates**: can publish from the broadcasting app. That includes changes to the season, its teams and its drivers.
+- **Admin**: can do all of the above, confirm and change who belongs to which driver, and decide who has which permissions. Under **Manage → This site** they can replace the logo next to the title and the Discord link.
 
 Whoever is in `ADMIN_DISCORD_IDS` is always admin.
 
@@ -82,13 +87,13 @@ Nobody has to enter results twice: the broadcasting app has a **Publish to websi
 
 To connect the app, which is needed once on each computer:
 
-1. Sign in on the site as an editor or admin and go to **Manage → Broadcasting app**.
+1. Sign in on the site as someone who may post updates and go to **Manage → Broadcasting app**.
 2. Choose **Make a connection code** and copy it.
 3. In the app, choose **Publish to website** and paste the code.
 
 Good to know:
 
-- The site checks with every use whether the person who made the code may still edit. Someone who is no longer an editor can't publish any more. Removing the code on that same page works right away too.
+- The site checks with every use whether the person who made the code may still post updates. Someone who lost that permission can't publish any more. Removing the code on that same page works right away too.
 - Publishing never deletes anything. What is only on the site stays there, and the app shows that as well.
 - What is empty in the app doesn't erase what is on the site. A logo that is already on the site keeps its picture.
 - Names of drivers that an admin approved on the site are not changed by the app, and neither is a nationality that a driver chose.

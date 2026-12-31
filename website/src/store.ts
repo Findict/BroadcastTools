@@ -1,5 +1,5 @@
 import { computed, reactive, ref, shallowRef, watch } from 'vue'
-import { hasRole, type LeagueData, type Me } from '../shared/league'
+import { isAllowed, type LeagueData, type Me, type Permission } from '../shared/league'
 import { League } from '../shared/standings'
 import { toLeagueTime } from '../shared/time'
 import { ApiError, call, getToken, logoUrl, setToken } from './api'
@@ -41,8 +41,8 @@ export async function logout() {
   me.value = null
 }
 
-export const canEdit = computed(() => hasRole(me.value?.role, 'editor'))
-export const isAdmin = computed(() => hasRole(me.value?.role, 'admin'))
+/** Whether the visitor has at least one of these permissions. The API checks this again for every change. */
+export const may = (...needed: Permission[]) => needed.some((p) => isAllowed(me.value?.permissions, p))
 
 /** Pages are only shown once this is there, see App.vue. */
 export const useLeague = () => computed(() => league.value!)

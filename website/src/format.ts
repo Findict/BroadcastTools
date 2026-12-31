@@ -1,4 +1,4 @@
-import type { Race, Season } from '../shared/league'
+import type { Permission, Race, Season } from '../shared/league'
 import type { SeasonStatus, SeasonView } from '../shared/standings'
 import { asUtc, LEAGUE_TIME_ZONE, toLeagueTime, toMoment } from '../shared/time'
 
@@ -54,6 +54,8 @@ export const statusName: Record<SeasonStatus, string> = {
   incomplete: 'Not all results are in',
   empty: 'No races yet',
 }
+
+export const permissionName: Record<Permission, string> = { steward: 'Steward', editor: 'Editor', publisher: 'Post updates', admin: 'Admin' }
 
 export const ordinal = (n: number) => {
   const ending = n % 100 >= 11 && n % 100 <= 13 ? 'th' : (['th', 'st', 'nd', 'rd'][n % 10] ?? 'th')

@@ -63,17 +63,17 @@ describe('the key of the broadcasting app', () => {
     expect((await api.call('GET', '/api/publish', undefined, boss)).status).toBe(401)
   })
 
-  it('stops working when its owner is no editor any more, or removes it', async () => {
+  it('stops working when its owner may not publish any more, or removes it', async () => {
     const speedy = await api.signIn(SPEEDY)
     const id = (await api.call('GET', '/api/me', undefined, speedy)).body.id
-    await api.call('PUT', `/api/members/${id}/role`, { role: 'editor' }, boss)
+    await api.call('PUT', `/api/members/${id}/permissions`, { permissions: ['publisher'] }, boss)
     const own = new URL((await api.call('POST', '/api/me/keys', undefined, speedy)).body.code).hash.slice(1)
     expect((await api.call('GET', '/api/publish', undefined, own)).status).toBe(200)
 
-    await api.call('PUT', `/api/members/${id}/role`, { role: 'user' }, boss)
+    await api.call('PUT', `/api/members/${id}/permissions`, { permissions: ['steward', 'editor'] }, boss)
     expect((await api.call('GET', '/api/publish', undefined, own)).status).toBe(403)
 
-    await api.call('PUT', `/api/members/${id}/role`, { role: 'editor' }, boss)
+    await api.call('PUT', `/api/members/${id}/permissions`, { permissions: ['publisher'] }, boss)
     const [{ id: keyId, lastUsedAt }] = (await api.call('GET', '/api/me/keys', undefined, speedy)).body
     expect(lastUsedAt).toBeGreaterThan(0)
     await api.call('DELETE', `/api/me/keys/${keyId}`, undefined, boss)

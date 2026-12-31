@@ -8,7 +8,7 @@ import ResultsGrid from '../components/ResultsGrid.vue'
 import StandingRows from '../components/StandingRows.vue'
 import { formatPeriod, plural, statusName } from '../format'
 import { setTitle } from '../router'
-import { canEdit, useLeague } from '../store'
+import { may, useLeague } from '../store'
 import NotFoundPage from './NotFoundPage.vue'
 
 const props = defineProps<{ id: number }>()
@@ -43,7 +43,7 @@ const tab = computed(() => (String(route.query.tab) in tabs.value ? String(route
           <template v-if="view.season.droppedRaces > 0"> · {{ view.season.droppedRaces === 1 ? 'the worst result' : `the ${view.season.droppedRaces} worst results` }} of each driver doesn't count</template>
         </p>
       </div>
-      <RouterLink v-if="canEdit" :to="`/manage/seasons/${id}`" class="button">Edit season</RouterLink>
+      <RouterLink v-if="may('steward')" :to="`/manage/seasons/${id}`" class="button">Edit season</RouterLink>
     </div>
 
     <NextRace :view="view" />

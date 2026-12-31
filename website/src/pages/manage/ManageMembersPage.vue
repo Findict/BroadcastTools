@@ -1,8 +1,9 @@
 <script setup lang="ts">
 import { computed, ref } from 'vue'
-import type { Member, Role } from '../../../shared/league'
+import { isAllowed, permissions, type Member, type Permission } from '../../../shared/league'
 import { call } from '../../api'
 import DriverPicker from '../../components/DriverPicker.vue'
+import { permissionName } from '../../format'
 import { loadLeague, loadMe, me, showMessage, useLeague } from '../../store'
 
 const league = useLeague()
@@ -28,7 +29,7 @@ const taken = computed(() => members.value?.flatMap((m) => m.claim?.driverId ?? 
 const driverName = (id: number) => league.value.drivers.get(id)?.name ?? 'Unknown driver'
 const since = (seconds: number) => new Date(seconds * 1000).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' })
 
-async function change(member: Member, path: 'role' | 'driver' | 'names', body: unknown, message: string, method: 'PUT' | 'DELETE' = 'PUT') {
+async function change(member: Member, path: 'permissions' | 'driver' | 'names', body: unknown, message: string, method: 'PUT' | 'DELETE' = 'PUT') {
   isBusy.value = true
   try {
     await call(method, `/members/${member.id}/${path}`, body)
@@ -43,7 +44,16 @@ async function change(member: Member, path: 'role' | 'driver' | 'names', body: u
 
 const link = (member: Member, driverId: number) => change(member, 'driver', { driverId }, `${member.name} is now ${driverName(driverId)}`)
 const unlink = (member: Member) => change(member, 'driver', { driverId: null }, `${member.name} has no driver profile any more`)
-const setRole = (member: Member, role: Role) => change(member, 'role', { role }, 'Saved')
+
+const explanation: Record<Permission, string> = {
+  steward: 'Results, seasons, teams and drivers',
+  editor: 'Articles',
+  publisher: 'Publish from the broadcasting app',
+  admin: 'Everything, also members and this site',
+}
+
+const setPermission = (member: Member, permission: Permission, isOn: boolean) =>
+  change(member, 'permissions', { permissions: [...member.permissions.filter((p) => p !== permission), ...(isOn ? [permission] : [])] }, 'Saved')
 
 const approve = (member: Member) => change(member, 'names', member.nameRequest, `${member.name} has new names`)
 const reject = (member: Member) => change(member, 'names', undefined, `${member.name} keeps the old names`, 'DELETE')
@@ -98,15 +108,22 @@ const reject = (member: Member) => change(member, 'names', undefined, `${member.
             </p>
           </div>
           <div class="controls">
-            <label class="field">
-              <span>Permissions</span>
-              <select v-if="!member.isOwner" :value="member.role" class="input" :disabled="isBusy" @change="setRole(member, ($event.target as HTMLSelectElement).value as Role)">
-                <option value="user">Visitor</option>
-                <option value="editor">Editor, can change the data</option>
-                <option value="admin">Admin, can do everything</option>
-              </select>
-              <input v-else class="input" value="Owner, always admin" disabled />
-            </label>
+            <fieldset class="field">
+              <legend>Permissions</legend>
+              <p v-if="member.isOwner">Owner, always admin</p>
+              <template v-else>
+                <!-- An admin can do all of it, also what isn't ticked. -->
+                <label v-for="permission in permissions" :key="permission" class="check">
+                  <input
+                    type="checkbox"
+                    :checked="isAllowed(member.permissions, permission)"
+                    :disabled="isBusy || (permission !== 'admin' && member.permissions.includes('admin'))"
+                    @change="setPermission(member, permission, ($event.target as HTMLInputElement).checked)"
+                  />
+                  <span>{{ permissionName[permission] }} <span class="muted small">{{ explanation[permission] }}</span></span>
+                </label>
+              </template>
+            </fieldset>
             <div class="field">
               <span>Driver profile</span>
               <div class="row">
@@ -175,5 +192,29 @@ dd {
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(min(16rem, 100%), 1fr));
   gap: 0.75rem 1.5rem;
+}
+
+fieldset {
+  gap: 0;
+  align-content: start;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+
+fieldset .small {
+  display: block;
+  line-height: 1.2;
+}
+
+legend {
+  padding: 0;
+  color: var(--muted);
+  font-size: 0.9rem;
+  font-weight: 500;
+}
+
+.controls > div.field {
+  align-content: start;
 }
 </style>

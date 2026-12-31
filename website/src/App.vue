@@ -1,11 +1,10 @@
 <script setup lang="ts">
 import { computed, watchEffect } from 'vue'
 import { useRoute } from 'vue-router'
-import { hasRole } from '../shared/league'
 import AppIcon from './components/AppIcon.vue'
 import DiscordLink from './components/DiscordLink.vue'
 import { startLogin } from './api'
-import { canEdit, isMeLoaded, league, loadError, loadLeague, me, messages, site } from './store'
+import { isMeLoaded, league, loadError, loadLeague, may, me, messages, site } from './store'
 
 const route = useRoute()
 
@@ -13,13 +12,13 @@ const links = computed(() => [
   { to: '/', icon: 'home', text: 'Home', isActive: route.path === '/' },
   { to: '/seasons', icon: 'trophy', text: 'Seasons', isActive: /^\/(seasons|races)/.test(route.path) },
   { to: '/drivers', icon: 'helmet', text: 'Drivers', isActive: /^\/(drivers|records)/.test(route.path) },
-  ...(canEdit.value ? [{ to: '/manage', icon: 'edit', text: 'Manage', isActive: route.path.startsWith('/manage') }] : []),
+  ...(may('steward', 'editor', 'publisher') ? [{ to: '/manage', icon: 'edit', text: 'Manage', isActive: route.path.startsWith('/manage') }] : []),
   { to: '/me', icon: 'person', text: me.value ? 'Me' : 'Sign in', isActive: /^\/(me|login)/.test(route.path) },
 ])
 
 watchEffect(() => document.querySelectorAll<HTMLLinkElement>('link[rel$=icon]').forEach((link) => (link.href = site.value.logoUrl)))
 
-const isAllowed = computed(() => !route.meta.role || hasRole(me.value?.role, route.meta.role))
+const isAllowed = computed(() => !route.meta.needs || may(...route.meta.needs))
 </script>
 
 <template>
@@ -40,7 +39,7 @@ const isAllowed = computed(() => !route.meta.role || hasRole(me.value?.role, rou
       <p>{{ loadError }}</p>
       <p><button class="button" @click="loadLeague">Try again</button></p>
     </div>
-    <p v-else-if="!league || (route.meta.role && !isMeLoaded)" class="muted" role="status">Loading…</p>
+    <p v-else-if="!league || (route.meta.needs && !isMeLoaded)" class="muted" role="status">Loading…</p>
     <div v-else-if="!isAllowed" class="panel padded stack">
       <p>{{ me ? 'You are not allowed to see this page.' : 'Please sign in to see this page.' }}</p>
       <p v-if="!me"><button class="button primary" @click="startLogin(route.fullPath)">Sign in with Discord</button></p>

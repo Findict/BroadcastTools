@@ -8,7 +8,7 @@ import RankRow from '../components/RankRow.vue'
 import ResultRow from '../components/ResultRow.vue'
 import { formatPeriod, plural, seasonName } from '../format'
 import { setTitle } from '../router'
-import { canEdit, me, useLeague } from '../store'
+import { may, me, useLeague } from '../store'
 import NotFoundPage from './NotFoundPage.vue'
 
 const props = defineProps<{ id: number }>()
@@ -30,8 +30,8 @@ watchEffect(() => setTitle(career.value?.driver.name))
 
     <div class="row">
       <button class="button" @click="isShowingCard = true"><AppIcon name="card" />Driver card</button>
-      <button v-if="canEdit" class="button" @click="isEditing = true">Edit driver</button>
-      <RouterLink v-if="me && !me.claim && !canEdit" :to="`/me?driver=${id}`" class="button">This is me</RouterLink>
+      <button v-if="may('steward')" class="button" @click="isEditing = true">Edit driver</button>
+      <RouterLink v-if="me && !me.claim && !may('steward')" :to="`/me?driver=${id}`" class="button">This is me</RouterLink>
     </div>
 
     <div v-if="career.seasons.length > 0" class="columns">

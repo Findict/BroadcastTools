@@ -1,6 +1,8 @@
 /** What the API sends to the site, and the other way around. */
 
-export type Role = 'user' | 'editor' | 'admin'
+/** What someone may do. They stand side by side, only an admin can do everything. */
+export const permissions = ['steward', 'editor', 'publisher', 'admin'] as const
+export type Permission = (typeof permissions)[number]
 export type ResultStatus = 'finished' | 'dnf'
 export type ClaimStatus = 'provisional' | 'confirmed'
 
@@ -116,7 +118,7 @@ export interface Me {
   id: number
   name: string
   avatarUrl: string | null
-  role: Role
+  permissions: Permission[]
   claim: Claim | null
   /** Until an admin approves or rejects it. */
   nameRequest: NameRequest | null
@@ -131,6 +133,4 @@ export interface Member extends Me {
   lastLoginAt: number
 }
 
-const ranks: Record<Role, number> = { user: 0, editor: 1, admin: 2 }
-
-export const hasRole = (role: Role | undefined, needed: Role) => role !== undefined && ranks[role] >= ranks[needed]
+export const isAllowed = (own: Permission[] | undefined, needed: Permission) => own !== undefined && (own.includes('admin') || own.includes(needed))

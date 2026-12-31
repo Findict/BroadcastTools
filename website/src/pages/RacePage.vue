@@ -7,7 +7,7 @@ import RaceVideo from '../components/RaceVideo.vue'
 import ResultRow from '../components/ResultRow.vue'
 import { formatCountdown, formatDate, formatTime, isUpcoming, plural, seasonName } from '../format'
 import { setTitle } from '../router'
-import { canEdit, useLeague } from '../store'
+import { may, useLeague } from '../store'
 import NotFoundPage from './NotFoundPage.vue'
 
 const props = defineProps<{ id: number }>()
@@ -37,7 +37,7 @@ watchEffect(() => setTitle(race.value && view.value && `${race.value.title}, ${s
       </div>
       <div class="row">
         <button v-if="isUpcoming(race)" class="button" @click="isAddingToCalendar = true"><AppIcon name="calendar" />Add to calendar</button>
-        <RouterLink v-if="canEdit" :to="`/manage/races/${id}`" class="button">{{ results.length > 0 ? 'Edit results' : 'Enter results' }}</RouterLink>
+        <RouterLink v-if="may('steward')" :to="`/manage/races/${id}`" class="button">{{ results.length > 0 ? 'Edit results' : 'Enter results' }}</RouterLink>
       </div>
     </div>
 

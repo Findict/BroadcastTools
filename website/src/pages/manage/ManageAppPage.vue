@@ -69,7 +69,7 @@ const day = (seconds: number) => new Date(seconds * 1000).toLocaleDateString('en
         <button class="button primary" @click="copy">Copy</button>
       </div>
       <p v-else><button class="button primary" :disabled="isBusy" @click="add">Make a connection code</button></p>
-      <p class="muted small">Whoever has this code can change this site in your name, so don't share it. It stops working when you are no editor any more.</p>
+      <p class="muted small">Whoever has this code can change this site in your name, so don't share it. It stops working when you may not post updates any more.</p>
     </section>
 
     <p v-if="error" class="panel empty">{{ error }}</p>

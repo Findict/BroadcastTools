@@ -12,8 +12,8 @@ The ideas below need these, so they come before the articles. The permissions st
 | Post updates | For broadcasters: publish from the broadcasting app |
 | Admin | All of the above, members and this site, and managing the reports by drivers |
 
-- [ ] Replace the one role per member by separate permissions, in the database, the API and **Manage → Members**
-- [ ] Everyone who is an editor now becomes a steward, with "Post updates" as well, so nobody loses anything
+- [x] Replace the one role per member by separate permissions, in the database, the API and **Manage → Members**
+- [x] Everyone who is an editor now becomes a steward, with "Post updates" as well, so nobody loses anything
 
 Mind these:
 - "Editor" gets another meaning. Every place that asks for `editor` now has to become `steward` or "Post updates" in the same change, or article writers could change results.

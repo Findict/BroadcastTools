@@ -6,7 +6,7 @@ import DriverPicker from '../components/DriverPicker.vue'
 import NationalityForm from '../components/NationalityForm.vue'
 import NameRequestForm from '../components/NameRequestForm.vue'
 import RankRow from '../components/RankRow.vue'
-import { plural } from '../format'
+import { permissionName, plural } from '../format'
 import { isMeLoaded, loadMe, logout, me, showMessage, useLeague } from '../store'
 
 const league = useLeague()
@@ -56,7 +56,7 @@ const release = () => change(() => call('DELETE', '/me/claim'), 'You let go of t
     <div class="row">
       <img v-if="me.avatarUrl" :src="me.avatarUrl" alt="" class="avatar" />
       <h1>{{ me.name }}</h1>
-      <span v-if="me.role !== 'user'" class="badge lime">{{ me.role === 'admin' ? 'Admin' : 'Editor' }}</span>
+      <span v-for="permission in me.permissions" :key="permission" class="badge lime">{{ permissionName[permission] }}</span>
     </div>
 
     <section class="panel">
