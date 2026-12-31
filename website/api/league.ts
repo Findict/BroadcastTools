@@ -199,7 +199,7 @@ export async function editRace(context: Context) {
   )
 }
 
-/** Together with its results and steward reports. */
+/** Together with its results and reports. */
 export async function deleteRace(context: Context) {
   return changed(await save(context.env, context.env.DB.prepare('DELETE FROM races WHERE id = ?').bind(id(context))))
 }

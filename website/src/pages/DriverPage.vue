@@ -7,6 +7,7 @@ import DriverHero from '../components/DriverHero.vue'
 import RankRow from '../components/RankRow.vue'
 import RelatedArticles from '../components/RelatedArticles.vue'
 import ResultRow from '../components/ResultRow.vue'
+import StoryList from '../components/StoryList.vue'
 import { formatPeriod, plural, seasonName } from '../format'
 import { setTitle } from '../router'
 import { may, me, useLeague } from '../store'
@@ -18,6 +19,7 @@ const league = useLeague()
 const career = computed(() => league.value.getCareer(props.id))
 const isEditing = ref(false)
 const isShowingCard = ref(false)
+const storyCount = ref(0)
 
 watchEffect(() => setTitle(career.value?.driver.name))
 </script>
@@ -64,6 +66,11 @@ watchEffect(() => setTitle(career.value?.driver.name))
         <p v-if="career.results.length === 0" class="empty">No results yet.</p>
       </section>
     </div>
+
+    <section v-show="storyCount > 0" class="stack">
+      <h2>Race reports</h2>
+      <StoryList :driver-id="id" @loaded="(n) => (storyCount = n)" />
+    </section>
 
     <RelatedArticles about="driverId" :id="id" />
 

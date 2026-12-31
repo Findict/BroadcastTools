@@ -4,6 +4,7 @@ import { useRoute } from 'vue-router'
 import { call, startLogin } from '../api'
 import DriverPicker from '../components/DriverPicker.vue'
 import NationalityForm from '../components/NationalityForm.vue'
+import MyStories from '../components/MyStories.vue'
 import NameRequestForm from '../components/NameRequestForm.vue'
 import RankRow from '../components/RankRow.vue'
 import { permissionName, plural } from '../format'
@@ -90,6 +91,8 @@ const release = () => change(() => call('DELETE', '/me/claim'), 'You let go of t
         <DriverPicker label="Which driver are you?" button="That's me" :exclude="taken" :is-busy="isBusy" @pick="(d) => (chosenId = d.id)" />
       </div>
     </section>
+
+    <MyStories v-if="me.claim?.status === 'confirmed'" />
 
     <p><button class="button" @click="logout">Sign out</button></p>
   </div>

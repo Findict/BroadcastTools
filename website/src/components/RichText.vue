@@ -38,7 +38,7 @@ const Content = () =>
 }
 
 .text :deep(:is(h2, h3, h4)) {
-  margin-top: 0.4rem;
+  margin: 0.4rem 0 0;
 }
 
 .text :deep(:is(ul, ol)) {

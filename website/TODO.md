@@ -36,14 +36,12 @@ Mind this: publishing from the broadcasting app sends the flag of every driver a
 An article can be about one season, race or driver, and is then shown on that page too. It can have one picture, at the top.
 
 ## Race reports by drivers
-- [ ] Everyone with a confirmed driver profile can write a report of a race from their own perspective. No other permission is needed
-- [ ] Show the reports on the page of that race, and on the page of the driver
-- [ ] Admins can change, hide and delete reports
-- [ ] Admins can restrict a driver: their reports need approval first, or they can't post at all
+- [x] Everyone with a confirmed driver profile can write a report of a race from their own perspective. No other permission is needed
+- [x] Show the reports on the page of that race, and on the page of the driver
+- [x] Admins can change, hide and delete reports
+- [x] Admins can restrict a driver: their reports need approval first, or they can't post at all
 
-It could be a kind of article, so keep it in mind when building those.
-
-To decide: whether a driver can only write about races they were in, and what happens to the reports that are already there when a driver is banned from posting.
+Drivers can only write about races they were in, one report for each race. When someone can't post any more, their old reports stay until they or an admin delete them.
 
 ## Driver of the day
 - [ ] **Before building anything: ask Domschka for opinions and ideas**

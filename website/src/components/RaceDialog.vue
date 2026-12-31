@@ -45,7 +45,7 @@ const submit = () =>
     :title="race ? 'Edit race' : 'New race'"
     :submit="submit"
     :remove="race ? () => call('DELETE', `/races/${race!.id}`) : undefined"
-    :remove-question="race && league.getResults(race.id).length > 0 ? 'Are you sure? The results and steward reports of this race are deleted too. This can\'t be undone.' : undefined"
+    :remove-question="race && league.getResults(race.id).length > 0 ? 'Are you sure? The results and all reports of this race are deleted too. This can\'t be undone.' : undefined"
     @close="emit('close')"
   >
     <div class="fields">

@@ -4,6 +4,8 @@ Belongs to [TODO.md](TODO.md), which has the full description of each idea. This
 
 **In short:** everything on the list is possible with what the site runs on now (GitHub Pages and the free plan of Cloudflare). Nothing needs a paid service. The hardest part is the final order of the stewards, because it changes the points everywhere, also in the broadcasting app. The Discord bot depends most on others.
 
+**Ideas 1 to 6 are built.** What is written about them below is from before that.
+
 ## Overview, in the suggested order
 
 | # | Idea | Complexity | Feasibility | Needs first |

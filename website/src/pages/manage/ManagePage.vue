@@ -1,6 +1,8 @@
 <script setup lang="ts">
 import { computed, ref } from 'vue'
 import { useRouter } from 'vue-router'
+import type { OwnStory } from '../../../shared/stories'
+import { call } from '../../api'
 import AppIcon from '../../components/AppIcon.vue'
 import InvestigationDialog from '../../components/InvestigationDialog.vue'
 import RankRow from '../../components/RankRow.vue'
@@ -12,6 +14,10 @@ const league = useLeague()
 const router = useRouter()
 const isAdding = ref(false)
 const isInvestigating = ref(false)
+
+/** The number of race reports that need approval. */
+const waiting = ref(0)
+if (may('admin')) call<OwnStory[]>('GET', '/stories').then((all) => (waiting.value = all.filter((s) => s.status === 'waiting').length), () => undefined)
 
 function raceName(id: number) {
   const race = league.value.races.get(id)!
@@ -52,6 +58,7 @@ const ordersToCheck = computed(() => league.value.data.ordersToCheck.map((id) =>
         <h2>Everything else</h2>
         <RankRow v-if="may('admin')" name="Members" sub="Confirm profiles and new names, and decide who can change things" to="/manage/members"><AppIcon name="right" /></RankRow>
         <RankRow v-if="may('editor')" name="Articles" sub="Write news and stories for the home page" to="/manage/articles"><AppIcon name="right" /></RankRow>
+        <RankRow v-if="may('admin')" name="Race reports by drivers" :sub="waiting > 0 ? `${waiting} waiting for approval` : 'Approve, change, hide or delete them'" to="/manage/stories"><AppIcon name="right" /></RankRow>
         <RankRow v-if="may('admin')" name="This site" sub="The logo next to the title, and the Discord link" to="/manage/site"><AppIcon name="right" /></RankRow>
         <RankRow v-if="may('steward')" name="Drivers" sub="Open a driver to change their name, nickname or flag" to="/drivers"><AppIcon name="right" /></RankRow>
         <RankRow v-if="may('steward')" name="Scoring tables" sub="How many points each position gives" to="/manage/scoring"><AppIcon name="right" /></RankRow>

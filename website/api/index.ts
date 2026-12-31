@@ -6,6 +6,7 @@ import { HttpError, json, type Context, type Env } from './http'
 import * as league from './league'
 import { getConnection, publish } from './publish'
 import * as reports from './reports'
+import * as stories from './stories'
 
 type Handler = (context: Context) => Promise<Response>
 
@@ -18,6 +19,8 @@ export const routes: [method: string, path: string, access: Access, handler: Han
   ['GET', '/api/logos/*', 'public', league.getLogo],
   ['GET', '/api/calendar.ics', 'public', league.getCalendar],
   ['GET', '/api/races/:/reports', 'public', reports.listReports],
+  ['GET', '/api/races/:/stories', 'public', stories.listOfRace],
+  ['GET', '/api/drivers/:/stories', 'public', stories.listOfDriver],
   ['GET', '/api/articles', 'public', articles.listArticles],
   ['GET', '/api/articles/:', 'public', articles.getArticle],
   ['GET', '/api/pictures/*', 'public', articles.getPicture],
@@ -35,6 +38,10 @@ export const routes: [method: string, path: string, access: Access, handler: Han
   ['PUT', '/api/me/flag', 'user', claims.setFlag],
   ['PUT', '/api/me/names', 'user', claims.requestNames],
   ['DELETE', '/api/me/names', 'user', claims.withdrawNames],
+
+  ['GET', '/api/me/stories', 'user', stories.listOwn],
+  ['PUT', '/api/me/stories/:', 'user', stories.setOwn],
+  ['DELETE', '/api/me/stories/:', 'user', stories.deleteOwn],
 
   ['GET', '/api/publish', 'app', getConnection],
   ['POST', '/api/publish', 'app', publish],
@@ -82,6 +89,10 @@ export const routes: [method: string, path: string, access: Access, handler: Han
   ['PUT', '/api/members/:/driver', 'admin', claims.setDriver],
   ['PUT', '/api/members/:/names', 'admin', claims.approveNames],
   ['DELETE', '/api/members/:/names', 'admin', claims.rejectNames],
+  ['PUT', '/api/members/:/posting', 'admin', stories.setPosting],
+  ['GET', '/api/stories', 'admin', stories.listAll],
+  ['PUT', '/api/stories/:', 'admin', stories.edit],
+  ['DELETE', '/api/stories/:', 'admin', stories.remove],
   ['PUT', '/api/site', 'admin', league.editSite],
 ]
 

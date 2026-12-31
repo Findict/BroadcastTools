@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { computed, ref } from 'vue'
 import { isAllowed, permissions, type Member, type Permission } from '../../../shared/league'
+import { postings, type Posting } from '../../../shared/stories'
 import { call } from '../../api'
 import DriverPicker from '../../components/DriverPicker.vue'
 import { permissionName } from '../../format'
@@ -29,7 +30,7 @@ const taken = computed(() => members.value?.flatMap((m) => m.claim?.driverId ?? 
 const driverName = (id: number) => league.value.drivers.get(id)?.name ?? 'Unknown driver'
 const since = (seconds: number) => new Date(seconds * 1000).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' })
 
-async function change(member: Member, path: 'permissions' | 'driver' | 'names', body: unknown, message: string, method: 'PUT' | 'DELETE' = 'PUT') {
+async function change(member: Member, path: 'permissions' | 'driver' | 'names' | 'posting', body: unknown, message: string, method: 'PUT' | 'DELETE' = 'PUT') {
   isBusy.value = true
   try {
     await call(method, `/members/${member.id}/${path}`, body)
@@ -51,6 +52,8 @@ const explanation: Record<Permission, string> = {
   publisher: 'Publish from the broadcasting app',
   admin: 'Everything, also members and this site',
 }
+
+const postingName: Record<Posting, string> = { free: 'Right away', approval: 'After approval by an admin', blocked: 'Not at all' }
 
 const setPermission = (member: Member, permission: Permission, isOn: boolean) =>
   change(member, 'permissions', { permissions: [...member.permissions.filter((p) => p !== permission), ...(isOn ? [permission] : [])] }, 'Saved')
@@ -124,6 +127,12 @@ const reject = (member: Member) => change(member, 'names', undefined, `${member.
                 </label>
               </template>
             </fieldset>
+            <label class="field posting">
+              <span>Can post race reports</span>
+              <select class="input" :value="member.posting" :disabled="isBusy" @change="change(member, 'posting', { posting: ($event.target as HTMLSelectElement).value }, 'Saved')">
+                <option v-for="posting in postings" :key="posting" :value="posting">{{ postingName[posting] }}</option>
+              </select>
+            </label>
             <div class="field">
               <span>Driver profile</span>
               <div class="row">
@@ -214,7 +223,7 @@ legend {
   font-weight: 500;
 }
 
-.controls > div.field {
+.controls > .field {
   align-content: start;
 }
 </style>

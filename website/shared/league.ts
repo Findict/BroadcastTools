@@ -1,3 +1,5 @@
+import type { Posting } from './stories'
+
 /** What the API sends to the site, and the other way around. */
 
 /** What someone may do. They stand side by side, only an admin can do everything. */
@@ -156,6 +158,8 @@ export interface Me {
   claim: Claim | null
   /** Until an admin approves or rejects it. */
   nameRequest: NameRequest | null
+  /** For the race reports that drivers write themselves. */
+  posting: Posting
 }
 
 /** Someone who signed in at least once, as shown to admins. */

@@ -1,4 +1,5 @@
 import { permissions, type AppKey, type Claim, type Me, type Member, type Permission } from '../shared/league'
+import type { Posting } from '../shared/stories'
 import { done, HttpError, json, now, readBody, type Context, type CurrentUser, type Env } from './http'
 
 const SESSION_SECONDS = 30 * 24 * 3600
@@ -159,8 +160,8 @@ export async function deleteKey({ env, params, user }: Context) {
 
 export async function getMe({ env, user }: Context) {
   const [member] = await getMembers(env, user!.id)
-  const { id, name, avatarUrl, permissions, claim, nameRequest } = member
-  return json({ id, name, avatarUrl, permissions, claim, nameRequest } satisfies Me)
+  const { id, name, avatarUrl, permissions, claim, nameRequest, posting } = member
+  return json({ id, name, avatarUrl, permissions, claim, nameRequest, posting } satisfies Me)
 }
 
 export async function listMembers({ env }: Context) {
@@ -190,7 +191,7 @@ async function getMembers(env: Env, id?: number): Promise<Member[]> {
     .bind(...(id === undefined ? [] : [id]))
     .all<{
       id: number; discord_id: string; username: string; display_name: string | null; avatar: string | null; permissions: string | null
-      created_at: number; last_login_at: number; driver_id: number | null; status: Claim['status'] | null; new_name: string | null; new_nickname: string | null
+      created_at: number; last_login_at: number; driver_id: number | null; status: Claim['status'] | null; new_name: string | null; new_nickname: string | null; posting: Posting
     }>()
 
   return results.map((u) => ({
@@ -202,6 +203,7 @@ async function getMembers(env: Env, id?: number): Promise<Member[]> {
     isOwner: isOwner(env, u.discord_id),
     claim: u.driver_id && u.status ? { driverId: u.driver_id, status: u.status } : null,
     nameRequest: u.new_name === null ? null : { name: u.new_name, nickname: u.new_nickname },
+    posting: u.posting,
     createdAt: u.created_at,
     lastLoginAt: u.last_login_at,
   }))

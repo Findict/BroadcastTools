@@ -70,7 +70,7 @@ Now you can sign in on the site, and you are admin right away.
 ## Who can do what
 
 - **Everyone** can see everything, without signing in.
-- **Signed in with Discord**: can claim one driver profile, and sees their own results on the home page. Once an admin confirmed that profile, they can change their nationality, and ask for another display name and nickname, which an admin has to approve under **Manage → Members**.
+- **Signed in with Discord**: can claim one driver profile, and sees their own results on the home page. Once an admin confirmed that profile, they can change their nationality, write reports about their races, and ask for another display name and nickname, which an admin has to approve under **Manage → Members**.
 
 On top of that, an admin can give someone permissions under **Manage → Members**. They stand side by side, so someone can have more than one:
 
@@ -110,6 +110,12 @@ When a report is published, the steward also sees the order of the race, with th
 Editors write articles under **Manage → Articles**. A new one is a draft that only editors can see, until it is published. The newest three are on the home page and all of them on `/articles`. An article can have one picture at the top (the site makes it smaller by itself), and can be about one season, race or driver. The author is only named when they have a confirmed driver profile.
 
 The text can have headings, lists, quotes, links, bold and italic (see `shared/text.ts`). It is never shown as HTML, so nothing that someone types can do anything on the page of a reader. A link to a new article works right away, but Discord only shows its own title and picture after the next deployment, which is every night.
+
+## Race reports by drivers
+
+Whoever has a confirmed driver profile can write one report about each race that they were in, on the page of that race or under **Me**. It is on the page of the race and of the driver right away. Admins can change, hide or delete reports under **Manage → Race reports by drivers**. Under **Manage → Members** they choose for each person whether their reports go online right away, only after approval, or whether they can't post at all. What is already online stays there when that choice changes.
+
+In the code these are called "stories", because "reports" are those of the stewards.
 
 ## Videos and the calendar
 
