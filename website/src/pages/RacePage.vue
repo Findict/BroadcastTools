@@ -5,7 +5,6 @@ import CalendarDialog from '../components/CalendarDialog.vue'
 import RelatedArticles from '../components/RelatedArticles.vue'
 import RaceHeader from '../components/RaceHeader.vue'
 import RaceStories from '../components/RaceStories.vue'
-import RaceVideo from '../components/RaceVideo.vue'
 import ResultRow from '../components/ResultRow.vue'
 import StewardReports from '../components/StewardReports.vue'
 import { formatCountdown, isUpcoming, seasonName } from '../format'
@@ -40,8 +39,6 @@ watchEffect(() => setTitle(race.value && view.value && `${race.value.title}, ${s
       <RouterLink v-if="may('results') && results.length > 0" :to="`/manage/races/${id}/order`" class="button">Final order</RouterLink>
       <RouterLink v-if="may('results')" :to="`/manage/races/${id}`" class="button">{{ results.length > 0 ? 'Edit results' : 'Enter results' }}</RouterLink>
     </RaceHeader>
-
-    <RaceVideo v-if="race.videoId" :id="race.videoId" :title="race.title" />
 
     <p v-if="may('results') && league.data.ordersToCheck.includes(id)" class="panel padded">The results on track changed after the stewards made the final order. <RouterLink :to="`/manage/races/${id}/order`">Check the final order</RouterLink></p>
 

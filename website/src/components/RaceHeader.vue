@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { computed } from 'vue'
 import type { Race } from '../../shared/league'
+import { videoUrl } from '../../shared/video'
 import { formatCountdown, formatDate, formatDay, formatTime, isUpcoming, plural, seasonName } from '../format'
 import { useLeague } from '../store'
 import FlagIcon from './FlagIcon.vue'
@@ -31,7 +32,13 @@ const details = computed(() => {
       <h1>{{ title ?? race.title }}</h1>
       <p class="details">{{ details }}<span v-if="isUpcoming(race)" class="badge lime">{{ formatCountdown(race.startTime!) }}</span></p>
     </div>
-    <div class="row actions"><slot /></div>
+    <div class="actions">
+      <a v-if="race.videoId && !title" :href="videoUrl(race.videoId)" target="_blank" rel="noopener" class="button watch">
+        <svg viewBox="0 0 28 20" aria-hidden="true"><rect width="28" height="20" rx="5.5" fill="#f03" /><path d="M11.2 5.7v8.6l7.4-4.3z" fill="#fff" /></svg>
+        Watch on YouTube
+      </a>
+      <div class="row"><slot /></div>
+    </div>
   </header>
 </template>
 
@@ -76,11 +83,31 @@ h1 {
 }
 
 .actions {
+  display: grid;
   grid-column: 1 / -1;
+  gap: 0.6rem;
 }
 
-.actions:empty {
+.row:empty,
+.actions:not(:has(.button)) {
   display: none;
+}
+
+/* The colours of YouTube, so it stands out from the buttons of this site. */
+.watch {
+  color: #0f0f0f;
+  background: #fff;
+  border-color: transparent;
+}
+
+.watch:hover {
+  background: #e3e9ea;
+}
+
+.watch > svg {
+  flex: none;
+  width: 1.75rem;
+  height: 1.25rem;
 }
 
 @media (min-width: 48rem) {
@@ -100,6 +127,7 @@ h1 {
 
   .actions {
     grid-column: auto;
+    justify-items: end;
   }
 }
 </style>

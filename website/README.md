@@ -123,7 +123,8 @@ In the code these are called "stories", because "reports" are those of the stewa
 
 ## Videos and the calendar
 
-- Every race can have a link to its video on YouTube, under **Manage → Seasons → the race**. YouTube is only contacted for the picture until a visitor presses play.
+- Every race can have a link to its video on YouTube, under **Manage → Seasons → the race**. It is shown at the top of the page of the race.
+- The video of a steward report plays on the site itself. YouTube is only contacted for the picture until a visitor presses play.
 - `/api/calendar.ics` on the API has all races for calendar apps, and `/api/seasons/9/calendar.ics` only those of one season. Such apps look there for changes by themselves. Google Calendar can take up to a day for that.
 
 ## The database
