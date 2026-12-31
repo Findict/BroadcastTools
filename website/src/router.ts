@@ -28,6 +28,7 @@ export const router = createRouter({
     { path: '/manage', component: () => import('./pages/manage/ManagePage.vue'), meta: { title: 'Manage', needs: ['steward', 'editor', 'publisher'] } },
     { path: '/manage/seasons/:id(\\d+)', component: () => import('./pages/manage/ManageSeasonPage.vue'), props: withId, meta: { title: 'Edit season', needs: ['steward'] } },
     { path: '/manage/races/:id(\\d+)', component: () => import('./pages/manage/ManageResultsPage.vue'), props: withId, meta: { title: 'Edit results', needs: ['steward'] } },
+    { path: '/manage/reports/:id(\\d+)', component: () => import('./pages/manage/ManageReportPage.vue'), props: withId, meta: { title: 'Steward report', needs: ['steward'] } },
     { path: '/manage/logos', component: () => import('./pages/manage/ManageLogosPage.vue'), meta: { title: 'Logos', needs: ['steward'] } },
     { path: '/manage/scoring', component: () => import('./pages/manage/ManageScoringPage.vue'), meta: { title: 'Scoring tables', needs: ['steward'] } },
     { path: '/manage/app', component: () => import('./pages/manage/ManageAppPage.vue'), meta: { title: 'Broadcasting app', needs: ['publisher'] } },
@@ -41,4 +42,7 @@ export function setTitle(title?: string) {
   document.title = title ? `${title} · SSR Grand Prix Classics` : 'SSR Grand Prix Classics'
 }
 
-router.afterEach((to) => setTitle(to.meta.title))
+// Not for another tab or place on the same page, which has given itself a title.
+router.afterEach((to, from) => {
+  if (to.path !== from.path) setTitle(to.meta.title)
+})

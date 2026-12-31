@@ -15,6 +15,7 @@ const data: LeagueData = {
   teams: [{ id: 1, seasonId: 1, name: 'Team', color: null, flagCode: null, logoId: null }],
   drivers: ['Ann', 'Bob', 'New'].map((name, i) => ({ id: i + 1, name, nickname: i === 0 ? 'The $& "Voice"' : null, flagCode: null })),
   entries: [1, 2, 3].map((driverId) => ({ seasonId: 1, driverId, driverNumber: null, teamId: 1 })),
+  reports: [],
   results: [1, 2].map((driverId) => ({ raceId: 1, driverId, position: driverId, status: 'finished' as const, fastestLap: false, teamId: 1 })),
   scoringTables: [{ id: 1, name: 'Points', fastestLapPoints: 0, points: [10, 6] }],
   logos: [],

@@ -5,7 +5,7 @@ import { getVideoId } from '../shared/video'
 import { done, Fields, HttpError, json, readBody, type Context, type Env } from './http'
 
 /** Goes up when the shape of the data changes, so browsers don't hold on to the old one. */
-const SHAPE = 3
+const SHAPE = 4
 
 export const MAX_LOGO_BYTES = 200_000
 
@@ -40,7 +40,7 @@ export async function getCalendar({ env }: Context) {
 }
 
 async function loadLeague(env: Env): Promise<LeagueData> {
-  const [seasons, races, teams, drivers, entries, results, scoringTables, points, logos, site] = await env.DB.batch<any>([
+  const [seasons, races, teams, drivers, entries, results, scoringTables, points, logos, site, reports] = await env.DB.batch<any>([
     env.DB.prepare(SEASONS),
     env.DB.prepare(RACES),
     env.DB.prepare('SELECT id, season_id AS seasonId, name, color, flag_code AS flagCode, logo_id AS logoId FROM teams'),
@@ -51,6 +51,11 @@ async function loadLeague(env: Env): Promise<LeagueData> {
     env.DB.prepare('SELECT scoring_table_id AS tableId, position, points FROM scoring_points'),
     env.DB.prepare('SELECT id, name, description, version FROM logos ORDER BY name COLLATE NOCASE, description'),
     env.DB.prepare('SELECT discord_url AS discordUrl, logo_id AS logoId FROM site_settings'),
+    // Everyone gets to see this, so nothing about a draft but who is in it.
+    env.DB.prepare(
+      `SELECT r.id, r.race_id AS raceId, r.published_at IS NULL AS isDraft, json_group_array(json_object('driverId', d.driver_id, 'penalty', CASE WHEN r.published_at IS NOT NULL THEN d.penalty END)) AS drivers
+       FROM reports r JOIN report_drivers d ON d.report_id = r.id GROUP BY r.id ORDER BY r.published_at, r.id`,
+    ),
   ])
 
   for (const table of scoringTables.results) table.points = []
@@ -66,6 +71,7 @@ async function loadLeague(env: Env): Promise<LeagueData> {
     drivers: drivers.results,
     entries: entries.results,
     results: results.results,
+    reports: reports.results.map((r) => ({ ...r, isDraft: r.isDraft === 1, drivers: JSON.parse(r.drivers) })),
     scoringTables: scoringTables.results,
     logos: logos.results,
     site: site.results[0],
@@ -97,14 +103,14 @@ export async function saveOr(env: Env, whenRefused: string, ...statements: D1Pre
   }
 }
 
-const created = (result: D1Result<{ id: number }>) => json({ id: result.results[0].id }, { status: 201 })
+export const created = (result: D1Result<{ id: number }>) => json({ id: result.results[0].id }, { status: 201 })
 
 export function changed(result: D1Result) {
   if (result.meta.changes === 0) throw new HttpError(404, 'This no longer exists.')
   return done()
 }
 
-const id = (context: Context, index = 0) => Number(context.params[index])
+export const id = (context: Context, index = 0) => Number(context.params[index])
 
 // Seasons
 
@@ -141,7 +147,7 @@ export async function deleteSeason(context: Context) {
 
 const START_TIME = /^\d{4}-(0[1-9]|1[0-2])-(0[1-9]|[12]\d|3[01]) ([01]\d|2[0-3]):[0-5]\d:[0-5]\d$/
 
-function readVideo(body: Fields) {
+export function readVideo(body: Fields) {
   const link = body.optionalText('video', 'The video', 300)
   if (link === null) return null
   const videoId = getVideoId(link)
@@ -181,7 +187,7 @@ export async function editRace(context: Context) {
   )
 }
 
-/** Together with its results. */
+/** Together with its results and steward reports. */
 export async function deleteRace(context: Context) {
   return changed(await save(context.env, context.env.DB.prepare('DELETE FROM races WHERE id = ?').bind(id(context))))
 }
@@ -268,7 +274,7 @@ export async function editDriver(context: Context) {
   return changed(await save(context.env, context.env.DB.prepare('UPDATE drivers SET name = ?, nickname = ?, flag_code = ? WHERE id = ?').bind(...values, id(context))))
 }
 
-export const deleteDriver = (context: Context) => remove(context, 'drivers', 'This driver is still part of a season, or is the profile of a member.')
+export const deleteDriver = (context: Context) => remove(context, 'drivers', 'This driver is still part of a season or a steward report, or is the profile of a member.')
 
 // Who takes part in a season
 

@@ -5,6 +5,7 @@ import FlagIcon from '../components/FlagIcon.vue'
 import CalendarDialog from '../components/CalendarDialog.vue'
 import RaceVideo from '../components/RaceVideo.vue'
 import ResultRow from '../components/ResultRow.vue'
+import StewardReports from '../components/StewardReports.vue'
 import { formatCountdown, formatDate, formatTime, isUpcoming, plural, seasonName } from '../format'
 import { setTitle } from '../router'
 import { may, useLeague } from '../store'
@@ -49,6 +50,8 @@ watchEffect(() => setTitle(race.value && view.value && `${race.value.title}, ${s
       </template>
       <p v-else class="empty">{{ race.id === view.nextRace?.id ? `This race is still to come. ${formatCountdown(race.startTime!)}.` : 'There are no results yet.' }}</p>
     </section>
+
+    <StewardReports v-if="results.length > 0 || league.getReports(id).length > 0" :race="race" />
 
     <nav class="spread" aria-label="Other races">
       <RouterLink v-if="neighbours.previous" :to="`/races/${neighbours.previous.id}`" class="text-button"><AppIcon name="left" />{{ neighbours.previous.title }}</RouterLink>

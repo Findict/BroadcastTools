@@ -74,7 +74,7 @@ Now you can sign in on the site, and you are admin right away.
 
 On top of that, an admin can give someone permissions under **Manage → Members**. They stand side by side, so someone can have more than one:
 
-- **Steward**: can change seasons, races, results, teams, drivers, logos and scoring tables.
+- **Steward**: can change seasons, races, results, teams, drivers, logos and scoring tables, and write steward reports.
 - **Editor**: can write articles.
 - **Post updates**: can publish from the broadcasting app. That includes changes to the season, its teams and its drivers.
 - **Admin**: can do all of the above, confirm and change who belongs to which driver, and decide who has which permissions. Under **Manage → This site** they can replace the logo next to the title and the Discord link.
@@ -98,6 +98,10 @@ Good to know:
 - What is empty in the app doesn't erase what is on the site. A logo that is already on the site keeps its picture.
 - Names of drivers that an admin approved on the site are not changed by the app, and neither is a nationality that a driver chose.
 - The other way around: **Get data from website**, on the page with all series in the app, replaces everything in the app by what is on the site. It makes a backup first. This works without a connection code.
+
+## Steward reports
+
+Stewards can put drivers under investigation, on the page of a race or under **Manage**. That starts a report as a draft. Until it is published, visitors only see that those drivers are under investigation: the API sends nothing else of a draft to them. After that, the report is on the page of the race, and the penalties are in the results with a link to it.
 
 ## Videos and the calendar
 

@@ -4,6 +4,7 @@ import * as claims from './claims'
 import { HttpError, json, type Context, type Env } from './http'
 import * as league from './league'
 import { getConnection, publish } from './publish'
+import * as reports from './reports'
 
 type Handler = (context: Context) => Promise<Response>
 
@@ -15,6 +16,7 @@ export const routes: [method: string, path: string, access: Access, handler: Han
   ['GET', '/api/league', 'public', league.getLeague],
   ['GET', '/api/logos/*', 'public', league.getLogo],
   ['GET', '/api/calendar.ics', 'public', league.getCalendar],
+  ['GET', '/api/races/:/reports', 'public', reports.listReports],
 
   ['GET', '/api/auth/login', 'public', auth.login],
   ['GET', '/api/auth/callback', 'public', auth.callback],
@@ -45,6 +47,10 @@ export const routes: [method: string, path: string, access: Access, handler: Han
   ['PUT', '/api/races/:', 'steward', league.editRace],
   ['DELETE', '/api/races/:', 'steward', league.deleteRace],
   ['PUT', '/api/races/:/results', 'steward', league.setResults],
+  ['POST', '/api/races/:/reports', 'steward', reports.addReport],
+  ['GET', '/api/reports/:', 'steward', reports.getReport],
+  ['PUT', '/api/reports/:', 'steward', reports.editReport],
+  ['DELETE', '/api/reports/:', 'steward', reports.deleteReport],
   ['POST', '/api/teams', 'steward', league.addTeam],
   ['PUT', '/api/teams/:', 'steward', league.editTeam],
   ['DELETE', '/api/teams/:', 'steward', league.deleteTeam],

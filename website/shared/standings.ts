@@ -1,4 +1,4 @@
-import type { Driver, Entry, LeagueData, Logo, Race, Result, ScoringTable, Season, Team } from './league'
+import type { Driver, Entry, LeagueData, Logo, Race, ReportSummary, Result, ScoringTable, Season, Team } from './league'
 import { asUtc } from './time'
 
 /*
@@ -9,6 +9,9 @@ import { asUtc } from './time'
 export interface ScoredResult extends Result {
   points: number
   race: Race
+  /** Whether the stewards are still looking at this driver. */
+  isInvestigated: boolean
+  penalties: { reportId: number; text: string }[]
 }
 
 export interface DriverStanding {
@@ -120,6 +123,7 @@ export class League {
   /** The running season first, then the latest. */
   readonly seasons: SeasonView[]
 
+  private readonly reportsByRace: Map<number, ReportSummary[]>
   private readonly resultsByRace: Map<number, ScoredResult[]>
   private readonly resultsByDriver: Map<number, ScoredResult[]>
   private readonly careers = new Map<number, Career>()
@@ -133,9 +137,18 @@ export class League {
     this.logos = byId(data.logos)
     this.scoringTables = byId(data.scoringTables)
 
+    this.reportsByRace = groupBy(data.reports, (r) => r.raceId)
+
     const results = data.results.map((r): ScoredResult => {
       const race = this.races.get(r.raceId)!
-      return { ...r, race, points: this.getPoints(r, race) }
+      const own = this.getReports(r.raceId).flatMap(({ id, isDraft, drivers }) => drivers.filter((d) => d.driverId === r.driverId).map(({ penalty }) => ({ id, isDraft, penalty })))
+      return {
+        ...r,
+        race,
+        points: this.getPoints(r, race),
+        isInvestigated: own.some((report) => report.isDraft),
+        penalties: own.flatMap(({ id, penalty }) => (penalty === null ? [] : { reportId: id, text: penalty })),
+      }
     })
     this.resultsByRace = groupBy(results, (r) => r.raceId)
     this.resultsByDriver = groupBy(
@@ -153,6 +166,9 @@ export class League {
 
   /** In finishing order. */
   getResults = (raceId: number) => this.resultsByRace.get(raceId) ?? []
+
+  /** Of the stewards. The drafts too, as far as everyone may know them. */
+  getReports = (raceId: number) => this.reportsByRace.get(raceId) ?? []
 
   getCareer(driverId: number): Career | undefined {
     const driver = this.drivers.get(driverId)

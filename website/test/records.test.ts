@@ -13,6 +13,7 @@ function createLeague(...seasons: string[][]) {
     drivers: names.map((name, i) => ({ id: i + 1, name, nickname: null, flagCode: null })),
     entries: seasons.flatMap((_, i) => names.map((_name, d) => ({ seasonId: i + 1, driverId: d + 1, driverNumber: null, teamId: null }))),
     results: [],
+    reports: [],
     scoringTables: [{ id: 1, name: 'Points', fastestLapPoints: 0, points: [10, 6, 4, 3, 2, 1] }],
     logos: [],
     site: { discordUrl: '', logoId: null },

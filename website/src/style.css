@@ -335,6 +335,11 @@ a.text-button {
   border-radius: 0.6rem;
 }
 
+textarea.input {
+  display: block;
+  resize: vertical;
+}
+
 .input::placeholder {
   color: #7f9c97;
 }

@@ -62,6 +62,28 @@ export interface Result {
   teamId: number | null
 }
 
+/** What everyone may know about a report of the stewards, to show it in the results. */
+export interface ReportSummary {
+  id: number
+  raceId: number
+  /** Its drivers are under investigation until it is published. */
+  isDraft: boolean
+  /** The penalty is always null in a draft. */
+  drivers: { driverId: number; penalty: string | null }[]
+}
+
+export interface Report {
+  id: number
+  raceId: number
+  /** The id of a YouTube video. */
+  videoId: string | null
+  description: string | null
+  verdict: string | null
+  /** In seconds. Null for a draft. */
+  publishedAt: number | null
+  drivers: { driverId: number; penalty: string | null; dropped: number }[]
+}
+
 export interface ScoringTable {
   id: number
   name: string
@@ -84,6 +106,7 @@ export interface LeagueData {
   drivers: Driver[]
   entries: Entry[]
   results: Result[]
+  reports: ReportSummary[]
   scoringTables: ScoringTable[]
   logos: Logo[]
   site: SiteSettings

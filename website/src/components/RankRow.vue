@@ -21,34 +21,60 @@ defineProps<{
 </script>
 
 <template>
-  <component :is="to ? 'RouterLink' : 'div'" :to="to" class="rank" :class="{ mine: isMine, first: position === 1 }">
+  <div class="rank" :class="{ mine: isMine, first: position === 1, linked: to }">
     <span v-if="position !== undefined" class="position">{{ position }}</span>
     <TeamLogo v-if="team !== undefined" :team="team" />
     <span class="who">
-      <span class="name"><span>{{ name }}</span><span v-if="isMine" class="badge lime">You</span></span>
+      <span class="name"><RouterLink v-if="to" :to="to" class="cover">{{ name }}</RouterLink><span v-else>{{ name }}</span><span v-if="isMine" class="badge lime">You</span></span>
       <span v-if="sub" class="sub">{{ sub }}</span>
+      <slot name="note" />
     </span>
     <span class="tags"><slot /></span>
     <!-- Also without a flag, so the others stay right below each other. -->
     <span v-if="flagCode !== undefined" class="flag"><FlagIcon :code="flagCode" /></span>
     <span v-if="$slots.actions" class="tags actions"><slot name="actions" /></span>
     <span v-if="value !== undefined" class="value">{{ value }}<small v-if="valueLabel">{{ valueLabel }}</small></span>
-  </component>
+  </div>
 </template>
 
 <style scoped>
 .rank {
+  position: relative;
   display: flex;
   gap: 0.75rem;
   align-items: center;
   min-height: 3.5rem;
   padding: 0.45rem 1rem;
-  color: inherit;
-  text-decoration: none;
   border-top: 1px solid var(--line);
 }
 
-a.rank:hover {
+/* The whole row is the link, but it can still have other links and buttons in it. */
+.cover {
+  color: inherit;
+  text-decoration: none;
+}
+
+.cover::after {
+  position: absolute;
+  inset: 0;
+  content: '';
+}
+
+.cover:focus-visible {
+  outline: 0;
+}
+
+.cover:focus-visible::after {
+  outline: 2px solid var(--lime);
+  outline-offset: -2px;
+}
+
+.actions {
+  position: relative;
+  z-index: 1;
+}
+
+.linked:hover {
   background: rgb(143 214 193 / 8%);
 }
 

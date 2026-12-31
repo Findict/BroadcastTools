@@ -57,22 +57,22 @@ To decide: who can nominate (editors, stewards or broadcasters), whether the vot
 ## Steward reports and penalties
 Stewards add reports to a race, one per incident. They work out the new finishing order themselves, outside the site, and only enter it here.
 
-- [ ] A report has:
+- [x] A report has:
   - the drivers involved, each with their penalty as text, if any (32 characters at most)
   - for each of them, the number of positions they dropped in this race
   - a video of the incident (YouTube link)
   - a description of the incident
   - a verdict
-- [ ] A report starts as a draft. As long as it is one, its drivers are shown as "Under investigation" in the results of the race
-- [ ] A quick way to put an incident under investigation: pick the race and the drivers, and the rest can be filled in later
+- [x] A report starts as a draft. As long as it is one, its drivers are shown as "Under investigation" in the results of the race
+- [x] A quick way to put an incident under investigation: pick the race and the drivers, and the rest can be filled in later
 - [ ] The final order of a race, which stewards can arrange however they like:
   - publishing a report shows the order first, with the dropped positions already filled in as a suggestion. The stewards change what they want, and the order counts as soon as the report is published
   - changing, unpublishing or deleting a published report shows the order again, to check whether it is still right
   - a driver who finished can't end up behind one who did not finish
-- [ ] Show penalties in the results of the race:
+- [x] Show penalties in the results of the race:
   - one penalty: its text, as a link to the report
   - more than one: "2 penalties", which opens a list of them, each with a link to its report
-- [ ] A part "Steward reports" under each race, with all published reports of that race
+- [x] A part "Steward reports" under each race, with all published reports of that race
 
 How to keep the final order safe:
 - There is one final order per race, not one per report. So it doesn't matter in which order penalties count, and changing a report never applies anything twice.
