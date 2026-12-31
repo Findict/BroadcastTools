@@ -35,6 +35,7 @@ export function buildCalendar(races: Race[], seasons: Season[], siteUrl: string,
   const events = races.flatMap((race) => {
     if (race.startTime === null) return []
     const start = toMoment(race.startTime)
+    const url = `${siteUrl}/races/${race.id}`
     const details = [titles.get(race.seasonId), race.roundNumber === null ? null : `Round ${race.roundNumber}`, race.laps === null ? null : `${race.laps} laps`]
     return [
       'BEGIN:VEVENT',
@@ -43,8 +44,9 @@ export function buildCalendar(races: Race[], seasons: Season[], siteUrl: string,
       `DTSTART:${stamp(start)}`,
       `DTEND:${stamp(new Date(start.getTime() + HOURS * 3_600_000))}`,
       `SUMMARY:${escape(`SSR: ${race.title}`)}`,
-      `DESCRIPTION:${escape(details.filter(Boolean).join(', '))}`,
-      `URL:${siteUrl}/races/${race.id}`,
+      // Not every calendar app shows the URL of an event, so it is in the text too.
+      `DESCRIPTION:${escape(`${details.filter(Boolean).join(', ')}\n${url}`)}`,
+      `URL:${url}`,
       'END:VEVENT',
     ]
   })

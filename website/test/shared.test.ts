@@ -25,6 +25,12 @@ describe('the calendar', () => {
     expect(text).toContain('DTEND:20270704T190000Z')
   })
 
+  it('links to the race, also in the text', () => {
+    const lines = text.replaceAll('\r\n ', '').split('\r\n')
+    expect(lines).toContain('DESCRIPTION:Season 9\\, Round 3\\, 50 laps\\nhttps://site.test/races/5')
+    expect(lines).toContain('URL:https://site.test/races/5')
+  })
+
   it('follows the rules for calendar files', () => {
     expect(text).toContain('SUMMARY:SSR: São Paulo\\, night race\\; long\r\n')
     expect(text.replaceAll('\r\n', '')).not.toMatch(/[\r\n]/)
