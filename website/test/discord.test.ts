@@ -95,7 +95,16 @@ describe('a new article', () => {
       channel: 'website-news',
       content: 'New article',
       allowed_mentions: { parse: [] },
-      embeds: [{ title: 'A \\*new\\* @everyone', description: 'Read this first.', url: `https://site.test/league/articles/${id}`, image: { url: expect.stringContaining(`https://api.test/api/previews/articles/${id}?v=`) } }],
+      embeds: [
+        {
+          author: { name: 'SSR Grand Prix Classics', icon_url: 'https://site.test/league/logo.png' },
+          title: 'A \\*new\\* @everyone',
+          description: 'Read this first.',
+          url: `https://site.test/league/articles/${id}`,
+          image: { url: expect.stringContaining(`https://api.test/api/previews/articles/${id}?v=`) },
+        },
+      ],
+      components: [{ components: [{ label: 'Read the article', url: `https://site.test/league/articles/${id}` }] }],
     })
 
     await edit(id, true, { text: 'Corrected' })
@@ -117,6 +126,14 @@ describe('a new article', () => {
     expect(api.messages[0].content).toBe('New article by Under\\_score')
   })
 
+  it('has the logo of the site next to its name', async () => {
+    await choose(NEWS)
+    await api.env.DB.prepare('UPDATE site_settings SET logo_id = (SELECT MIN(id) FROM logos)').run()
+    const { version } = (await api.env.DB.prepare('SELECT version FROM logos ORDER BY id LIMIT 1').first<{ version: string }>())!
+    await api.call('POST', '/api/discord/test', undefined, boss)
+    expect(api.messages[0].embeds[0].author.icon_url).toBe(`https://api.test/api/logos/${version}`)
+  })
+
   it('can be tried again when Discord refused it', async () => {
     await choose(NEWS)
     const id = await add()
@@ -135,8 +152,7 @@ describe('a new article', () => {
     await api.env.DB.prepare('UPDATE articles SET published_at = 9999999999 WHERE id = ?').bind(id).run()
     expect((await api.call('POST', '/api/discord/test', undefined, boss)).status).toBe(204)
     expect(api.messages[0].content).toMatch(/^Test: New article/)
-    // It has no picture in the database, so this is the one of the last build.
-    expect(api.messages[0].embeds[0]).toMatchObject({ title: 'Newest', image: { url: expect.stringContaining(`https://site.test/league/previews/articles/${id}.jpg?v=`) } })
+    expect(api.messages[0]).toMatchObject({ embeds: [{ title: 'Newest' }], components: [{}] })
     expect((await post(id)).body.isPosted).toBe(true)
   })
 

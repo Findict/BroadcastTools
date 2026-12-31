@@ -20,7 +20,8 @@ const [CATEGORY, TEXT_KINDS] = [4, [0, 5]]
 /** Each server takes a request, and Cloudflare allows 50 of those at a time. */
 const MAX_SERVERS = 20
 
-const TEAL = 0x4fc3a5
+/** Like the border of the pictures. */
+const GOLD = 0xe0aa35
 
 interface Channel {
   id: string
@@ -112,10 +113,10 @@ export async function sendTest(context: Context) {
   if (channelId === null) throw new HttpError(409, 'Choose a channel first.')
   const newest = await env.DB.prepare('SELECT id FROM articles WHERE published_at IS NOT NULL ORDER BY published_at DESC, id DESC LIMIT 1').first<{ id: number }>()
   if (newest) {
-    const { content, embeds } = await describeArticle(context, newest.id)
-    await send(env, channelId, { content: `Test: ${content}`, embeds })
+    const message = await describeArticle(context, newest.id)
+    await send(env, channelId, { ...message, content: `Test: ${message.content}` })
   } else {
-    await send(env, channelId, { embeds: [{ color: TEAL, title: 'This is a test', url: env.SITE_URL, description: 'New articles on the website will be posted here.' }] })
+    await send(env, channelId, { embeds: [{ color: GOLD, title: 'This is a test', url: env.SITE_URL, description: 'New articles on the website will be posted here.' }] })
   }
   return done()
 }
@@ -126,25 +127,28 @@ const send = (env: Env, channelId: string, message: object) => ask(env, `/channe
 /** Shows a text as it was typed, without formatting. */
 const escape = (text: string) => text.replace(/[\\*_~`|[\]<>#]/g, '\\$&')
 
+/** Everything of the message is made here, so it doesn't depend on what Discord finds behind a link. */
 async function describeArticle({ env, url }: Context, articleId: number) {
-  const { title, intro, author, hasPreview } = (await env.DB.prepare(
-    `SELECT a.title, a.intro, d.name AS author, EXISTS (SELECT 1 FROM article_previews WHERE article_id = a.id) AS hasPreview FROM articles a
+  const { title, intro, author, logo } = (await env.DB.prepare(
+    `SELECT a.title, a.intro, d.name AS author, (SELECT l.version FROM site_settings s JOIN logos l ON l.id = s.logo_id) AS logo FROM articles a
      LEFT JOIN claims c ON c.user_id = a.author_id AND c.status = 'confirmed' LEFT JOIN drivers d ON d.id = c.driver_id WHERE a.id = ?`,
-  ).bind(articleId).first<{ title: string; intro: string; author: string | null; hasPreview: number }>())!
-  // Without a picture of the browser, there is one from the last build of the site.
-  const picture = hasPreview === 1 ? `${url.origin}/api/previews/articles/${articleId}` : `${env.SITE_URL}/previews/articles/${articleId}.jpg`
+  ).bind(articleId).first<{ title: string; intro: string; author: string | null; logo: string | null }>())!
+  const page = `${env.SITE_URL}/articles/${articleId}`
   return {
     content: author ? `New article by ${escape(author)}` : 'New article',
     embeds: [
       {
-        color: TEAL,
+        color: GOLD,
+        author: { name: 'SSR Grand Prix Classics', url: env.SITE_URL, icon_url: logo ? `${url.origin}/api/logos/${logo}` : `${env.SITE_URL}/logo.png` },
         title: escape(title),
-        url: `${env.SITE_URL}/articles/${articleId}`,
+        url: page,
         description: escape(intro),
         // Discord may still know this address from before.
-        image: { url: `${picture}?v=${now()}` },
+        image: { url: `${url.origin}/api/previews/articles/${articleId}?v=${now()}` },
       },
     ],
+    // A row with one button, of the kind that opens a page.
+    components: [{ type: 1, components: [{ type: 2, style: 5, label: 'Read the article', url: page }] }],
   }
 }
 

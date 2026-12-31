@@ -2,6 +2,8 @@
 import { computed, ref } from 'vue'
 import type { DiscordSettings } from '../../shared/league'
 import { call } from '../api'
+import { articles, loadArticles } from '../articles'
+import { savePreview } from '../preview'
 import { save } from '../store'
 
 /** Where the bot posts new articles. */
@@ -32,6 +34,10 @@ async function submit() {
 
 async function test() {
   isBusy.value = true
+  // An older article has no picture that Discord can get, as only publishing makes one.
+  await loadArticles()
+  const newest = articles.value?.[0]
+  if (newest) await savePreview(`/articles/${newest.id}`, { type: 'article', article: newest })
   await save(() => call('POST', '/discord/test'), 'Sent, have a look in Discord')
   isBusy.value = false
 }

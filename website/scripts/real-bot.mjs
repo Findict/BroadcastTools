@@ -11,28 +11,36 @@ export function createRealBot(site, discordUrl = 'https://discord.com') {
   const ask = (path, init, usedToken = token) =>
     fetch(`${discordUrl}/api/v10/${path}`, { ...init, headers: { ...init?.headers, Authorization: `Bot ${usedToken}`, 'User-Agent': `DiscordBot (${PUBLIC_SITE}, 1.0)` }, signal: AbortSignal.timeout(10_000) })
 
-  const getPicture = async (url) => {
-    const response = await fetch(url, { signal: AbortSignal.timeout(5000) }).catch(() => null)
-    return response?.ok && response.headers.get('Content-Type')?.startsWith('image/') ? response.blob() : null
+  /** Replaces the addresses of this computer. Pictures go along with the message, as Discord can't get them from here. */
+  async function prepare(message, files) {
+    const embeds = await Promise.all((message.embeds ?? []).map(async ({ image, author, ...embed }) => {
+      const [picture, icon] = await Promise.all([files && attach(files, image?.url), files && attach(files, author?.icon_url)])
+      return { ...embed, ...(author && { author: { name: author.name, url: author.url, ...(icon && { icon_url: icon }) } }), ...(picture && { image: { url: picture } }) }
+    }))
+    return JSON.parse(JSON.stringify({ ...message, embeds }).replaceAll(site, PUBLIC_SITE))
+  }
+
+  async function attach(files, url) {
+    const response = url && (await fetch(url, { signal: AbortSignal.timeout(5000) }).catch(() => null))
+    const type = /^image\/(png|jpeg|webp)$/.exec(response?.headers?.get('Content-Type') ?? '')?.[1]
+    if (!type || !response.ok) return null
+    const content = await response.blob()
+    const name = `picture${files.length}.${type}`
+    files.push({ name, content })
+    return `attachment://${name}`
   }
 
   async function post(path, message) {
-    const embeds = (message.embeds ?? []).map(({ image, ...embed }) => ({ ...embed, url: embed.url?.replace(site, PUBLIC_SITE) }))
-    const send = (value, picture) => {
+    const send = (value, files) => {
       const form = new FormData()
       form.set('payload_json', JSON.stringify(value))
-      if (picture) form.set('files[0]', picture, 'preview.jpg')
+      files.forEach(({ name, content }, i) => form.set(`files[${i}]`, content, name))
       return ask(path, { method: 'POST', body: form })
     }
-    // Discord can't get a picture from this computer, so it goes with the message.
-    const url = message.embeds?.[0]?.image?.url
-    const picture = url && (await getPicture(url))
-    if (picture) {
-      const response = await send({ ...message, embeds: embeds.map((embed, i) => (i === 0 ? { ...embed, image: { url: 'attachment://preview.jpg' } } : embed)) }, picture)
-      // That needs a permission which the bot doesn't need on the real site.
-      if (response.status !== 403) return response
-    }
-    return send({ ...message, embeds })
+    const files = []
+    const response = await send(await prepare(message, files), files)
+    // Files need a permission which the bot doesn't need on the real site.
+    return response.status === 403 && files.length > 0 ? send(await prepare(message), []) : response
   }
 
   return {

@@ -15,8 +15,8 @@ let refusesFiles = false
 
 const bot = (method: string, body?: object, origin = SITE) =>
   fetch(`${relay.url}/bot`, { method, headers: { Origin: origin, 'Content-Type': 'application/json' }, body: body && JSON.stringify(body) })
-const post = (embed: object) =>
-  fetch(`${relay.url}/api/v10/channels/12/messages`, { method: 'POST', headers: { Authorization: `Bot ${BOT_TOKEN}` }, body: JSON.stringify({ content: 'New article', embeds: [embed] }) })
+const post = (embed: object, rest = {}) =>
+  fetch(`${relay.url}/api/v10/channels/12/messages`, { method: 'POST', headers: { Authorization: `Bot ${BOT_TOKEN}` }, body: JSON.stringify({ content: 'New article', embeds: [embed], ...rest }) })
 const payload = () => JSON.parse(received.at(-1)!.form!.get('payload_json') as string)
 
 beforeAll(async () => {
@@ -51,10 +51,16 @@ describe('a real bot on the test site', () => {
     expect(answer).not.toContain(TOKEN)
   })
 
-  it('sends the picture along, and links to the real site', async () => {
-    expect((await post({ title: 'News', url: `${SITE}/articles/6`, image: { url: pictureUrl } })).status).toBe(200)
+  it('sends the pictures along, and links to the real site', async () => {
+    const embed = { title: 'News', url: `${SITE}/articles/6`, author: { name: 'SSR', url: SITE, icon_url: pictureUrl }, image: { url: pictureUrl } }
+    expect((await post(embed, { components: [{ url: `${SITE}/articles/6` }] })).status).toBe(200)
     expect(received.at(-1)).toMatchObject({ path: '/api/v10/channels/12/messages', authorization: `Bot ${TOKEN}` })
-    expect(payload().embeds).toEqual([{ title: 'News', url: 'https://ssr.findict.net/articles/6', image: { url: 'attachment://preview.jpg' } }])
+    const { embeds, components } = payload()
+    const names = ['files[0]', 'files[1]'].map((key) => `attachment://${(received.at(-1)!.form!.get(key) as File).name}`)
+    expect(embeds[0]).toMatchObject({ url: 'https://ssr.findict.net/articles/6', author: { name: 'SSR', url: 'https://ssr.findict.net' } })
+    expect([embeds[0].image.url, embeds[0].author.icon_url].sort()).toEqual(names.sort())
+    expect(new Set(names).size).toBe(2)
+    expect(components).toEqual([{ url: 'https://ssr.findict.net/articles/6' }])
     expect(await (received.at(-1)!.form!.get('files[0]') as File).text()).toBe('picture')
   })
 
