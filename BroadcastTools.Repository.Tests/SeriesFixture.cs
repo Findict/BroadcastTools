@@ -81,6 +81,14 @@ internal sealed class SeriesFixture : IDisposable
         db.SaveChanges();
     }
 
+    /// <summary>Puts a driver behind everyone else of the race.</summary>
+    public void Disqualify(int raceId, int driverId)
+    {
+        using var db = CreateContext();
+        db.DriverResults.Single(r => r.RaceId == raceId && r.DriverId == driverId).IsDisqualified = true;
+        db.SaveChanges();
+    }
+
     public async Task<SerieDetails> Load()
     {
         await using var db = CreateContext();

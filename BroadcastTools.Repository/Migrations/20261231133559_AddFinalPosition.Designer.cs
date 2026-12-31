@@ -101,6 +101,9 @@ namespace BroadcastTools.Repository.Migrations
                     b.Property<bool>("HadFastestLap")
                         .HasColumnType("INTEGER");
 
+                    b.Property<bool>("IsDisqualified")
+                        .HasColumnType("INTEGER");
+
                     b.Property<int>("Position")
                         .HasColumnType("INTEGER");
 

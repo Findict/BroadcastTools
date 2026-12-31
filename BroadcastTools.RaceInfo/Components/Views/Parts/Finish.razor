@@ -2,7 +2,7 @@
 @using BroadcastTools.RaceInfo.Constants
 @using BroadcastTools.Repository.Models.Output
 
-<span class="finish @Medal @(Result.FastestLap ? "finish-fastest" : "")" title="@Description">@(IsUnplaced ? "DNF" : Result.Position)</span>
+<span class="finish @Medal @(Result.FastestLap ? "finish-fastest" : "")" title="@Description">@(Result.IsDisqualified ? "DSQ" : IsUnplaced ? "DNF" : Result.Position)</span>
 
 @code {
     [Parameter, EditorRequired]
@@ -11,12 +11,12 @@
     private bool IsDnf => Result.Status == DriverStateColumn.Dnf;
 
     /// <summary>Some who retired still got points for their position.</summary>
-    private bool IsUnplaced => IsDnf && Result.Points == 0;
+    private bool IsUnplaced => Result.IsDisqualified || (IsDnf && Result.Points == 0);
 
     private string Medal => IsUnplaced ? "finish-dnf" : Result.Position is >= 1 and <= 3 ? $"finish-{Result.Position}" : "";
 
     private string Description =>
-        (IsUnplaced ? "Did not finish" : IsDnf ? $"P{Result.Position}, did not finish" : $"P{Result.Position}")
+        (Result.IsDisqualified ? "Disqualified" : IsUnplaced ? "Did not finish" : IsDnf ? $"P{Result.Position}, did not finish" : $"P{Result.Position}")
         + (Result.FastestLap ? ", fastest lap" : "")
         + $", {Result.Points} {(Result.Points == 1 ? "point" : "points")}";
 }

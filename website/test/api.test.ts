@@ -26,9 +26,9 @@ afterAll(() => api.stop())
 
 describe('signing in', () => {
   it('makes the owner admin, and nobody else', async () => {
-    expect(await me(boss)).toMatchObject({ name: 'Boss (admin)', permissions: ['admin'], claim: null })
-    expect(await me(speedy)).toMatchObject({ name: 'Speedy', permissions: [] })
-    expect(await me(rookie)).toMatchObject({ name: 'rookie', permissions: [] })
+    expect(await me(boss)).toMatchObject({ name: 'Boss (admin)', roles: ['admin'], claim: null })
+    expect(await me(speedy)).toMatchObject({ name: 'Speedy', roles: [] })
+    expect(await me(rookie)).toMatchObject({ name: 'rookie', roles: [] })
   })
 
   it('goes back to the site and nowhere else', async () => {
@@ -71,7 +71,7 @@ describe('signing in', () => {
   })
 })
 
-describe('permissions', () => {
+describe('roles', () => {
   const example = (path: string) => path.replaceAll(':', '999999').replaceAll('*', 'x')
 
   it('only lets visitors read', () => {
@@ -86,40 +86,46 @@ describe('permissions', () => {
     if (access !== 'user') expect((await api.call(method, example(path), undefined, speedy)).status).toBe(access === 'app' ? 401 : 403)
   })
 
-  const allow = (user: number, ...list: string[]) => api.call('PUT', `/api/members/${user}/permissions`, { permissions: list }, boss)
+  const allow = (user: number, ...list: string[]) => api.call('PUT', `/api/members/${user}/access`, { roles: list, posting: 'free' }, boss)
 
-  it.each(['steward', 'editor', 'publisher', 'admin'])('only lets a %s do what that permission is for', async (permission) => {
-    expect((await allow(ids.speedy, permission)).status).toBe(204)
+  it.each([
+    ['steward', ['submit', 'results']],
+    ['broadcaster', ['submit']],
+    ['editor', ['writing']],
+    ['admin', ['submit', 'results', 'writing', 'admin']],
+  ])('only lets a %s do %s', async (role, allowed) => {
+    expect((await allow(ids.speedy, role)).status).toBe(204)
     for (const [method, path, access] of routes) {
       if (access === 'public' || access === 'user' || access === 'app') continue
       const { status } = await api.call(method, example(path), undefined, speedy)
-      if (access === permission || permission === 'admin') expect(status, `${method} ${path}`).not.toBe(403)
+      if (allowed.includes(access)) expect(status, `${method} ${path}`).not.toBe(403)
       else expect(status, `${method} ${path}`).toBe(403)
     }
     await allow(ids.speedy)
-    expect((await me(speedy)).permissions).toEqual([])
+    expect((await me(speedy)).roles).toEqual([])
   })
 
   it('lets someone have more than one, and lose them again', async () => {
-    await allow(ids.speedy, 'steward', 'publisher', 'steward')
-    expect((await me(speedy)).permissions.sort()).toEqual(['publisher', 'steward'])
+    await allow(ids.speedy, 'steward', 'editor', 'steward')
+    expect((await me(speedy)).roles.sort()).toEqual(['editor', 'steward'])
     const added = await api.call('POST', '/api/drivers', { name: 'By a steward' }, speedy)
     expect(added.status).toBe(201)
     expect((await api.call('DELETE', `/api/drivers/${added.body.id}`, undefined, speedy)).status).toBe(204)
-    expect((await api.call('PUT', `/api/members/${ids.speedy}/permissions`, { permissions: ['admin'] }, speedy)).status).toBe(403)
+    expect((await api.call('PUT', `/api/members/${ids.speedy}/access`, { roles: ['admin'], posting: 'free' }, speedy)).status).toBe(403)
     await allow(ids.speedy)
     expect((await api.call('POST', '/api/drivers', { name: 'Not any more' }, speedy)).status).toBe(403)
   })
 
-  it('refuses permissions that do not exist, and keeps the old ones', async () => {
+  it('refuses roles that do not exist, and keeps the old ones', async () => {
     await allow(ids.speedy, 'editor')
-    for (const list of [['king'], [1], 'admin', undefined]) expect((await api.call('PUT', `/api/members/${ids.speedy}/permissions`, { permissions: list }, boss)).status).toBe(400)
-    expect((await me(speedy)).permissions).toEqual(['editor'])
+    for (const list of [['king'], [1], 'admin', undefined]) expect((await api.call('PUT', `/api/members/${ids.speedy}/access`, { roles: list, posting: 'free' }, boss)).status).toBe(400)
+    expect((await me(speedy)).roles).toEqual(['editor'])
     await allow(ids.speedy)
   })
 
   it('never takes the rights of the owner', async () => {
     expect((await allow(ids.boss)).status).toBe(409)
+    expect((await allow(ids.boss, 'admin')).status).toBe(204)
   })
 
   it('only accepts the site itself in a browser', async () => {

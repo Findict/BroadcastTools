@@ -70,14 +70,16 @@ Now you can sign in on the site, and you are admin right away.
 ## Who can do what
 
 - **Everyone** can see everything, without signing in.
-- **Signed in with Discord**: can claim one driver profile, and sees their own results on the home page. Once an admin confirmed that profile, they can change their nationality, write reports about their races, and ask for another display name and nickname, which an admin has to approve under **Manage → Members**.
+- **Signed in with Discord**: can claim one driver profile, and sees their own results on the home page. Once an admin confirmed that profile, they can change their nationality, write reports about their races, and ask for another display name and nickname, which an admin has to approve under **Manage → Members**. This is the role **Driver**, which nobody has to give.
 
-On top of that, an admin can give someone permissions under **Manage → Members**. They stand side by side, so someone can have more than one:
+The other roles come from an admin, under **Manage → Members**. Someone can have more than one:
 
-- **Steward**: can change seasons, races, results, teams, drivers, logos and scoring tables, and write steward reports.
-- **Editor**: can write articles.
-- **Post updates**: can publish from the broadcasting app. That includes changes to the season, its teams and its drivers.
-- **Admin**: can do all of the above, confirm and change who belongs to which driver, and decide who has which permissions. Under **Manage → This site** they can replace the logo next to the title and the Discord link.
+- **Steward**: can change seasons, races, results, teams, drivers, logos and scoring tables, and write steward reports. Can also publish from the broadcasting app.
+- **Broadcaster**: can only publish from the broadcasting app. That includes changes to the season, its teams and its drivers.
+- **Editor**: can write articles, and approve or flag the race reports that drivers write.
+- **Admin**: can do all of the above, confirm and change who belongs to which driver, give roles, and restrict or ban drivers who write race reports. Under **Manage → This site** they can replace the logo next to the title and the Discord link.
+
+In the code, a role is a set of permissions. Which ones is in one place: `shared/league.ts`.
 
 Whoever is in `ADMIN_DISCORD_IDS` is always admin.
 
@@ -87,13 +89,13 @@ Nobody has to enter results twice: the broadcasting app has a **Publish to websi
 
 To connect the app, which is needed once on each computer:
 
-1. Sign in on the site as someone who may post updates and go to **Manage → Broadcasting app**.
+1. Sign in on the site as a steward or broadcaster and go to **Manage → Broadcasting app**.
 2. Choose **Make a connection code** and copy it.
 3. In the app, choose **Publish to website** and paste the code.
 
 Good to know:
 
-- The site checks with every use whether the person who made the code may still post updates. Someone who lost that permission can't publish any more. Removing the code on that same page works right away too.
+- The site checks with every use whether the person who made the code still has the right role. Someone who lost it can't publish any more. Removing the code on that same page works right away too.
 - Publishing never deletes anything. What is only on the site stays there, and the app shows that as well.
 - What is empty in the app doesn't erase what is on the site. A logo that is already on the site keeps its picture.
 - Names of drivers that an admin approved on the site are not changed by the app, and neither is a nationality that a driver chose.
@@ -103,7 +105,7 @@ Good to know:
 
 Stewards can put drivers under investigation, on the page of a race or under **Manage**. That starts a report as a draft. Until it is published, visitors only see that those drivers are under investigation: the API sends nothing else of a draft to them. After that, the report is on the page of the race, and the penalties are in the results with a link to it.
 
-When a report is published, the steward also sees the order of the race, with the dropped positions of that report already in it, and can change it. That **final order** counts for the points and all standings. The result on track is kept next to it, which is the one that you see when you edit the results. When the result on track changes later on, by hand or from the broadcasting app, the final order stays and the site asks the stewards to check it. The broadcasting app gets the final order with **Get data from website**.
+When a report is published, the steward also sees the order of the race, with the penalties of that report already in it, and can change it. Stewards can also change the order without a report, to correct a mistake. First come the drivers who finished, then those who did not, and then those who are disqualified, who get no points. That **final order** counts for the points and all standings. The result on track is kept next to it, which is the one that you see when you edit the results. When the result on track changes later on, by hand or from the broadcasting app, the final order stays and the site asks the stewards to check it. The broadcasting app gets the final order with **Get data from website**. Its standings use it, but race control always shows the result on track.
 
 ## Articles
 
@@ -113,7 +115,9 @@ The text can have headings, lists, quotes, links, bold and italic (see `shared/t
 
 ## Race reports by drivers
 
-Whoever has a confirmed driver profile can write one report about each race that they were in, on the page of that race or under **Me**. It is on the page of the race and of the driver right away. Admins can change, hide or delete reports under **Manage → Race reports by drivers**. Under **Manage → Members** they choose for each person whether their reports go online right away, only after approval, or whether they can't post at all. What is already online stays there when that choice changes.
+Whoever has a confirmed driver profile can write one report about each race that they were in, on the page of that race or under **Me**. It is on the page of the race and of the driver right away. Under **Manage → Members**, admins choose for each person whether their reports go online right away, only after approval (restricted), or whether they can't post at all (banned). What is already online stays there when that choice changes.
+
+Under **Manage → Race reports by drivers**, editors approve the reports of restricted drivers, but not their own. When something is wrong with a report, they can flag it. It leaves the site right away, the driver becomes restricted, and admins see it under **Manage**, with a number in the menu. Only an admin can put a flagged report back. Admins can also change, hide and delete all reports.
 
 In the code these are called "stories", because "reports" are those of the stewards.
 

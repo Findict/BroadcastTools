@@ -97,6 +97,15 @@ public sealed class DatabaseReplacerTests : IDisposable
     }
 
     [Fact]
+    public async Task Someone_who_is_disqualified_gets_no_points()
+    {
+        await DatabaseReplacer.Replace(_db, CreateLeague() with { FinalPositions = [new(20, 32, 1), new(20, 31, 2, true)] }, _images);
+
+        var serie = (await new SeriesProcessor(_db).GetSerieAsync(3))!;
+        Assert.Equal([(31, 0, true), (32, 10, false)], serie.Participants.OrderBy(p => p.DriverId).Select(p => (p.DriverId, p.Points, p.Results.Single().IsDisqualified)));
+    }
+
+    [Fact]
     public async Task It_replaces_what_was_there_and_keeps_what_only_this_app_knows()
     {
         AddOwnData();

@@ -1,23 +1,30 @@
 <script setup lang="ts">
 import { computed, ref } from 'vue'
 import { useRouter } from 'vue-router'
-import type { OwnStory } from '../../../shared/stories'
-import { call } from '../../api'
 import AppIcon from '../../components/AppIcon.vue'
 import InvestigationDialog from '../../components/InvestigationDialog.vue'
 import RankRow from '../../components/RankRow.vue'
 import SeasonDialog from '../../components/SeasonDialog.vue'
-import { formatPeriod, seasonName, statusName } from '../../format'
-import { may, useLeague } from '../../store'
+import { formatPeriod, plural, seasonName, statusName } from '../../format'
+import { loadMe, may, me, todoCount, useLeague } from '../../store'
 
 const league = useLeague()
 const router = useRouter()
 const isAdding = ref(false)
 const isInvestigating = ref(false)
 
-/** The number of race reports that need approval. */
-const waiting = ref(0)
-if (may('admin')) call<OwnStory[]>('GET', '/stories').then((all) => (waiting.value = all.filter((s) => s.status === 'waiting').length), () => undefined)
+// Others can have added something since this visitor came to the site.
+void loadMe()
+
+const todo = computed(() => {
+  const { flagged, stories, claims, names } = me.value!.todo
+  return [
+    { count: flagged, name: `${plural(flagged, 'race report')} flagged by an editor`, sub: 'Not on the site until you decide', to: '/manage/stories' },
+    { count: stories, name: `${plural(stories, 'race report')} waiting for approval`, sub: 'Of drivers who are restricted', to: '/manage/stories' },
+    { count: claims, name: `${plural(claims, 'driver profile')} to confirm`, sub: 'Is it really them?', to: '/manage/members' },
+    { count: names, name: `${plural(names, 'request')} for other names`, sub: 'Of drivers, for their own profile', to: '/manage/members' },
+  ].filter((t) => t.count > 0)
+})
 
 function raceName(id: number) {
   const race = league.value.races.get(id)!
@@ -35,7 +42,11 @@ const ordersToCheck = computed(() => league.value.data.ordersToCheck.map((id) =>
 <template>
   <div class="page">
     <h1>Manage</h1>
-    <section v-if="may('steward') && league.data.results.length > 0" class="panel">
+    <section v-if="me && todoCount > 0" class="panel todo">
+      <h2>To do</h2>
+      <RankRow v-for="item in todo" :key="item.name" :name="item.name" :sub="item.sub" :to="item.to"><AppIcon name="right" /></RankRow>
+    </section>
+    <section v-if="may('results') && league.data.results.length > 0" class="panel">
       <div class="spread">
         <h2>Stewards</h2>
         <button class="button" @click="isInvestigating = true"><AppIcon name="plus" />New investigation</button>
@@ -46,7 +57,7 @@ const ordersToCheck = computed(() => league.value.data.ordersToCheck.map((id) =>
     </section>
 
     <div class="columns">
-      <section v-if="may('steward')" class="panel">
+      <section v-if="may('results')" class="panel">
         <div class="spread">
           <h2>Seasons</h2>
           <button class="button" @click="isAdding = true"><AppIcon name="plus" />New season</button>
@@ -56,17 +67,23 @@ const ordersToCheck = computed(() => league.value.data.ordersToCheck.map((id) =>
 
       <section class="panel">
         <h2>Everything else</h2>
-        <RankRow v-if="may('admin')" name="Members" sub="Confirm profiles and new names, and decide who can change things" to="/manage/members"><AppIcon name="right" /></RankRow>
-        <RankRow v-if="may('editor')" name="Articles" sub="Write news and stories for the home page" to="/manage/articles"><AppIcon name="right" /></RankRow>
-        <RankRow v-if="may('admin')" name="Race reports by drivers" :sub="waiting > 0 ? `${waiting} waiting for approval` : 'Approve, change, hide or delete them'" to="/manage/stories"><AppIcon name="right" /></RankRow>
+        <RankRow v-if="may('admin')" name="Members" sub="Confirm profiles and new names, and decide who has which role" to="/manage/members"><AppIcon name="right" /></RankRow>
+        <RankRow v-if="may('writing')" name="Articles" sub="Write news and stories for the home page" to="/manage/articles"><AppIcon name="right" /></RankRow>
+        <RankRow v-if="may('writing')" name="Race reports by drivers" sub="Approve and flag them" to="/manage/stories"><AppIcon name="right" /></RankRow>
         <RankRow v-if="may('admin')" name="This site" sub="The logo next to the title, and the Discord link" to="/manage/site"><AppIcon name="right" /></RankRow>
-        <RankRow v-if="may('steward')" name="Drivers" sub="Open a driver to change their name, nickname or flag" to="/drivers"><AppIcon name="right" /></RankRow>
-        <RankRow v-if="may('steward')" name="Scoring tables" sub="How many points each position gives" to="/manage/scoring"><AppIcon name="right" /></RankRow>
-        <RankRow v-if="may('publisher')" name="Broadcasting app" sub="Send results from the app straight to this site" to="/manage/app"><AppIcon name="right" /></RankRow>
-        <RankRow v-if="may('steward')" name="Logos" sub="The pictures of the teams and seasons" to="/manage/logos"><AppIcon name="right" /></RankRow>
+        <RankRow v-if="may('results')" name="Drivers" sub="Open a driver to change their name, nickname or flag" to="/drivers"><AppIcon name="right" /></RankRow>
+        <RankRow v-if="may('results')" name="Scoring tables" sub="How many points each position gives" to="/manage/scoring"><AppIcon name="right" /></RankRow>
+        <RankRow v-if="may('submit')" name="Broadcasting app" sub="Send results from the app straight to this site" to="/manage/app"><AppIcon name="right" /></RankRow>
+        <RankRow v-if="may('results')" name="Logos" sub="The pictures of the teams and seasons" to="/manage/logos"><AppIcon name="right" /></RankRow>
       </section>
     </div>
     <InvestigationDialog v-if="isInvestigating" @close="isInvestigating = false" />
     <SeasonDialog v-if="isAdding" :season="null" @close="isAdding = false" @added="(id) => router.push(`/manage/seasons/${id}`)" />
   </div>
 </template>
+
+<style scoped>
+.todo {
+  border-color: var(--gold);
+}
+</style>

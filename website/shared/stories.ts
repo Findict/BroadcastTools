@@ -11,10 +11,19 @@ export interface Story {
 
 export type StoryStatus = 'visible' | 'waiting' | 'hidden'
 
-/** What the driver and admins see of it. */
+/** What the driver sees of it. */
 export interface OwnStory extends Story {
   status: StoryStatus
   revision: number
+}
+
+/** What editors and admins see of it. */
+export interface ManagedStory extends OwnStory {
+  /** The account that wrote it, if that is still there. */
+  userId: number | null
+  posting: Posting | null
+  /** Only an admin can decide about it then. */
+  flag: { by: string | null; reason: string | null; at: number } | null
 }
 
 export const postings = ['free', 'approval', 'blocked'] as const
@@ -23,3 +32,4 @@ export const postings = ['free', 'approval', 'blocked'] as const
 export type Posting = (typeof postings)[number]
 
 export const MAX_STORY = 10_000
+export const MAX_FLAG_REASON = 500

@@ -11,6 +11,9 @@
 
         /// <summary>Only for what has to know how it was on track, such as race control.</summary>
         public int TrackPosition { get; set; }
+
+        /// <summary>By the stewards. The position is behind everyone else then, and gives no points.</summary>
+        public bool IsDisqualified { get; set; }
         
         public int Points { get; set; }
 

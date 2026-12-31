@@ -1,7 +1,7 @@
-import { applyOrder, byPosition, findOrderError, type OrderRow } from '../shared/finalOrder'
+import { applyOrder, findOrderError, type Place } from '../shared/finalOrder'
 import type { Report, ResultStatus } from '../shared/league'
 import { done, Fields, HttpError, json, now, readBody, type Context, type Env } from './http'
-import { changed, created, id, ORDER, readVideo, save } from './league'
+import { changed, created, id, ORDER, readRows, readVideo, save } from './league'
 
 interface ReportRow {
   id: number
@@ -14,9 +14,12 @@ interface ReportRow {
 }
 
 const REPORTS = `SELECT id, race_id AS raceId, video_id AS videoId, description, verdict, published_at AS publishedAt,
-  (SELECT json_group_array(json_object('driverId', driver_id, 'penalty', penalty, 'dropped', dropped)) FROM report_drivers WHERE report_id = reports.id) AS drivers FROM reports`
+  (SELECT json_group_array(json_object('driverId', driver_id, 'penalty', penalty, 'dropped', dropped, 'isDisqualified', is_disqualified)) FROM report_drivers WHERE report_id = reports.id) AS drivers FROM reports`
 
-const toReport = ({ drivers, ...row }: ReportRow): Report => ({ ...row, drivers: JSON.parse(drivers) })
+const toReport = ({ drivers, ...row }: ReportRow): Report => ({
+  ...row,
+  drivers: (JSON.parse(drivers) as (Omit<Report['drivers'][number], 'isDisqualified'> & { isDisqualified: number })[]).map((d) => ({ ...d, isDisqualified: d.isDisqualified === 1 })),
+})
 
 /** The reports of a race for everyone, so without drafts. */
 export async function listReports(context: Context) {
@@ -37,7 +40,13 @@ export async function getReport(context: Context) {
 async function readDrivers(env: Env, raceId: number, body: Fields) {
   const drivers = body.list('drivers', 'The list of drivers', 100).map((value) => {
     const driver = new Fields(value)
-    return { driverId: driver.int('driverId', 'The driver'), penalty: driver.optionalText('penalty', 'The penalty', 32), dropped: driver.optionalInt('dropped', 'The number of dropped positions', 0, 99) ?? 0 }
+    const isDisqualified = driver.bool('isDisqualified')
+    return {
+      driverId: driver.int('driverId', 'The driver'),
+      penalty: driver.optionalText('penalty', 'The penalty', 32) ?? (isDisqualified ? 'Disqualified' : null),
+      dropped: isDisqualified ? 0 : (driver.optionalInt('dropped', 'The number of dropped positions', 0, 99) ?? 0),
+      isDisqualified,
+    }
   })
   if (drivers.length === 0) throw new HttpError(400, 'Choose at least one driver.')
   if (new Set(drivers.map((d) => d.driverId)).size < drivers.length) throw new HttpError(400, 'A driver is in the report twice.')
@@ -47,6 +56,9 @@ async function readDrivers(env: Env, raceId: number, body: Fields) {
   if (drivers.some((d) => !entered.has(d.driverId))) throw new HttpError(400, 'A driver in the report does not take part in this season.')
   return JSON.stringify(drivers)
 }
+
+const REPORT_DRIVERS = '(report_id, driver_id, penalty, dropped, is_disqualified)'
+const DRIVER_VALUES = "value ->> 'driverId', value ->> 'penalty', value ->> 'dropped', value ->> 'isDisqualified'"
 
 /** Starts as a draft, for which the drivers are enough. */
 export async function addReport(context: Context) {
@@ -58,12 +70,18 @@ export async function addReport(context: Context) {
     await save(
       context.env,
       DB.prepare('INSERT INTO reports (race_id, created_at) VALUES (?, ?) RETURNING id').bind(raceId, now()),
-      DB.prepare(`INSERT INTO report_drivers (report_id, driver_id, penalty, dropped) SELECT (SELECT MAX(id) FROM reports), value ->> 'driverId', value ->> 'penalty', value ->> 'dropped' FROM json_each(?)`).bind(drivers),
+      DB.prepare(`INSERT INTO report_drivers ${REPORT_DRIVERS} SELECT (SELECT MAX(id) FROM reports), ${DRIVER_VALUES} FROM json_each(?)`).bind(drivers),
     ),
   )
 }
 
-const isSame = (a: unknown[], b: unknown[]) => JSON.stringify(a) === JSON.stringify(b)
+const readPlaces = (body: Fields, name: string) =>
+  body.list(name, 'The order of the race', 200).map((value): Place => {
+    const place = new Fields(value)
+    return { driverId: place.int('driverId', 'The driver'), isDisqualified: place.bool('isDisqualified') }
+  })
+
+const isSame = (a: Place[], b: Place[]) => a.length === b.length && a.every((p, i) => p.driverId === b[i].driverId && p.isDisqualified === b[i].isDisqualified)
 
 /** What has to be done to give a race the order of the request. Nothing when it has no results yet. */
 async function readOrder(env: Env, raceId: number, body: Fields): Promise<D1PreparedStatement[]> {
@@ -75,19 +93,19 @@ async function readOrder(env: Env, raceId: number, body: Fields): Promise<D1Prep
   if (track.length === 0) return []
 
   // What the steward saw when making this order. Someone else can have changed it since then.
-  const current = [...applyOrder(track, rows.results as unknown as OrderRow[])].map(([driverId, position]) => ({ driverId, position })).sort(byPosition)
-  const [order, seen] = [body.list('order', 'The order of the race', 200) as number[], body.list('seen', 'The order of the race', 200)]
-  if (!isSame(seen, current.map((r) => r.driverId))) throw new HttpError(409, 'The order of this race changed in the meantime. Please look at it again.')
+  const current = applyOrder(track, readRows(rows.results))
+  const [order, seen] = [readPlaces(body, 'order'), readPlaces(body, 'seen')]
+  if (!isSame(seen, current)) throw new HttpError(409, 'The order of this race changed in the meantime. Please look at it again.')
   const error = findOrderError(track, order)
   if (error) throw new HttpError(400, error)
 
   const remove = env.DB.prepare('DELETE FROM final_order WHERE race_id = ?').bind(raceId)
-  if (isSame(order, track.map((r) => r.driverId))) return [remove]
+  if (isSame(order, track.map((r) => ({ driverId: r.driverId, isDisqualified: false })))) return [remove]
   return [
     remove,
     env.DB.prepare(
-      `INSERT INTO final_order (race_id, driver_id, place, track_position, track_status)
-       SELECT r.race_id, r.driver_id, o.key + 1, r.position, r.status FROM json_each(?2) o JOIN results r ON r.race_id = ?1 AND r.driver_id = o.value`,
+      `INSERT INTO final_order (race_id, driver_id, place, is_disqualified, track_position, track_status)
+       SELECT r.race_id, r.driver_id, o.key + 1, o.value ->> 'isDisqualified', r.position, r.status FROM json_each(?2) o JOIN results r ON r.race_id = ?1 AND r.driver_id = o.value ->> 'driverId'`,
     ).bind(raceId, JSON.stringify(order)),
   ]
 }
@@ -117,7 +135,7 @@ export async function editReport(context: Context) {
     context.env,
     DB.prepare('UPDATE reports SET video_id = ?, description = ?, verdict = ?, published_at = ? WHERE id = ?').bind(readVideo(body), description, verdict, isPublished ? (report.publishedAt ?? now()) : null, report.id),
     DB.prepare('DELETE FROM report_drivers WHERE report_id = ?').bind(report.id),
-    DB.prepare(`INSERT INTO report_drivers (report_id, driver_id, penalty, dropped) SELECT ?1, value ->> 'driverId', value ->> 'penalty', value ->> 'dropped' FROM json_each(?2)`).bind(report.id, drivers),
+    DB.prepare(`INSERT INTO report_drivers ${REPORT_DRIVERS} SELECT ?1, ${DRIVER_VALUES} FROM json_each(?2)`).bind(report.id, drivers),
     ...order,
   )
   return done()

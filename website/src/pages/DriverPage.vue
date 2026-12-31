@@ -33,8 +33,8 @@ watchEffect(() => setTitle(career.value?.driver.name))
 
     <div class="row">
       <button class="button" @click="isShowingCard = true"><AppIcon name="card" />Driver card</button>
-      <button v-if="may('steward')" class="button" @click="isEditing = true">Edit driver</button>
-      <RouterLink v-if="me && !me.claim && !may('steward')" :to="`/me?driver=${id}`" class="button">This is me</RouterLink>
+      <button v-if="may('results')" class="button" @click="isEditing = true">Edit driver</button>
+      <RouterLink v-if="me && !me.claim && !may('results')" :to="`/me?driver=${id}`" class="button">This is me</RouterLink>
     </div>
 
     <div v-if="career.seasons.length > 0" class="columns">

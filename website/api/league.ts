@@ -6,7 +6,7 @@ import { getVideoId } from '../shared/video'
 import { done, Fields, HttpError, json, readBody, type Context, type Env } from './http'
 
 /** Goes up when the shape of the data changes, so browsers don't hold on to the old one. */
-const SHAPE = 5
+const SHAPE = 6
 
 export const MAX_LOGO_BYTES = 200_000
 
@@ -40,7 +40,9 @@ export async function getCalendar({ env }: Context) {
   })
 }
 
-export const ORDER = 'driver_id AS driverId, place, track_position AS trackPosition, track_status AS trackStatus'
+export const ORDER = 'driver_id AS driverId, place, is_disqualified AS isDisqualified, track_position AS trackPosition, track_status AS trackStatus'
+
+export const readRows = (rows: any[]): OrderRow[] => rows.map((row) => ({ ...row, isDisqualified: row.isDisqualified === 1 }))
 
 async function loadLeague(env: Env): Promise<LeagueData> {
   const [seasons, races, teams, drivers, entries, results, scoringTables, points, logos, site, reports, orders] = await env.DB.batch<any>([
@@ -70,7 +72,7 @@ async function loadLeague(env: Env): Promise<LeagueData> {
 
   const finalOrders = [...new Set(orders.results.map((o) => o.raceId as number))].map((raceId) => ({
     raceId,
-    rows: orders.results.filter((o) => o.raceId === raceId) as OrderRow[],
+    rows: readRows(orders.results.filter((o) => o.raceId === raceId)),
     track: results.results.filter((r) => r.raceId === raceId) as Result[],
   }))
 
@@ -82,7 +84,7 @@ async function loadLeague(env: Env): Promise<LeagueData> {
     entries: entries.results,
     results: results.results,
     reports: reports.results.map((r) => ({ ...r, isDraft: r.isDraft === 1, drivers: JSON.parse(r.drivers) })),
-    finalPositions: finalOrders.flatMap(({ raceId, rows, track }) => [...applyOrder(track, rows)].map(([driverId, position]) => ({ raceId, driverId, position }))),
+    finalPositions: finalOrders.flatMap(({ raceId, rows, track }) => applyOrder(track, rows).map((place) => ({ raceId, ...place }))),
     ordersToCheck: finalOrders.filter(({ rows, track }) => isOutdated(track, rows)).map((o) => o.raceId),
     scoringTables: scoringTables.results,
     logos: logos.results,
@@ -286,7 +288,7 @@ export async function editDriver(context: Context) {
   return changed(await save(context.env, context.env.DB.prepare('UPDATE drivers SET name = ?, nickname = ?, flag_code = ? WHERE id = ?').bind(...values, id(context))))
 }
 
-export const deleteDriver = (context: Context) => remove(context, 'drivers', 'This driver is still part of a season or a steward report, or is the profile of a member.')
+export const deleteDriver = (context: Context) => remove(context, 'drivers', 'This driver is still part of a season or a report, or is the profile of a member.')
 
 // Who takes part in a season
 

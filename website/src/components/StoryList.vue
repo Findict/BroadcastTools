@@ -6,7 +6,8 @@ import { getIntro } from '../../shared/text'
 import { call } from '../api'
 import { formatMoment } from '../articles'
 import { seasonName } from '../format'
-import { useLeague } from '../store'
+import { may, useLeague } from '../store'
+import FlagDialog from './FlagDialog.vue'
 import RichText from './RichText.vue'
 
 /** The reports by drivers about a race, or those of one driver about all races. */
@@ -15,6 +16,7 @@ const emit = defineEmits<{ loaded: [count: number] }>()
 
 const league = useLeague()
 const stories = ref<Story[]>([])
+const flaggingId = ref<number>()
 
 // Again when the league is loaded again, as that also happens after every change.
 watch(
@@ -42,8 +44,10 @@ const raceName = (race: Race) => `${race.title}, ${seasonName(league.value.getSe
         <RichText :text="story.text" :level="4" />
         <p v-if="raceId"><RouterLink :to="`/drivers/${story.driverId}`">More about {{ league.drivers.get(story.driverId)?.name }}</RouterLink></p>
         <p v-else><RouterLink :to="`/races/${story.raceId}`">See the result of this race</RouterLink></p>
+        <p v-if="may('writing')"><button type="button" class="button" @click="flaggingId = story.id">Flag this report</button></p>
       </div>
     </details>
+    <FlagDialog v-if="flaggingId !== undefined" :id="flaggingId" @close="flaggingId = undefined" />
   </div>
 </template>
 

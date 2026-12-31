@@ -41,8 +41,11 @@ export async function logout() {
   me.value = null
 }
 
-/** Whether the visitor has at least one of these permissions. The API checks this again for every change. */
-export const may = (...needed: Permission[]) => needed.some((p) => isAllowed(me.value?.permissions, p))
+/** Whether the visitor may do at least one of these. The API checks this again for every change. */
+export const may = (...needed: Permission[]) => needed.some((p) => isAllowed(me.value?.roles, p))
+
+/** How much there is to do under "Manage". */
+export const todoCount = computed(() => (me.value ? Object.values(me.value.todo).reduce((total, n) => total + n, 0) : 0))
 
 /** Pages are only shown once this is there, see App.vue. */
 export const useLeague = () => computed(() => league.value!)

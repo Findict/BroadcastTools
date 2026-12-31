@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { computed, ref } from 'vue'
 import { onBeforeRouteLeave, useRouter } from 'vue-router'
+import type { Place } from '../../../shared/finalOrder'
 import { call } from '../../api'
 import OrderEditor from '../../components/OrderEditor.vue'
 import { seasonName } from '../../format'
@@ -15,12 +16,12 @@ const router = useRouter()
 
 const race = computed(() => league.value.races.get(props.id))
 const mustCheck = computed(() => league.value.data.ordersToCheck.includes(props.id))
-const getOrder = () => league.value.getResults(props.id).map((r) => r.driverId)
+const getOrder = (): Place[] => league.value.getResults(props.id).map(({ driverId, isDisqualified }) => ({ driverId, isDisqualified }))
 
 /** What it was when this page opened. The API refuses to save when someone else changed it since then. */
 const seen = ref(getOrder())
 const order = ref([...seen.value])
-const isChanged = computed(() => order.value.join() !== seen.value.join())
+const isChanged = computed(() => JSON.stringify(order.value) !== JSON.stringify(seen.value))
 const isBusy = ref(false)
 
 async function submit() {

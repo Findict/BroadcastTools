@@ -113,6 +113,26 @@ public class StandingsTests
     }
 
     [Fact]
+    public async Task Disqualified_GivesNoPoints_UntilTheResultsChange()
+    {
+        using var fixture = new SeriesFixture(races: 1);
+        await fixture.Submit(1, [1, 2, 3, 4], fastestLap: 1);
+        fixture.SetFinalOrder(1, 2, 3, 4, 1);
+        fixture.Disqualify(1, 1);
+        fixture.Context.ChangeTracker.Clear();
+
+        var series = await fixture.Load();
+
+        // Also not for the fastest lap, and not for the team.
+        Assert.Equal((0, true, 1), (Driver(series, 1).Points, Driver(series, 1).Results.Single().IsDisqualified, Driver(series, 1).Results.Single().TrackPosition));
+        Assert.Equal(0, series.Teams.Single(t => t.Id == 1).Points);
+
+        await fixture.Submit(1, [1, 3, 2, 4]);
+        Assert.False(Driver(await fixture.Load(), 1).Results.Single().IsDisqualified);
+        Assert.Equal(10, Driver(await fixture.Load(), 1).Points);
+    }
+
+    [Fact]
     public async Task FinalOrder_StaysUntilTheResultsChange()
     {
         using var fixture = new SeriesFixture(races: 2);

@@ -49,7 +49,7 @@ function describeSeason(view: SeasonView) {
 function describeRace(league: League, view: SeasonView, id: number) {
   const race = league.races.get(id)!
   const about = [race.roundNumber && `Round ${race.roundNumber} of ${view.races.length}`, race.laps && plural(race.laps, 'lap')].filter(Boolean).join(', ')
-  const podium = league.getResults(id).filter((r) => r.position <= 3)
+  const podium = league.getResults(id).filter((r) => r.position <= 3 && !r.isDisqualified)
   const parts = podium.length > 0
     ? [podium.map((r) => `${r.position}. ${league.drivers.get(r.driverId)!.name}`).join(', '), race.startTime && formatDate(race.startTime), about]
     : [race.startTime && `${formatDate(race.startTime)}, ${formatLeagueTime(race.startTime)}`, about]

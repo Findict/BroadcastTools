@@ -41,14 +41,14 @@ watchEffect(() => setTitle(race.value && view.value && `${race.value.title}, ${s
       </div>
       <div class="row">
         <button v-if="isUpcoming(race)" class="button" @click="isAddingToCalendar = true"><AppIcon name="calendar" />Add to calendar</button>
-        <RouterLink v-if="may('steward') && results.length > 0" :to="`/manage/races/${id}/order`" class="button">Final order</RouterLink>
-        <RouterLink v-if="may('steward')" :to="`/manage/races/${id}`" class="button">{{ results.length > 0 ? 'Edit results' : 'Enter results' }}</RouterLink>
+        <RouterLink v-if="may('results') && results.length > 0" :to="`/manage/races/${id}/order`" class="button">Final order</RouterLink>
+        <RouterLink v-if="may('results')" :to="`/manage/races/${id}`" class="button">{{ results.length > 0 ? 'Edit results' : 'Enter results' }}</RouterLink>
       </div>
     </div>
 
     <RaceVideo v-if="race.videoId" :id="race.videoId" :title="race.title" />
 
-    <p v-if="may('steward') && league.data.ordersToCheck.includes(id)" class="panel padded">The results on track changed after the stewards made the final order. <RouterLink :to="`/manage/races/${id}/order`">Check the final order</RouterLink></p>
+    <p v-if="may('results') && league.data.ordersToCheck.includes(id)" class="panel padded">The results on track changed after the stewards made the final order. <RouterLink :to="`/manage/races/${id}/order`">Check the final order</RouterLink></p>
 
     <section class="panel">
       <template v-if="results.length > 0">

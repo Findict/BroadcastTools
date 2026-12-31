@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { computed, ref } from 'vue'
 import { onBeforeRouteLeave, useRouter } from 'vue-router'
-import { suggestOrder } from '../../../shared/finalOrder'
+import { suggestOrder, type OrderChange, type Place } from '../../../shared/finalOrder'
 import type { Report } from '../../../shared/league'
 import { videoUrl } from '../../../shared/video'
 import { call } from '../../api'
@@ -18,7 +18,15 @@ const router = useRouter()
 
 const report = ref<Report>()
 const error = ref<string>()
-const form = ref({ drivers: [] as { driverId: number; penalty: string; dropped: number | '' }[], video: '', description: '', verdict: '' })
+interface Involved {
+  driverId: number
+  penalty: string
+  /** Empty while someone is typing. */
+  dropped: number | ''
+  isDisqualified: boolean
+}
+
+const form = ref({ drivers: [] as Involved[], video: '', description: '', verdict: '' })
 const saved = ref('')
 const isChanged = computed(() => report.value !== undefined && JSON.stringify(form.value) !== saved.value)
 const isBusy = ref(false)
@@ -28,7 +36,7 @@ async function load() {
   try {
     const found = await call<Report>('GET', `/reports/${props.id}`)
     form.value = {
-      drivers: found.drivers.map((d) => ({ driverId: d.driverId, penalty: d.penalty ?? '', dropped: d.dropped })),
+      drivers: found.drivers.map((d) => ({ driverId: d.driverId, penalty: d.penalty ?? '', dropped: d.dropped, isDisqualified: d.isDisqualified })),
       video: found.videoId ? videoUrl(found.videoId) : '',
       description: found.description ?? '',
       verdict: found.verdict ?? '',
@@ -54,14 +62,14 @@ const others = computed(() => {
 })
 
 function add(select: HTMLSelectElement) {
-  form.value.drivers.push({ driverId: Number(select.value), penalty: '', dropped: 0 })
+  form.value.drivers.push({ driverId: Number(select.value), penalty: '', dropped: 0, isDisqualified: false })
   select.value = ''
 }
 
 type Action = 'save' | 'publish' | 'unpublish' | 'delete'
 
 /** The order of the race, to be checked before anything happens to a report that everyone can read. */
-const check = ref<{ action: Action; seen: number[]; order: number[] }>()
+const check = ref<{ action: Action; seen: Place[]; order: Place[] }>()
 
 function start(action: Action) {
   const isPublic = isPublished.value || action === 'publish'
@@ -74,12 +82,18 @@ function start(action: Action) {
   const current = league.value.getResults(report.value!.raceId)
   if (current.length === 0) return finish(action)
 
-  // Positions that this report already took before don't count again.
-  const dropped = new Map<number, number>()
-  const count = (drivers: { driverId: number; dropped: number | '' }[], sign: number) => drivers.forEach((d) => dropped.set(d.driverId, (dropped.get(d.driverId) ?? 0) + sign * (d.dropped || 0)))
-  if (isPublished.value) count(report.value!.drivers, -1)
-  if (action === 'save' || action === 'publish') count(form.value.drivers, 1)
-  check.value = { action, seen: current.map((r) => r.driverId), order: suggestOrder(current, dropped) }
+  // What this report already did before is undone first, so it doesn't count again.
+  const changes = new Map<number, OrderChange>()
+  const getChange = (driverId: number) => changes.get(driverId) ?? changes.set(driverId, { dropped: 0 }).get(driverId)!
+  for (const d of isPublished.value ? report.value!.drivers : []) {
+    getChange(d.driverId).dropped -= d.dropped
+    if (d.isDisqualified) getChange(d.driverId).isDisqualified = false
+  }
+  for (const d of action === 'save' || action === 'publish' ? form.value.drivers : []) {
+    if (d.isDisqualified) getChange(d.driverId).isDisqualified = true
+    else getChange(d.driverId).dropped += d.dropped || 0
+  }
+  check.value = { action, seen: current.map(({ driverId, isDisqualified }) => ({ driverId, isDisqualified })), order: suggestOrder(current, changes) }
   scrollTo({ top: 0 })
 }
 
@@ -129,7 +143,7 @@ onBeforeRouteLeave(() => !isChanged.value || confirm('Your changes are not saved
     <div>
       <p class="crumb"><button type="button" class="back" @click="check = undefined">Back to the report</button></p>
       <h1>Final order</h1>
-      <p class="muted">{{ race.title }}, {{ seasonName(season.season) }}. This is a suggestion, with the dropped positions of this report. Change it however you like: it counts as soon as you confirm.</p>
+      <p class="muted">{{ race.title }}, {{ seasonName(season.season) }}. This is a suggestion, with the penalties of this report. Change it however you like: it counts as soon as you confirm.</p>
     </div>
     <OrderEditor v-model="check.order" :race-id="race.id" />
     <div class="spread">
@@ -148,8 +162,9 @@ onBeforeRouteLeave(() => !isChanged.value || confirm('Your changes are not saved
       <h2>Drivers</h2>
       <div v-for="(driver, index) in form.drivers" :key="driver.driverId" class="driver">
         <strong>{{ driverName(driver.driverId) }}</strong>
-        <label class="field penalty"><span>Penalty</span><input v-model="driver.penalty" class="input" maxlength="32" placeholder="None" autocomplete="off" /></label>
-        <label class="field dropped"><span>Positions dropped</span><input v-model.number="driver.dropped" class="input" type="number" inputmode="numeric" min="0" max="99" /></label>
+        <label class="field penalty"><span>Penalty</span><input v-model="driver.penalty" class="input" maxlength="32" :placeholder="driver.isDisqualified ? 'Disqualified' : 'None'" autocomplete="off" /></label>
+        <label class="field dropped"><span>Positions dropped</span><input v-model.number="driver.dropped" class="input" type="number" inputmode="numeric" min="0" max="99" :disabled="driver.isDisqualified" /></label>
+        <label class="check"><input v-model="driver.isDisqualified" type="checkbox" />Disqualify</label>
         <button type="button" class="button square" :aria-label="`Remove ${driverName(driver.driverId)}`" @click="form.drivers.splice(index, 1)"><AppIcon name="close" /></button>
       </div>
       <div class="padded">
@@ -189,7 +204,7 @@ onBeforeRouteLeave(() => !isChanged.value || confirm('Your changes are not saved
 <style scoped>
 .driver {
   display: grid;
-  grid-template-columns: minmax(0, 1fr) 7.5rem auto;
+  grid-template-columns: minmax(0, 1fr) 8.5rem;
   gap: 0.5rem 0.75rem;
   align-items: end;
   padding: 0.8rem 1rem;
@@ -198,6 +213,10 @@ onBeforeRouteLeave(() => !isChanged.value || confirm('Your changes are not saved
 
 .driver > strong {
   grid-column: 1 / -1;
+}
+
+.driver > .square {
+  justify-self: end;
 }
 
 /* Looks like the link that other pages have there. */
@@ -217,7 +236,7 @@ onBeforeRouteLeave(() => !isChanged.value || confirm('Your changes are not saved
 
 @media (min-width: 48rem) {
   .driver {
-    grid-template-columns: minmax(0, 1fr) 20rem 9rem auto;
+    grid-template-columns: minmax(0, 1fr) 17rem 8.5rem auto auto;
   }
 
   .driver > strong {

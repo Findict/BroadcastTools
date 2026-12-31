@@ -10,7 +10,7 @@ import * as stories from './stories'
 
 type Handler = (context: Context) => Promise<Response>
 
-/** Who may do something: everyone, everyone who is signed in, or only with that permission. "app" is a publisher with a key for the broadcasting app. */
+/** Who may do something: everyone, everyone who is signed in, or only with that permission. "app" is "submit" with a key for the broadcasting app. */
 export type Access = 'public' | 'user' | 'app' | Permission
 
 /** Everything the API can do, and who may do it. In a path, ":" stands for a number and "*" for a text. */
@@ -45,52 +45,53 @@ export const routes: [method: string, path: string, access: Access, handler: Han
 
   ['GET', '/api/publish', 'app', getConnection],
   ['POST', '/api/publish', 'app', publish],
-  ['GET', '/api/me/keys', 'publisher', auth.listKeys],
-  ['POST', '/api/me/keys', 'publisher', auth.createKey],
-  ['DELETE', '/api/me/keys/:', 'publisher', auth.deleteKey],
+  ['GET', '/api/me/keys', 'submit', auth.listKeys],
+  ['POST', '/api/me/keys', 'submit', auth.createKey],
+  ['DELETE', '/api/me/keys/:', 'submit', auth.deleteKey],
 
-  ['POST', '/api/seasons', 'steward', league.addSeason],
-  ['PUT', '/api/seasons/:', 'steward', league.editSeason],
-  ['DELETE', '/api/seasons/:', 'steward', league.deleteSeason],
-  ['PUT', '/api/seasons/:/drivers/:', 'steward', league.setEntry],
-  ['DELETE', '/api/seasons/:/drivers/:', 'steward', league.deleteEntry],
-  ['POST', '/api/races', 'steward', league.addRace],
-  ['PUT', '/api/races/:', 'steward', league.editRace],
-  ['DELETE', '/api/races/:', 'steward', league.deleteRace],
-  ['PUT', '/api/races/:/results', 'steward', league.setResults],
-  ['POST', '/api/races/:/reports', 'steward', reports.addReport],
-  ['PUT', '/api/races/:/order', 'steward', reports.setOrder],
-  ['GET', '/api/reports/:', 'steward', reports.getReport],
-  ['PUT', '/api/reports/:', 'steward', reports.editReport],
-  ['DELETE', '/api/reports/:', 'steward', reports.deleteReport],
-  ['POST', '/api/teams', 'steward', league.addTeam],
-  ['PUT', '/api/teams/:', 'steward', league.editTeam],
-  ['DELETE', '/api/teams/:', 'steward', league.deleteTeam],
-  ['POST', '/api/drivers', 'steward', league.addDriver],
-  ['PUT', '/api/drivers/:', 'steward', league.editDriver],
-  ['DELETE', '/api/drivers/:', 'steward', league.deleteDriver],
-  ['POST', '/api/scoring-tables', 'steward', league.addScoringTable],
-  ['PUT', '/api/scoring-tables/:', 'steward', league.editScoringTable],
-  ['DELETE', '/api/scoring-tables/:', 'steward', league.deleteScoringTable],
-  ['POST', '/api/logos', 'steward', league.addLogo],
-  ['PUT', '/api/logos/:', 'steward', league.editLogo],
-  ['DELETE', '/api/logos/:', 'steward', league.deleteLogo],
+  ['POST', '/api/seasons', 'results', league.addSeason],
+  ['PUT', '/api/seasons/:', 'results', league.editSeason],
+  ['DELETE', '/api/seasons/:', 'results', league.deleteSeason],
+  ['PUT', '/api/seasons/:/drivers/:', 'results', league.setEntry],
+  ['DELETE', '/api/seasons/:/drivers/:', 'results', league.deleteEntry],
+  ['POST', '/api/races', 'results', league.addRace],
+  ['PUT', '/api/races/:', 'results', league.editRace],
+  ['DELETE', '/api/races/:', 'results', league.deleteRace],
+  ['PUT', '/api/races/:/results', 'results', league.setResults],
+  ['POST', '/api/races/:/reports', 'results', reports.addReport],
+  ['PUT', '/api/races/:/order', 'results', reports.setOrder],
+  ['GET', '/api/reports/:', 'results', reports.getReport],
+  ['PUT', '/api/reports/:', 'results', reports.editReport],
+  ['DELETE', '/api/reports/:', 'results', reports.deleteReport],
+  ['POST', '/api/teams', 'results', league.addTeam],
+  ['PUT', '/api/teams/:', 'results', league.editTeam],
+  ['DELETE', '/api/teams/:', 'results', league.deleteTeam],
+  ['POST', '/api/drivers', 'results', league.addDriver],
+  ['PUT', '/api/drivers/:', 'results', league.editDriver],
+  ['DELETE', '/api/drivers/:', 'results', league.deleteDriver],
+  ['POST', '/api/scoring-tables', 'results', league.addScoringTable],
+  ['PUT', '/api/scoring-tables/:', 'results', league.editScoringTable],
+  ['DELETE', '/api/scoring-tables/:', 'results', league.deleteScoringTable],
+  ['POST', '/api/logos', 'results', league.addLogo],
+  ['PUT', '/api/logos/:', 'results', league.editLogo],
+  ['DELETE', '/api/logos/:', 'results', league.deleteLogo],
 
-  ['GET', '/api/drafts', 'editor', articles.listDrafts],
-  ['GET', '/api/drafts/:', 'editor', articles.getDraft],
-  ['POST', '/api/articles', 'editor', articles.addArticle],
-  ['PUT', '/api/articles/:', 'editor', articles.editArticle],
-  ['DELETE', '/api/articles/:', 'editor', articles.deleteArticle],
-  ['PUT', '/api/articles/:/picture', 'editor', articles.setPicture],
-  ['DELETE', '/api/articles/:/picture', 'editor', articles.deletePicture],
+  ['GET', '/api/drafts', 'writing', articles.listDrafts],
+  ['GET', '/api/drafts/:', 'writing', articles.getDraft],
+  ['POST', '/api/articles', 'writing', articles.addArticle],
+  ['PUT', '/api/articles/:', 'writing', articles.editArticle],
+  ['DELETE', '/api/articles/:', 'writing', articles.deleteArticle],
+  ['PUT', '/api/articles/:/picture', 'writing', articles.setPicture],
+  ['DELETE', '/api/articles/:/picture', 'writing', articles.deletePicture],
 
   ['GET', '/api/members', 'admin', auth.listMembers],
-  ['PUT', '/api/members/:/permissions', 'admin', auth.setPermissions],
+  ['PUT', '/api/members/:/access', 'admin', auth.setAccess],
   ['PUT', '/api/members/:/driver', 'admin', claims.setDriver],
   ['PUT', '/api/members/:/names', 'admin', claims.approveNames],
   ['DELETE', '/api/members/:/names', 'admin', claims.rejectNames],
-  ['PUT', '/api/members/:/posting', 'admin', stories.setPosting],
-  ['GET', '/api/stories', 'admin', stories.listAll],
+  ['GET', '/api/stories', 'writing', stories.listAll],
+  ['PUT', '/api/stories/:/approval', 'writing', stories.decide],
+  ['PUT', '/api/stories/:/flag', 'writing', stories.flag],
   ['PUT', '/api/stories/:', 'admin', stories.edit],
   ['DELETE', '/api/stories/:', 'admin', stories.remove],
   ['PUT', '/api/site', 'admin', league.editSite],
@@ -114,7 +115,7 @@ async function handle(request: Request, env: Env): Promise<Response> {
 
     const user = access === 'app' ? await auth.getAppUser(env, request) : await auth.getCurrentUser(env, request)
     if (!user) throw new HttpError(401, 'Please sign in first.')
-    if (access !== 'user' && !isAllowed(user.permissions, access === 'app' ? 'publisher' : access)) throw new HttpError(403, 'You are not allowed to do this.')
+    if (access !== 'user' && !isAllowed(user.roles, access === 'app' ? 'submit' : access)) throw new HttpError(403, 'You are not allowed to do this.')
 
     return handler({ env, request, url, params: match.slice(1), user })
   }

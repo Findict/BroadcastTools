@@ -2,27 +2,17 @@
 
 A temporary list: remove this file when everything on it is done or has moved somewhere else.
 
-## Permissions (first)
-The ideas below need these, so they come before the articles. The permissions stand side by side: none includes another, and someone can have more than one.
+## Roles
+- [x] Replace the one role per member by separate roles, in the database, the API and **Manage → Members**
+- [x] Everyone who is an editor now becomes a steward, so nobody loses anything
 
-| Permission | What it allows |
+| Role | What it allows |
 | --- | --- |
-| Steward | What an editor can do now (race results, seasons, teams, drivers and so on), and steward reports |
-| Editor | Write, change and publish articles |
-| Post updates | For broadcasters: publish from the broadcasting app |
-| Admin | All of the above, members and this site, and managing the reports by drivers |
-
-- [x] Replace the one role per member by separate permissions, in the database, the API and **Manage → Members**
-- [x] Everyone who is an editor now becomes a steward, with "Post updates" as well, so nobody loses anything
-
-Mind these:
-- "Editor" gets another meaning. Every place that asks for `editor` now has to become `steward` or "Post updates" in the same change, or article writers could change results.
-- `hasRole` in `shared/league.ts` compares ranks (user < editor < admin), and `users.role` only allows those three. Both have to go.
-- Connection codes of the broadcasting app check the permission with every use, so they have to ask for "Post updates".
-
-To decide:
-- Whether "Post updates" is indeed about publishing from the broadcasting app, and not about writing news or messages.
-- Whether a steward can publish from the app without "Post updates".
+| Steward | Race results, seasons, teams and drivers, steward reports, and publishing from the broadcasting app |
+| Broadcaster | Only publishing from the broadcasting app |
+| Editor | Articles, and approving or flagging the race reports of drivers |
+| Driver | Comes by itself with a confirmed profile: their own names, nationality and race reports |
+| Admin | Everything, also members and this site |
 
 ## Nationality of drivers
 - [x] A driver with a confirmed profile can change their own nationality (the flag) on their **Me** page. No approval needed
@@ -39,6 +29,7 @@ An article can be about one season, race or driver, and is then shown on that pa
 - [x] Everyone with a confirmed driver profile can write a report of a race from their own perspective. No other permission is needed
 - [x] Show the reports on the page of that race, and on the page of the driver
 - [x] Admins can change, hide and delete reports
+- [x] Editors can approve reports, and flag one that is wrong. Then the driver needs approval, and the admins get to see it
 - [x] Admins can restrict a driver: their reports need approval first, or they can't post at all
 
 Drivers can only write about races they were in, one report for each race. When someone can't post any more, their old reports stay until they or an admin delete them.
@@ -67,6 +58,8 @@ Stewards add reports to a race, one per incident. They work out the new finishin
   - publishing a report shows the order first, with the dropped positions already filled in as a suggestion. The stewards change what they want, and the order counts as soon as the report is published
   - changing, unpublishing or deleting a published report shows the order again, to check whether it is still right
   - a driver who finished can't end up behind one who did not finish
+  - stewards can disqualify a driver, who then ends up behind everyone else and gets no points
+  - race control in the app always shows the result on track
 - [x] Show penalties in the results of the race:
   - one penalty: its text, as a link to the report
   - more than one: "2 penalties", which opens a list of them, each with a link to its report
@@ -81,10 +74,6 @@ How to keep the final order safe:
 - Of a draft, the API only gives everyone the race and the drivers. The description, video, penalty and verdict stay with the stewards until it is published.
 - A row in the results is already one big link to the driver, so the link to a report needs its own place in it.
 - Test at least: two penalties for one driver, a published report that is changed or unpublished, new results after the stewards set an order, and what someone who isn't signed in gets to see of a draft.
-
-To decide:
-- The rest of the rule about drivers who did not finish (the answer was "No, but the ...").
-- Whether a driver can be disqualified. A result can only be "finished" or "dnf" now.
 
 ## Discord bot
 - [ ] A bot that can post in a channel and send messages to drivers

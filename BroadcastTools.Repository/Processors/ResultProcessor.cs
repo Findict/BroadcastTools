@@ -38,7 +38,11 @@ namespace BroadcastTools.Repository.Processors
             // The order of the stewards was made for the results as they were.
             if (HasOtherOrder(existingResults, results.DriverResults))
             {
-                foreach (var existing in existingResults.Values) existing.FinalPosition = null;
+                foreach (var existing in existingResults.Values)
+                {
+                    existing.FinalPosition = null;
+                    existing.IsDisqualified = false;
+                }
             }
 
             foreach (var result in results.DriverResults.Where(r => existingDriverIds.Contains(r.DriverId)))

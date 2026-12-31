@@ -31,8 +31,8 @@ const isButtonShown = computed(() => canWrite.value && (own.value !== undefined 
       <h2>Race reports by drivers</h2>
       <RouterLink v-if="isButtonShown" :to="`/races/${race.id}/report`" class="button"><AppIcon :name="own ? 'edit' : 'plus'" />{{ own ? 'Your report' : 'Write your report' }}</RouterLink>
     </div>
-    <p v-if="own?.status === 'waiting'" class="muted">Your report is waiting for approval by an admin.</p>
-    <p v-else-if="own?.status === 'hidden'" class="muted">Your report was hidden by an admin.</p>
+    <p v-if="own?.status === 'waiting'" class="muted">Your report is waiting for approval.</p>
+    <p v-else-if="own?.status === 'hidden'" class="muted">Your report was taken off the site.</p>
     <StoryList :race-id="race.id" @loaded="(n) => (count = n)" />
     <p v-if="count === 0" class="muted">Nobody has written about this race yet.</p>
   </section>

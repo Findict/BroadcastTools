@@ -21,7 +21,7 @@ export function getBestStreak(results: ScoredResult[]): ScoredResult[] {
   let best: ScoredResult[] = []
   let current: ScoredResult[] = []
   for (const result of results) {
-    current = result.position === 1 ? [...current, result] : []
+    current = result.position === 1 && !result.isDisqualified ? [...current, result] : []
     if (current.length > best.length) best = current
   }
   return best

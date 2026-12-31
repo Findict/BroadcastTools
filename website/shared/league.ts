@@ -2,9 +2,23 @@ import type { Posting } from './stories'
 
 /** What the API sends to the site, and the other way around. */
 
-/** What someone may do. They stand side by side, only an admin can do everything. */
-export const permissions = ['steward', 'editor', 'publisher', 'admin'] as const
-export type Permission = (typeof permissions)[number]
+/** What an admin can make someone. Whoever has a confirmed driver profile is a driver by itself, so that is not in here. */
+export const roles = ['steward', 'broadcaster', 'editor', 'admin'] as const
+export type Role = (typeof roles)[number]
+
+/** What can be done, and which roles may do it. Admins may do everything. */
+const permissions = {
+  /** Publish results from the broadcasting app. */
+  submit: ['steward', 'broadcaster'],
+  /** Everything about the races: results, seasons, teams, drivers, and the reports of the stewards. */
+  results: ['steward'],
+  /** Articles, and approving or flagging the race reports that drivers write. */
+  writing: ['editor'],
+  /** The members, and the site itself. */
+  admin: [],
+} satisfies Record<string, Role[]>
+export type Permission = keyof typeof permissions
+
 export type ResultStatus = 'finished' | 'dnf'
 export type ClaimStatus = 'provisional' | 'confirmed'
 
@@ -83,7 +97,7 @@ export interface Report {
   verdict: string | null
   /** In seconds. Null for a draft. */
   publishedAt: number | null
-  drivers: { driverId: number; penalty: string | null; dropped: number }[]
+  drivers: { driverId: number; penalty: string | null; dropped: number; isDisqualified: boolean }[]
 }
 
 /** Where a driver ended up according to the stewards. "Result.position" is the one on track. */
@@ -91,6 +105,8 @@ export interface FinalPosition {
   raceId: number
   driverId: number
   position: number
+  /** Then the position is behind everyone else, and gives no points. */
+  isDisqualified: boolean
 }
 
 export interface ScoringTable {
@@ -154,16 +170,27 @@ export interface Me {
   id: number
   name: string
   avatarUrl: string | null
-  permissions: Permission[]
+  roles: Role[]
   claim: Claim | null
   /** Until an admin approves or rejects it. */
   nameRequest: NameRequest | null
   /** For the race reports that drivers write themselves. */
   posting: Posting
+  todo: Todo
+}
+
+/** How much there is to do for this user under "Manage". What isn't up to them is not counted. */
+export interface Todo {
+  /** Race reports of drivers that need approval. */
+  stories: number
+  /** Those that an editor flagged, for admins. */
+  flagged: number
+  claims: number
+  names: number
 }
 
 /** Someone who signed in at least once, as shown to admins. */
-export interface Member extends Me {
+export interface Member extends Omit<Me, 'todo'> {
   username: string
   /** Set up as admin in the configuration, so this can't be changed on the site. */
   isOwner: boolean
@@ -171,4 +198,4 @@ export interface Member extends Me {
   lastLoginAt: number
 }
 
-export const isAllowed = (own: Permission[] | undefined, needed: Permission) => own !== undefined && (own.includes('admin') || own.includes(needed))
+export const isAllowed = (own: Role[] | undefined, needed: Permission) => own !== undefined && (own.includes('admin') || (permissions[needed] as Role[]).some((role) => own.includes(role)))

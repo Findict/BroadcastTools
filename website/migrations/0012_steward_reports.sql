@@ -10,12 +10,14 @@ CREATE TABLE reports (
 );
 CREATE INDEX ix_reports_race ON reports (race_id);
 
--- Who was involved. "dropped" is the number of positions that the driver lost by it, only to suggest a new order of the race.
+-- Who was involved. "dropped" is the number of positions that the driver lost by it. That and "is_disqualified" are only to suggest
+-- a new order of the race: what counts is in "final_order".
 CREATE TABLE report_drivers (
     report_id INTEGER NOT NULL REFERENCES reports (id) ON DELETE CASCADE,
     driver_id INTEGER NOT NULL REFERENCES drivers (id),
     penalty TEXT,
     dropped INTEGER NOT NULL DEFAULT 0,
+    is_disqualified INTEGER NOT NULL DEFAULT 0,
     PRIMARY KEY (report_id, driver_id)
 ) WITHOUT ROWID;
 CREATE INDEX ix_report_drivers_driver ON report_drivers (driver_id);

@@ -111,7 +111,8 @@ namespace BroadcastTools.RaceInfo.ViewModels
 
     public record SummaryResult(SerieDriver? Driver, Team? Team, DriverResult Result)
     {
-        public bool IsDnf => Result.Status == DriverStateColumn.Dnf;
+        /// <summary>Or disqualified.</summary>
+        public bool IsDnf => Result.Status == DriverStateColumn.Dnf || Result.IsDisqualified;
 
         public bool IsReserveDriver => Driver?.Team == null;
     }

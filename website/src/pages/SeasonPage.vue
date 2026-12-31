@@ -44,7 +44,7 @@ const tab = computed(() => (String(route.query.tab) in tabs.value ? String(route
           <template v-if="view.season.droppedRaces > 0"> · {{ view.season.droppedRaces === 1 ? 'the worst result' : `the ${view.season.droppedRaces} worst results` }} of each driver doesn't count</template>
         </p>
       </div>
-      <RouterLink v-if="may('steward')" :to="`/manage/seasons/${id}`" class="button">Edit season</RouterLink>
+      <RouterLink v-if="may('results')" :to="`/manage/seasons/${id}`" class="button">Edit season</RouterLink>
     </div>
 
     <NextRace :view="view" />

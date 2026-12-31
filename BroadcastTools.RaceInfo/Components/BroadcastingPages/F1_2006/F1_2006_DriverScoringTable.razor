@@ -45,6 +45,7 @@
         var background = result switch
         {
             null => "#33354a",
+            { IsDisqualified: true } => "black",
             { Status: var status } when status == DriverStateColumn.Dnf => "black",
             { Position: 1 } => "#b8860b",
             { Position: 2 } => "#8c8f99",

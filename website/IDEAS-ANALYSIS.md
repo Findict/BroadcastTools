@@ -115,14 +115,6 @@ Suggestion for disqualification: store it with the final order, not as a new kin
 
 | Question | For | Suggestion |
 | --- | --- | --- |
-| Is "Post updates" about publishing from the app? | 2 | Yes, and call it "Publish from the app", which is clearer |
-| Can a steward publish from the app without it? | 2 | No, keep them apart. Give both to those who need both |
-| The rest of the rule about drivers who did not finish | 4 | Only you can answer this. The rule so far: someone who finished never ends up behind someone who didn't |
-| Can a driver be disqualified? | 4 | Yes, without points, and at the bottom |
-| Can an article belong to a race, season or driver? | 5 | Yes, optional, and only one at first |
-| Can an article have pictures? | 5 | One at the top to start with |
-| Can a driver write about races they weren't in? | 6 | No |
-| What happens to old reports after a ban? | 6 | They stay, an admin can hide them |
 | Who nominates, are votes visible, can you vote for yourself? | 8 | Ask Domschka first |
 | Which updates go to a channel? | 7 | Articles, steward reports and results |
 

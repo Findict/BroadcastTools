@@ -14,7 +14,7 @@ let drivers: number[]
 const league = async (): Promise<LeagueData> => (await api.call('GET', '/api/league')).body
 const start = async (...ids: number[]) => (await api.call('POST', `/api/races/${raceId}/reports`, { drivers: ids.map((driverId) => ({ driverId })) }, boss)).body.id as number
 /** The order that counts at this moment. */
-const getOrder = async () => new League(await league(), '2027-01-01 00:00:00').getResults(raceId).map((r) => r.driverId)
+const getOrder = async () => new League(await league(), '2027-01-01 00:00:00').getResults(raceId).map((r) => ({ driverId: r.driverId, isDisqualified: r.isDisqualified }))
 /** Leaves the order of the race as it is, unless the body says otherwise. */
 const edit = async (id: number, body: object) => {
   const seen = await getOrder()
@@ -73,6 +73,16 @@ describe('steward reports', () => {
     expect(await result(drivers[0])).toMatchObject({ isInvestigated: true, penalties: [{ reportId: b, text: 'Drive-through' }] })
     await edit(b, { drivers: [{ driverId: drivers[0] }] })
     for (const id of [a, b]) expect((await remove(id)).status).toBe(204)
+  })
+
+  it('keep a disqualification, with a penalty that says so', async () => {
+    const id = await start(drivers[0], drivers[1])
+    await edit(id, { drivers: [{ driverId: drivers[0], dropped: 3, isDisqualified: true }, { driverId: drivers[1], penalty: 'Sent home', isDisqualified: true }] })
+    expect((await api.call('GET', `/api/reports/${id}`, undefined, boss)).body.drivers).toEqual([
+      { driverId: drivers[0], penalty: 'Disqualified', dropped: 0, isDisqualified: true },
+      { driverId: drivers[1], penalty: 'Sent home', dropped: 0, isDisqualified: true },
+    ])
+    await remove(id)
   })
 
   it('refuse what makes no sense', async () => {

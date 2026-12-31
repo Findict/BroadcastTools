@@ -5,6 +5,8 @@ CREATE TABLE final_order (
     race_id INTEGER NOT NULL REFERENCES races (id) ON DELETE CASCADE,
     driver_id INTEGER NOT NULL REFERENCES drivers (id) ON DELETE CASCADE,
     place INTEGER NOT NULL,
+    -- Behind everyone else, and without points.
+    is_disqualified INTEGER NOT NULL DEFAULT 0,
     track_position INTEGER NOT NULL,
     track_status TEXT NOT NULL,
     PRIMARY KEY (race_id, driver_id)

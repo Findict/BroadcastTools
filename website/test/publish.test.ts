@@ -66,14 +66,14 @@ describe('the key of the broadcasting app', () => {
   it('stops working when its owner may not publish any more, or removes it', async () => {
     const speedy = await api.signIn(SPEEDY)
     const id = (await api.call('GET', '/api/me', undefined, speedy)).body.id
-    await api.call('PUT', `/api/members/${id}/permissions`, { permissions: ['publisher'] }, boss)
+    await api.call('PUT', `/api/members/${id}/access`, { roles: ['broadcaster'], posting: 'free' }, boss)
     const own = new URL((await api.call('POST', '/api/me/keys', undefined, speedy)).body.code).hash.slice(1)
     expect((await api.call('GET', '/api/publish', undefined, own)).status).toBe(200)
 
-    await api.call('PUT', `/api/members/${id}/permissions`, { permissions: ['steward', 'editor'] }, boss)
+    await api.call('PUT', `/api/members/${id}/access`, { roles: ['editor'], posting: 'free' }, boss)
     expect((await api.call('GET', '/api/publish', undefined, own)).status).toBe(403)
 
-    await api.call('PUT', `/api/members/${id}/permissions`, { permissions: ['publisher'] }, boss)
+    await api.call('PUT', `/api/members/${id}/access`, { roles: ['broadcaster'], posting: 'free' }, boss)
     const [{ id: keyId, lastUsedAt }] = (await api.call('GET', '/api/me/keys', undefined, speedy)).body
     expect(lastUsedAt).toBeGreaterThan(0)
     await api.call('DELETE', `/api/me/keys/${keyId}`, undefined, boss)
@@ -244,7 +244,7 @@ describe('publishing a season', () => {
     const race = data.races.find((r) => r.seasonId === 2)!
     const ids = data.results.filter((r) => r.raceId === race.id).sort((a, b) => a.position - b.position).map((r) => r.driverId)
     const order = [ids[1], ids[0], ...ids.slice(2)]
-    expect((await api.call('PUT', `/api/races/${race.id}/order`, { order, seen: ids }, boss)).status).toBe(204)
+    expect((await api.call('PUT', `/api/races/${race.id}/order`, { order: order.map((driverId) => ({ driverId })), seen: ids.map((driverId) => ({ driverId })) }, boss)).status).toBe(204)
 
     const app = fromSite(await league(), 2)
     expect((await send(app)).body.changes).toEqual([])

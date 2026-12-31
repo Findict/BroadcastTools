@@ -44,7 +44,7 @@ async function run(action: () => Promise<unknown>, message: string) {
 }
 
 const needsApproval = computed(() => me.value?.posting === 'approval')
-const submit = () => run(() => call('PUT', `/me/stories/${props.id}`, { text: text.value }), needsApproval.value ? 'Sent! An admin will look at it first.' : 'Your report is saved')
+const submit = () => run(() => call('PUT', `/me/stories/${props.id}`, { text: text.value }), needsApproval.value ? 'Sent! An editor will look at it first.' : 'Your report is saved')
 const remove = () => run(() => call('DELETE', `/me/stories/${props.id}`), 'Report deleted')
 
 onBeforeRouteLeave(() => !isChanged.value || confirm('Your changes are not saved. Leave anyway?'))
@@ -65,9 +65,9 @@ onBeforeRouteLeave(() => !isChanged.value || confirm('Your changes are not saved
     <p v-else-if="!own && !wasThere" class="panel empty">You can only write about races that you were in.</p>
     <p v-else-if="!own && me!.posting === 'blocked'" class="panel empty">You are not allowed to post reports.</p>
     <form v-else class="stack" @submit.prevent="submit">
-      <p v-if="own?.status === 'hidden'" class="panel padded">An admin has hidden this report. Only you and the admins can see it.</p>
-      <p v-else-if="own?.status === 'waiting'" class="panel padded">This report is waiting for approval by an admin.</p>
-      <p v-else-if="needsApproval" class="panel padded">An admin reads your report first. After that, everyone can see it.</p>
+      <p v-if="own?.status === 'hidden'" class="panel padded">This report is not on the site. Only you, the editors and the admins can see it.</p>
+      <p v-else-if="own?.status === 'waiting'" class="panel padded">This report is waiting for approval.</p>
+      <p v-else-if="needsApproval" class="panel padded">An editor reads your report first. After that, everyone can see it.</p>
       <p v-if="own && me!.posting === 'blocked'" class="panel padded">You are not allowed to post reports, so you can only delete this one.</p>
       <TextEditor v-else v-model="text" label="Your race report" :maxlength="MAX_STORY" />
       <div v-if="isDeleting" class="panel padded stack">

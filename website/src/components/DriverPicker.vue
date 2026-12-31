@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { computed, ref } from 'vue'
 import type { Driver } from '../../shared/league'
-import { plural } from '../format'
+import { normalize, plural } from '../format'
 import { useLeague } from '../store'
 import RankRow from './RankRow.vue'
 
@@ -13,7 +13,6 @@ const MAX = 8
 
 const league = useLeague()
 const search = ref('')
-const normalize = (text: string) => text.normalize('NFD').replace(/\p{M}/gu, '').toLowerCase()
 
 const found = computed(() => {
   const wanted = normalize(search.value.trim())

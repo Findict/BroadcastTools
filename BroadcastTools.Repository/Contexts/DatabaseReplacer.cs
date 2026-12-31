@@ -186,7 +186,7 @@ public static class DatabaseReplacer
             ScoringTableId = r.ScoringTableId,
         }));
 
-        var finalPositions = (league.FinalPositions ?? []).ToDictionary(f => (f.RaceId, f.DriverId), f => (int?)f.Position);
+        var finalPositions = (league.FinalPositions ?? []).ToDictionary(f => (f.RaceId, f.DriverId));
 
         database.DriverResults.AddRange(league.Results.Select(r => new DbDriverResult
         {
@@ -194,7 +194,8 @@ public static class DatabaseReplacer
             DriverId = r.DriverId,
             TeamId = r.TeamId,
             Position = r.Position,
-            FinalPosition = finalPositions.GetValueOrDefault((r.RaceId, r.DriverId)),
+            FinalPosition = finalPositions.GetValueOrDefault((r.RaceId, r.DriverId))?.Position,
+            IsDisqualified = finalPositions.GetValueOrDefault((r.RaceId, r.DriverId))?.IsDisqualified ?? false,
             HadFastestLap = r.FastestLap,
             Status = r.Status == "dnf" ? "Dnf" : "Driving",
         }));

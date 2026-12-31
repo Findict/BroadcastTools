@@ -31,7 +31,7 @@ const careers = computed(() => {
   <div class="page">
     <div class="spread">
       <h1>Drivers</h1>
-      <button v-if="may('steward')" class="button" @click="isAdding = true"><AppIcon name="plus" />New driver</button>
+      <button v-if="may('results')" class="button" @click="isAdding = true"><AppIcon name="plus" />New driver</button>
     </div>
     <DriverTabs />
 

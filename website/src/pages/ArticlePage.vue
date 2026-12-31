@@ -59,7 +59,7 @@ const about = computed(() => {
       <img v-if="article.pictureVersion" :src="pictureUrl(article.pictureVersion)" alt="" />
       <RichText class="body" :text="article.text" />
     </div>
-    <p v-if="may('editor')"><RouterLink :to="`/manage/articles/${id}`" class="button">Edit article</RouterLink></p>
+    <p v-if="may('writing')"><RouterLink :to="`/manage/articles/${id}`" class="button">Edit article</RouterLink></p>
   </article>
 </template>
 

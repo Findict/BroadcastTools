@@ -16,7 +16,7 @@ const league = useLeague()
 const route = useRoute()
 
 const all = computed(() => league.value.getReports(props.race.id))
-const drafts = computed(() => (may('steward') ? all.value.filter((r) => r.isDraft) : []))
+const drafts = computed(() => (may('results') ? all.value.filter((r) => r.isDraft) : []))
 const hasPublished = computed(() => all.value.some((r) => !r.isDraft))
 const reports = ref<Report[]>([])
 const error = ref<string>()
@@ -50,10 +50,10 @@ watch(() => route.hash, show)
 </script>
 
 <template>
-  <section v-if="hasPublished || may('steward')" class="stack">
+  <section v-if="hasPublished || may('results')" class="stack">
     <div class="spread">
       <h2>Steward reports</h2>
-      <button v-if="may('steward')" class="button" @click="isAdding = true"><AppIcon name="plus" />New investigation</button>
+      <button v-if="may('results')" class="button" @click="isAdding = true"><AppIcon name="plus" />New investigation</button>
     </div>
 
     <div v-if="drafts.length > 0" class="panel">
@@ -68,7 +68,7 @@ watch(() => route.hash, show)
     <article v-for="report in reports" :id="`report-${report.id}`" :key="report.id" class="panel padded stack" :class="{ target: route.hash === `#report-${report.id}` }">
       <div class="spread">
         <h3>{{ names(report.drivers) }}</h3>
-        <RouterLink v-if="may('steward')" :to="`/manage/reports/${report.id}`" class="button">Edit report</RouterLink>
+        <RouterLink v-if="may('results')" :to="`/manage/reports/${report.id}`" class="button">Edit report</RouterLink>
       </div>
       <RaceVideo v-if="report.videoId" :id="report.videoId" title="incident" />
       <div>

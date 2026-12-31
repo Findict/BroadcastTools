@@ -340,6 +340,10 @@ textarea.input {
   resize: vertical;
 }
 
+.input:disabled {
+  opacity: 0.5;
+}
+
 .input::placeholder {
   color: #7f9c97;
 }
@@ -353,6 +357,7 @@ textarea.input {
 }
 
 .check > input {
+  flex: none;
   width: 1.3rem;
   height: 1.3rem;
   accent-color: var(--teal);

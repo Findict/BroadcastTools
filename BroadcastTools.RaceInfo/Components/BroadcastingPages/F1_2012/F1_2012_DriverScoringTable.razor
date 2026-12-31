@@ -25,7 +25,7 @@
                     var result = ViewModel?.GetSeasonResult(driver, race);
                     <div class="driver-result skew-bg 
                             @(result?.FastestLap ?? false ? "fastest-lap" : string.Empty) 
-                            @(result == null ? string.Empty : result.Status == DriverStateColumn.Dnf ? "dnf" : $"pos-{result?.Position}")">
+                            @(result == null ? string.Empty : result.IsDisqualified || result.Status == DriverStateColumn.Dnf ? "dnf" : $"pos-{result?.Position}")">
                         @result?.Position
                     </div>
                 }

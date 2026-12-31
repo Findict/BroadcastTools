@@ -15,6 +15,13 @@ namespace BroadcastTools.Repository.Migrations
                 table: "DriverResults",
                 type: "INTEGER",
                 nullable: true);
+
+            migrationBuilder.AddColumn<bool>(
+                name: "IsDisqualified",
+                table: "DriverResults",
+                type: "INTEGER",
+                nullable: false,
+                defaultValue: false);
         }
 
         /// <inheritdoc />
@@ -22,6 +29,10 @@ namespace BroadcastTools.Repository.Migrations
         {
             migrationBuilder.DropColumn(
                 name: "FinalPosition",
+                table: "DriverResults");
+
+            migrationBuilder.DropColumn(
+                name: "IsDisqualified",
                 table: "DriverResults");
         }
     }

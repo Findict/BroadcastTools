@@ -31,7 +31,8 @@ public record WebsiteEntry(int SeasonId, int DriverId, int? DriverNumber, int? T
 public record WebsiteResult(int RaceId, int DriverId, int Position, string Status, bool FastestLap, int? TeamId);
 
 /// <summary>Where a driver ended up according to the stewards. Only there for races of which they changed the order.</summary>
-public record WebsiteFinalPosition(int RaceId, int DriverId, int Position);
+/// <param name="IsDisqualified">Then the position is behind everyone else, and gives no points.</param>
+public record WebsiteFinalPosition(int RaceId, int DriverId, int Position, bool IsDisqualified = false);
 
 /// <param name="Points">Of each position, the winner first.</param>
 public record WebsiteScoringTable(int Id, string Name, int FastestLapPoints, List<int> Points);

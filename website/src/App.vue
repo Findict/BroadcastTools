@@ -4,7 +4,7 @@ import { useRoute } from 'vue-router'
 import AppIcon from './components/AppIcon.vue'
 import DiscordLink from './components/DiscordLink.vue'
 import { startLogin } from './api'
-import { isMeLoaded, league, loadError, loadLeague, may, me, messages, site } from './store'
+import { isMeLoaded, league, loadError, loadLeague, may, me, messages, site, todoCount } from './store'
 
 const route = useRoute()
 
@@ -12,7 +12,7 @@ const links = computed(() => [
   { to: '/', icon: 'home', text: 'Home', isActive: route.path === '/' },
   { to: '/seasons', icon: 'trophy', text: 'Seasons', isActive: /^\/(seasons|races)/.test(route.path) },
   { to: '/drivers', icon: 'helmet', text: 'Drivers', isActive: /^\/(drivers|records)/.test(route.path) },
-  ...(may('steward', 'editor', 'publisher') ? [{ to: '/manage', icon: 'edit', text: 'Manage', isActive: route.path.startsWith('/manage') }] : []),
+  ...(may('submit', 'writing') ? [{ to: '/manage', icon: 'edit', text: 'Manage', isActive: route.path.startsWith('/manage') }] : []),
   { to: '/me', icon: 'person', text: me.value ? 'Me' : 'Sign in', isActive: /^\/(me|login)/.test(route.path) },
 ])
 
@@ -29,6 +29,7 @@ const isAllowed = computed(() => !route.meta.needs || may(...route.meta.needs))
         <img v-if="link.to === '/me' && me?.avatarUrl" :src="me.avatarUrl" alt="" class="avatar" />
         <AppIcon v-else :name="link.icon" />
         <span>{{ link.text }}</span>
+        <span v-if="link.to === '/manage' && todoCount > 0" class="count">{{ todoCount }}<span class="hidden"> to do</span></span>
       </RouterLink>
     </nav>
     <DiscordLink class="discord" aria-label="Join us on Discord" title="Join us on Discord" />
@@ -124,6 +125,7 @@ nav {
 }
 
 nav > a {
+  position: relative;
   display: grid;
   flex: 1;
   gap: 0.15rem;
@@ -144,6 +146,22 @@ nav > a.active {
   width: 1.5rem;
   height: 1.5rem;
   border-radius: 50%;
+}
+
+/* In the corner of the icon on a phone. */
+.count {
+  position: absolute;
+  top: 0.3rem;
+  left: calc(50% + 0.4rem);
+  min-width: 1.2rem;
+  padding: 0 0.3rem;
+  color: #2e2003;
+  font-size: 0.75rem;
+  font-weight: 700;
+  line-height: 1.2rem;
+  text-align: center;
+  background: var(--gold);
+  border-radius: 0.6rem;
 }
 
 main {
@@ -227,6 +245,10 @@ main {
 
   nav > a:hover {
     color: var(--text);
+  }
+
+  .count {
+    position: static;
   }
 
   nav > a.active:hover {
