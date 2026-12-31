@@ -54,7 +54,6 @@ const tab = computed(() => (String(route.query.tab) in tabs.value ? String(route
       <template #details>
         {{ details }}
         <span v-if="isActive" class="badge lime">{{ view.status === 'running' ? `${view.racesDone} of ${plural(view.races.length, 'race')} done` : statusName[view.status] }}</span>
-        <span v-if="view.season.droppedRaces > 0" class="muted small dropped">{{ view.season.droppedRaces === 1 ? 'The worst result' : `The ${view.season.droppedRaces} worst results` }} of each driver doesn't count</span>
       </template>
       <div class="row">
         <button v-if="view.races.some(isUpcoming)" class="button" @click="isAddingToCalendar = true"><AppIcon name="calendar" />Add to calendar</button>
@@ -74,7 +73,10 @@ const tab = computed(() => (String(route.query.tab) in tabs.value ? String(route
         <p v-if="view.races.length === 0" class="empty">No races yet.</p>
       </template>
       <ResultsGrid v-else-if="tab === 'results'" :view="view" />
-      <StandingRows v-else :view="view" :type="tab === 'teams' ? 'teams' : 'drivers'" />
+      <template v-else>
+        <StandingRows :view="view" :type="tab === 'teams' ? 'teams' : 'drivers'" />
+        <p v-if="tab === 'drivers' && view.season.droppedRaces > 0 && view.racesDone > 0" class="empty small">{{ view.season.droppedRaces === 1 ? "The worst result of each driver doesn't count." : `The ${view.season.droppedRaces} worst results of each driver don't count.` }}</p>
+      </template>
     </section>
 
     <RelatedArticles :about="[{ type: 'season', id }]" />
@@ -88,10 +90,6 @@ const tab = computed(() => (String(route.query.tab) in tabs.value ? String(route
   width: 4.5rem;
   height: 4.5rem;
   object-fit: contain;
-}
-
-.dropped {
-  flex-basis: 100%;
 }
 
 @media (min-width: 48rem) {
