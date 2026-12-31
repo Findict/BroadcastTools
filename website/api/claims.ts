@@ -60,6 +60,17 @@ export async function setDriver({ env, request, params }: Context) {
 
 const readNames = (body: Fields) => ({ name: body.text('name', 'The name', 40), nickname: body.optionalText('nickname', 'The nickname', 40) })
 
+/** Changes the nationality on their own profile. That needs no approval, and publishing from the app keeps it. */
+export async function setFlag({ env, request, user }: Context) {
+  const flagCode = (await readBody(request)).flag()
+  const result = await save(
+    env,
+    env.DB.prepare("UPDATE drivers SET flag_code = ?, has_own_flag = 1 WHERE id = (SELECT driver_id FROM claims WHERE user_id = ? AND status = 'confirmed')").bind(flagCode, user!.id),
+  )
+  if (result.meta.changes === 0) throw new HttpError(403, 'An admin first has to confirm which driver you are.')
+  return done()
+}
+
 /** Asks for other names on their own profile. Nothing changes until an admin approves it. */
 export async function requestNames({ env, request, user }: Context) {
   const { name, nickname } = readNames(await readBody(request))

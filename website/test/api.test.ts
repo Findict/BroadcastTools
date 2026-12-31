@@ -323,6 +323,22 @@ describe('new names', () => {
     expect((await driver(60)).nickname).toBe('The Rocket')
   })
 
+  it('are not needed for another nationality, which is only for a confirmed profile', async () => {
+    const fly = (flagCode: unknown, token = rookie) => api.call('PUT', '/api/me/flag', { flagCode }, token)
+    const before = await league()
+    expect((await fly('jp')).status).toBe(204)
+    const after = await league()
+    expect(after.drivers).toEqual(before.drivers.map((d) => (d.id === 60 ? { ...d, flagCode: 'jp' } : d)))
+    expect((await fly('nowhere')).status).toBe(400)
+    expect((await fly(null)).status).toBe(204)
+    expect((await driver(60)).flagCode).toBeNull()
+
+    expect((await fly('jp', speedy)).status).toBe(403)
+    await api.call('POST', '/api/me/claim', { driverId: 64 }, speedy)
+    expect((await fly('jp', speedy)).status).toBe(403)
+    await api.call('DELETE', '/api/me/claim', undefined, speedy)
+  })
+
   it('never end up with another driver', async () => {
     await ask({ name: 'For Driver Sixty' })
     await link(62)

@@ -3,6 +3,7 @@ import { computed, ref } from 'vue'
 import { useRoute } from 'vue-router'
 import { call, startLogin } from '../api'
 import DriverPicker from '../components/DriverPicker.vue'
+import NationalityForm from '../components/NationalityForm.vue'
 import NameRequestForm from '../components/NameRequestForm.vue'
 import RankRow from '../components/RankRow.vue'
 import { plural } from '../format'
@@ -66,7 +67,10 @@ const release = () => change(() => call('DELETE', '/me/claim'), 'You let go of t
         </RankRow>
         <div class="padded stack">
           <p v-if="me.claim!.status === 'provisional'" class="muted">An admin still has to confirm that this is you. You can already see your results on the home page.</p>
-          <NameRequestForm v-else :driver="mine.driver" :request="me.nameRequest" />
+          <template v-else>
+            <NameRequestForm :driver="mine.driver" :request="me.nameRequest" />
+            <NationalityForm :driver="mine.driver" />
+          </template>
           <div v-if="isAsking" class="row">
             <span>Let go of this profile? Someone else can claim it then.</span>
             <button class="button danger" :disabled="isBusy" @click="release">Yes, let go</button>

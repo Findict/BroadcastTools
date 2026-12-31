@@ -214,6 +214,19 @@ describe('publishing a season', () => {
     expect((await league()).drivers.find((d) => d.id === driver.id)).toMatchObject({ name: 'Approved Name', nickname: 'Approved Too', flagCode: 'be' })
   })
 
+  it('does not undo a nationality that a driver chose', async () => {
+    const app = fromSite(await league(), 5)
+    const rookie = await api.signIn(ROOKIE)
+    const { claim } = (await api.call('GET', '/api/me', undefined, rookie)).body
+    const driver = app.drivers.find((d) => d.id === claim.driverId)!
+    expect((await api.call('PUT', '/api/me/flag', { flagCode: 'jp' }, rookie)).status).toBe(204)
+
+    const { body } = await send(app)
+    expect(body.changes).toEqual([])
+    expect(body.kept).toContainEqual({ title: 'Nationalities that drivers chose themselves', lines: [driver.name] })
+    expect((await send({ ...app, drivers: app.drivers.map((d) => (d === driver ? { ...d, flagCode: null } : d)) })).body.kept).toEqual([])
+  })
+
   it('never deletes, but tells what is only on the site', async () => {
     const data = await league()
     const app = fromSite(data, 2)

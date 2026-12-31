@@ -9,6 +9,7 @@ import { getImageType, getLogoVersion, getLeagueData, MAX_LOGO_BYTES, readDriver
  * - Nothing is ever deleted: what the app doesn't have stays as it is.
  * - What the app leaves empty doesn't erase what was filled in here.
  * - Names of drivers that an admin approved here stay, as the app may still have the old ones.
+ * - So do flags that drivers chose themselves.
  * - Rows are matched by name, and otherwise by "app_links". So a new name is a change, and not a second driver.
  */
 
@@ -47,13 +48,18 @@ export async function publish({ env, request }: Context) {
   const app = await readAppSeason(body)
   const expected = body.optionalInt('version', 'The version')
 
-  const [version, links, approved] = await env.DB.batch([
+  const [version, links, drivers] = await env.DB.batch([
     env.DB.prepare('SELECT version FROM data_version'),
     env.DB.prepare('SELECT kind, app_id, id FROM app_links'),
-    env.DB.prepare('SELECT id FROM drivers WHERE has_approved_names = 1'),
+    env.DB.prepare('SELECT id, has_approved_names, has_own_flag FROM drivers WHERE has_approved_names = 1 OR has_own_flag = 1'),
   ])
   const current = (version.results[0] as { version: number }).version
-  const { changes, kept, seasonId, writes } = plan(await getLeagueData(env, current), links.results as unknown as Link[], app, new Set((approved.results as { id: number }[]).map((d) => d.id)))
+  const chosen = drivers.results as { id: number; has_approved_names: number; has_own_flag: number }[]
+  const own: Own = {
+    names: new Set(chosen.filter((d) => d.has_approved_names).map((d) => d.id)),
+    flags: new Set(chosen.filter((d) => d.has_own_flag).map((d) => d.id)),
+  }
+  const { changes, kept, seasonId, writes } = plan(await getLeagueData(env, current), links.results as unknown as Link[], app, own)
 
   const missingLogos = writes.newLogos.filter((l) => l.image === null).map((l) => l.appId)
   const url = seasonId === null ? null : `${env.SITE_URL}/seasons/${seasonId}`
@@ -134,11 +140,14 @@ interface Link {
   id: number
 }
 
-/**
- * Compares a season of the app with everything on the site.
- * @param approved The drivers of whom the names were approved here.
- */
-export function plan(data: LeagueData, allLinks: Link[], app: AppSeason, approved: Set<number>) {
+/** The drivers who got something of their own choice here, which the app may not know yet. */
+interface Own {
+  names: Set<number>
+  flags: Set<number>
+}
+
+/** Compares a season of the app with everything on the site. */
+export function plan(data: LeagueData, allLinks: Link[], app: AppSeason, own: Own) {
   const changes: Change[] = []
   const kept: Change[] = []
   const links: Link[] = []
@@ -239,8 +248,8 @@ export function plan(data: LeagueData, allLinks: Link[], app: AppSeason, approve
   const allDrivers = app.drivers.map((d): Driver => {
     const id = driverIds.get(d.id)!
     const old = data.drivers.find((o) => o.id === id)
-    const names = old && approved.has(id) ? { name: old.name, nickname: old.nickname } : { name: d.name, nickname: d.nickname ?? old?.nickname ?? null }
-    return { ...d, id, ...names, flagCode: d.flagCode ?? old?.flagCode ?? null }
+    const names = old && own.names.has(id) ? { name: old.name, nickname: old.nickname } : { name: d.name, nickname: d.nickname ?? old?.nickname ?? null }
+    return { ...d, id, ...names, flagCode: old && own.flags.has(id) ? old.flagCode : (d.flagCode ?? old?.flagCode ?? null) }
   })
   const drivers = compare('Drivers', allDrivers, byId(data.drivers), name, { name: ['name'], nickname: ['nickname'], flagCode: ['flag'] })
   const driverName = nameOf(data.drivers, allDrivers, name)
@@ -303,6 +312,7 @@ export function plan(data: LeagueData, allLinks: Link[], app: AppSeason, approve
     keep('Results', allRaces.filter((r) => !sent.has(r.id) && data.results.some((o) => o.raceId === r.id)).map((r) => r.title))
     keep('Teams', teamIds.rest.map(name))
     keep('Approved names', app.drivers.flatMap((d, i) => (simplify(d.name) === simplify(allDrivers[i].name) ? [] : `${allDrivers[i].name}, who is ${d.name} in the app`)))
+    keep('Nationalities that drivers chose themselves', app.drivers.flatMap((d, i) => (d.flagCode === null || d.flagCode === allDrivers[i].flagCode ? [] : allDrivers[i].name)))
     keep('Who takes part', entriesHere.filter((e) => !entered.has(e.driverId)).map((e) => driverName(e.driverId)))
   }
 

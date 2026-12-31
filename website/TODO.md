@@ -24,6 +24,11 @@ To decide:
 - Whether "Post updates" is indeed about publishing from the broadcasting app, and not about writing news or messages.
 - Whether a steward can publish from the app without "Post updates".
 
+## Nationality of drivers
+- [x] A driver with a confirmed profile can change their own nationality (the flag) on their **Me** page. No approval needed
+
+Mind this: publishing from the broadcasting app sends the flag of every driver along, so it would undo the change. Names that an admin approved are already protected against that (`has_approved_names`), and this needs the same.
+
 ## Articles
 - [ ] Editors can write, change and publish articles
 - [ ] Show the newest ones on the home page

@@ -23,6 +23,7 @@ export const routes: [method: string, path: string, role: Role | 'public' | 'app
   ['POST', '/api/me/claim', 'user', claims.claimDriver],
   ['DELETE', '/api/me/claim', 'user', claims.releaseDriver],
 
+  ['PUT', '/api/me/flag', 'user', claims.setFlag],
   ['PUT', '/api/me/names', 'user', claims.requestNames],
   ['DELETE', '/api/me/names', 'user', claims.withdrawNames],
 
