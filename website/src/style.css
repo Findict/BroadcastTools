@@ -1,0 +1,381 @@
+:root {
+  color-scheme: dark;
+  --back: #0a171d;
+  --panel: rgb(19 39 47 / 88%);
+  --panel-solid: #132a33;
+  --raised: #1b3842;
+  --line: rgb(143 214 193 / 16%);
+  --text: #f1f8f6;
+  --muted: #a3bfba;
+  --teal: #4fc3a5;
+  --lime: #dcf48c;
+  --gold: #f3cf6b;
+  --danger: #ff9b8f;
+  --radius: 0.75rem;
+  --heavy: 'Barlow Condensed', 'Arial Narrow', sans-serif;
+  --gold-line: linear-gradient(115deg, #8f5f14, #e0aa35 14%, #fff3bd 22%, #e3ae3a 30%, #a87219 48%, #efc255 62%, #fffbe2 70%, #e0a935 78%, #8f5f14);
+}
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+html {
+  background: var(--back);
+  -webkit-text-size-adjust: 100%;
+  text-size-adjust: 100%;
+}
+
+body {
+  min-width: 20rem;
+  margin: 0;
+  color: var(--text);
+  font: 400 1rem/1.45 Barlow, system-ui, sans-serif;
+  overflow-wrap: anywhere;
+}
+
+/* The streaks at the top of every page, fading into the background. */
+body::before {
+  position: absolute;
+  z-index: -1;
+  inset: 0 0 auto;
+  height: 26rem;
+  content: '';
+  background: url('./streaks.webp') top / cover no-repeat;
+  opacity: 0.55;
+  -webkit-mask-image: linear-gradient(black 20%, transparent);
+  mask-image: linear-gradient(black 20%, transparent);
+}
+
+h1,
+h2,
+h3 {
+  margin: 0;
+  font-family: var(--heavy);
+  font-style: italic;
+  font-weight: 800;
+  line-height: 1.1;
+}
+
+h1 {
+  font-size: clamp(2.1rem, 8vw, 3.2rem);
+  text-wrap: balance;
+  text-shadow: 0 2px 8px rgb(0 0 0 / 60%);
+}
+
+h2 {
+  font-size: 1.6rem;
+}
+
+h1.row,
+h2.row {
+  flex-wrap: nowrap;
+}
+
+h3 {
+  font-size: 1.25rem;
+}
+
+p {
+  margin: 0;
+}
+
+a {
+  color: var(--teal);
+}
+
+:focus-visible {
+  outline: 2px solid var(--lime);
+  outline-offset: 2px;
+}
+
+img {
+  max-width: 100%;
+}
+
+/* Layout */
+
+.page {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 1.5rem;
+}
+
+.columns {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 1.5rem;
+  align-items: start;
+}
+
+@media (min-width: 56rem) {
+  .columns {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+.stack {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 1rem;
+}
+
+.row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.6rem;
+  align-items: center;
+}
+
+.spread {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.6rem 1rem;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.panel {
+  overflow: hidden;
+  background: var(--panel);
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+}
+
+.panel > .spread:first-child,
+.panel > h2:first-child {
+  padding: 0.9rem 1rem 0.6rem;
+}
+
+/* A heading with one button next to it. */
+.panel > .spread:first-child {
+  flex-wrap: nowrap;
+}
+
+.panel > .spread:first-child > :last-child {
+  flex: none;
+}
+
+.padded {
+  padding: 1rem;
+}
+
+.muted {
+  color: var(--muted);
+}
+
+.small {
+  font-size: 0.875rem;
+}
+
+.label {
+  color: var(--teal);
+  font-size: 0.8rem;
+  font-weight: 600;
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+}
+
+.empty {
+  padding: 1.25rem 1rem;
+  color: var(--muted);
+}
+
+/* The way back, above a title. On the streaks, so lighter than other links. */
+.crumb,
+.crumb > a {
+  color: var(--text);
+  font-weight: 500;
+}
+
+/* Only for screen readers. */
+.hidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+}
+
+/* Buttons. Large enough for a thumb. */
+
+.button {
+  display: inline-flex;
+  gap: 0.5rem;
+  align-items: center;
+  justify-content: center;
+  min-height: 2.75rem;
+  padding: 0.4rem 1.1rem;
+  color: var(--text);
+  font: 600 1rem/1.2 Barlow, system-ui, sans-serif;
+  text-decoration: none;
+  cursor: pointer;
+  background: var(--raised);
+  border: 1px solid var(--line);
+  border-radius: 0.6rem;
+}
+
+.button:hover {
+  border-color: var(--teal);
+}
+
+.button.primary {
+  color: #07211b;
+  background: var(--teal);
+  border-color: transparent;
+}
+
+.button.primary:hover {
+  background: #6ad6ba;
+}
+
+.button.danger {
+  color: var(--danger);
+}
+
+.button.square {
+  width: 2.75rem;
+  padding: 0;
+}
+
+.button:disabled {
+  cursor: default;
+  opacity: 0.45;
+}
+
+.text-button {
+  min-height: 2.75rem;
+  padding: 0 0.25rem;
+  color: var(--teal);
+  font: 600 1rem Barlow, system-ui, sans-serif;
+  text-decoration: none;
+  cursor: pointer;
+  background: none;
+  border: 0;
+}
+
+.text-button:hover {
+  text-decoration: underline;
+}
+
+a.text-button {
+  display: inline-flex;
+  align-items: center;
+}
+
+/* Tabs that scroll sideways when they don't fit. */
+
+.tabs {
+  display: flex;
+  gap: 0.4rem;
+  overflow-x: auto;
+  scrollbar-width: none;
+}
+
+.tabs > button {
+  flex: none;
+  min-height: 2.75rem;
+  padding: 0 1rem;
+  color: var(--text);
+  font: 600 1rem Barlow, system-ui, sans-serif;
+  cursor: pointer;
+  background: var(--panel);
+  border: 1px solid var(--line);
+  border-radius: 2rem;
+}
+
+.tabs > button[aria-selected='true'] {
+  color: #07211b;
+  background: var(--lime);
+  border-color: transparent;
+}
+
+/* Forms. At least 16 pixels, as phones zoom in on anything smaller. */
+
+.field {
+  display: grid;
+  gap: 0.3rem;
+  min-width: 0;
+}
+
+.field > span {
+  color: var(--muted);
+  font-size: 0.9rem;
+  font-weight: 500;
+}
+
+.fields {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(11rem, 100%), 1fr));
+  gap: 1rem;
+}
+
+.fields > .wide {
+  grid-column: 1 / -1;
+}
+
+.input {
+  width: 100%;
+  min-width: 0;
+  min-height: 2.75rem;
+  padding: 0.4rem 0.75rem;
+  color: var(--text);
+  font: 400 1rem Barlow, system-ui, sans-serif;
+  background: #0c1d24;
+  border: 1px solid rgb(143 214 193 / 30%);
+  border-radius: 0.6rem;
+}
+
+.input::placeholder {
+  color: #7f9c97;
+}
+
+.check {
+  display: inline-flex;
+  gap: 0.5rem;
+  align-items: center;
+  min-height: 2.75rem;
+  cursor: pointer;
+}
+
+.check > input {
+  width: 1.3rem;
+  height: 1.3rem;
+  accent-color: var(--teal);
+}
+
+/* Small labels */
+
+.badge {
+  display: inline-block;
+  flex: none;
+  padding: 0.1rem 0.5rem;
+  color: var(--text);
+  font-size: 0.8rem;
+  font-weight: 600;
+  white-space: nowrap;
+  background: var(--raised);
+  border-radius: 1rem;
+}
+
+.badge.lime {
+  color: #1d2a06;
+  background: var(--lime);
+}
+
+.badge.gold {
+  color: #2e2003;
+  background: var(--gold);
+}
+
+.badge.fastest {
+  color: #fff;
+  background: #7a3fc4;
+}
+
+.badge.out {
+  color: var(--danger);
+  background: rgb(255 120 100 / 14%);
+}

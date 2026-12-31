@@ -1,0 +1,240 @@
+import { afterAll, beforeAll, describe, expect, it } from 'vitest'
+import { routes } from '../api/index'
+import type { LeagueData, Member } from '../shared/league'
+import { startApi, type Api } from './api'
+
+const BOSS = '100000000000000001'
+const SPEEDY = '100000000000000002'
+const ROOKIE = '100000000000000003'
+
+let api: Api
+let boss: string
+let speedy: string
+let rookie: string
+let ids: Record<string, number>
+
+const league = async (): Promise<LeagueData> => (await api.call('GET', '/api/league')).body
+const me = async (token: string) => (await api.call('GET', '/api/me', undefined, token)).body
+const members = async (): Promise<Member[]> => (await api.call('GET', '/api/members', undefined, boss)).body
+
+beforeAll(async () => {
+  api = await startApi()
+  ;[boss, speedy, rookie] = [await api.signIn(BOSS), await api.signIn(SPEEDY), await api.signIn(ROOKIE)]
+  ids = Object.fromEntries((await members()).map((m) => [m.username, m.id]))
+})
+afterAll(() => api.stop())
+
+describe('signing in', () => {
+  it('makes the owner admin, and nobody else', async () => {
+    expect(await me(boss)).toMatchObject({ name: 'Boss (admin)', role: 'admin', claim: null })
+    expect(await me(speedy)).toMatchObject({ name: 'Speedy', role: 'user' })
+    expect(await me(rookie)).toMatchObject({ name: 'rookie', role: 'user' })
+  })
+
+  it('goes back to the site and nowhere else', async () => {
+    const { back } = await api.visitDiscord(SPEEDY)
+    expect(back.origin + back.pathname).toBe('https://site.test/league/login')
+  })
+
+  it('needs the secret of the browser that started it', async () => {
+    const { code, verifier } = await api.visitDiscord(SPEEDY)
+    expect((await api.call('POST', '/api/auth/session', { code, verifier: 'x'.repeat(43) })).status).toBe(400)
+    expect((await api.call('POST', '/api/auth/session', { code, verifier })).status).toBe(200)
+    expect((await api.call('POST', '/api/auth/session', { code, verifier })).status).toBe(400)
+  })
+
+  it('refuses an answer of Discord that is unknown or used before', async () => {
+    const { callback } = await api.visitDiscord(SPEEDY)
+    expect((await api.send(callback.pathname + callback.search)).headers.get('Location')).toContain('#error=expired')
+    expect((await api.send('/api/auth/callback?code=code-1&state=made-up')).headers.get('Location')).toContain('#error=expired')
+  })
+
+  it('refuses a code that Discord does not know', async () => {
+    expect((await api.visitDiscord('999')).back.hash).toBe('#error=discord')
+  })
+
+  it('stops working after signing out, and when it is too old', async () => {
+    const token = await api.signIn(SPEEDY)
+    await api.call('DELETE', '/api/auth/session', undefined, token)
+    expect((await api.call('GET', '/api/me', undefined, token)).status).toBe(401)
+
+    const old = await api.signIn(ROOKIE)
+    await api.env.DB.prepare('UPDATE sessions SET expires_at = 1 WHERE user_id = ? AND expires_at = (SELECT MAX(expires_at) FROM sessions WHERE user_id = ?)').bind(ids.rookie, ids.rookie).run()
+    expect((await api.call('GET', '/api/me', undefined, old)).status).toBe(401)
+    rookie = await api.signIn(ROOKIE)
+  })
+
+  it('keeps no token that could be used', async () => {
+    const { results } = await api.env.DB.prepare('SELECT token_hash FROM sessions').all()
+    expect(results.length).toBeGreaterThan(0)
+    expect(JSON.stringify(results)).not.toContain(boss)
+  })
+})
+
+describe('permissions', () => {
+  const example = (path: string) => path.replaceAll(':', '999999').replaceAll('*', 'x')
+
+  it('only lets visitors read', () => {
+    const writing = routes.filter(([method, path, role]) => role === 'public' && method !== 'GET' && !path.startsWith('/api/auth/'))
+    expect(writing).toEqual([])
+  })
+
+  it.each(routes.filter(([, , role]) => role !== 'public').map(([method, path, role]) => [method, path, role]))('%s %s is for %s', async (method, path, role) => {
+    expect((await api.call(method, example(path))).status).toBe(401)
+    expect((await api.call(method, example(path), undefined, 'x'.repeat(43))).status).toBe(401)
+    if (role !== 'user') expect((await api.call(method, example(path), undefined, speedy)).status).toBe(403)
+  })
+
+  it('lets an editor change results, but not permissions', async () => {
+    await api.call('PUT', `/api/members/${ids.speedy}/role`, { role: 'editor' }, boss)
+    const added = await api.call('POST', '/api/drivers', { name: 'By an editor' }, speedy)
+    expect(added.status).toBe(201)
+    expect((await api.call('DELETE', `/api/drivers/${added.body.id}`, undefined, speedy)).status).toBe(204)
+    expect((await api.call('PUT', `/api/members/${ids.rookie}/role`, { role: 'admin' }, speedy)).status).toBe(403)
+    await api.call('PUT', `/api/members/${ids.speedy}/role`, { role: 'user' }, boss)
+    expect((await api.call('POST', '/api/drivers', { name: 'Not any more' }, speedy)).status).toBe(403)
+  })
+
+  it('never takes the rights of the owner', async () => {
+    expect((await api.call('PUT', `/api/members/${ids.boss}/role`, { role: 'user' }, boss)).status).toBe(409)
+  })
+
+  it('only accepts the site itself in a browser', async () => {
+    expect((await api.send('/api/league', { headers: { Origin: 'https://evil.test' } })).headers.get('Access-Control-Allow-Origin')).toBe('https://site.test')
+  })
+})
+
+describe('claims', () => {
+  const claim = (token: string, driverId: number) => api.call('POST', '/api/me/claim', { driverId }, token)
+  const link = (user: number, driverId: number | null) => api.call('PUT', `/api/members/${user}/driver`, { driverId }, boss)
+
+  it('goes from provisional to confirmed', async () => {
+    expect((await claim(speedy, 50)).status).toBe(204)
+    expect((await me(speedy)).claim).toEqual({ driverId: 50, status: 'provisional' })
+    expect((await link(ids.speedy, 50)).status).toBe(204)
+    expect((await me(speedy)).claim).toEqual({ driverId: 50, status: 'confirmed' })
+  })
+
+  it('allows one profile per user and one user per profile', async () => {
+    expect((await claim(speedy, 51)).status).toBe(409)
+    expect((await claim(rookie, 50)).status).toBe(409)
+    expect((await link(ids.rookie, 50)).status).toBe(409)
+    expect((await api.call('GET', '/api/claims', undefined, rookie)).body).toEqual([50])
+  })
+
+  it('can be released and rejected', async () => {
+    expect((await api.call('DELETE', '/api/me/claim', undefined, speedy)).status).toBe(204)
+    expect((await claim(rookie, 50)).status).toBe(204)
+    expect((await link(ids.rookie, null)).status).toBe(204)
+    expect((await me(rookie)).claim).toBeNull()
+  })
+
+  it('lets an admin link anyone who signed in', async () => {
+    expect((await link(ids.rookie, 12)).status).toBe(204)
+    expect((await link(ids.rookie, 13)).status).toBe(204)
+    expect((await me(rookie)).claim).toEqual({ driverId: 13, status: 'confirmed' })
+    expect((await link(ids.rookie, 999999)).status).toBe(404)
+    expect((await link(999999, 14)).status).toBe(404)
+  })
+
+  it('does not show to visitors who claimed what', async () => {
+    const text = JSON.stringify(await league())
+    for (const secret of [SPEEDY, 'speedy', 'rookie', 'claim']) expect(text).not.toContain(secret)
+  })
+})
+
+describe('changing the league', () => {
+  const post = async (path: string, body: unknown) => (await api.call('POST', path, body, boss)).body.id as number
+  const put = (path: string, body: unknown) => api.call('PUT', path, body, boss)
+  const remove = (path: string) => api.call('DELETE', path, undefined, boss)
+  const result = (driverId: number, position: number, more = {}) => ({ driverId, position, status: 'finished', fastestLap: false, teamId: null, ...more })
+
+  it('builds a whole season and takes it down again', async () => {
+    const before = await league()
+    const table = await post('/api/scoring-tables', { name: 'New', fastestLapPoints: 2, points: [5, 3, 1] })
+    const season = await post('/api/seasons', { title: 'Season X', shortName: 'X', droppedRaces: 0 })
+    const team = await post('/api/teams', { seasonId: season, name: 'Team X', color: '#123abc', flagCode: 'gb', logoId: 1 })
+    const race = await post('/api/races', { seasonId: season, title: 'X Grand Prix', roundNumber: 1, flagCode: 'nl', laps: 10, startTime: '2030-01-01 19:00:00', scoringTableId: table })
+    const [a, b] = [await post('/api/drivers', { name: 'Driver A', flagCode: 'gb-sct' }), await post('/api/drivers', { name: 'Driver B' })]
+    expect((await put(`/api/seasons/${season}/drivers/${a}`, { driverNumber: 7, teamId: team })).status).toBe(204)
+    expect((await put(`/api/seasons/${season}/drivers/${b}`, { driverNumber: null, teamId: null })).status).toBe(204)
+    expect((await put(`/api/races/${race}/results`, { results: [result(b, 1, { fastestLap: true }), result(a, 2, { status: 'dnf', teamId: team })] })).status).toBe(204)
+
+    const data = await league()
+    expect(data.scoringTables.find((t) => t.id === table)).toEqual({ id: table, name: 'New', fastestLapPoints: 2, points: [5, 3, 1] })
+    expect(data.results.filter((r) => r.raceId === race)).toEqual([
+      { raceId: race, driverId: b, position: 1, status: 'finished', fastestLap: true, teamId: null },
+      { raceId: race, driverId: a, position: 2, status: 'dnf', fastestLap: false, teamId: team },
+    ])
+
+    // Nothing disappears that is still used.
+    for (const path of [`seasons/${season}`, `teams/${team}`, `drivers/${a}`, `seasons/${season}/drivers/${a}`, `scoring-tables/${table}`]) {
+      expect((await remove(`/api/${path}`)).status, path).toBe(409)
+    }
+
+    for (const path of [`races/${race}`, `seasons/${season}`, `drivers/${a}`, `drivers/${b}`, `scoring-tables/${table}`]) {
+      expect((await remove(`/api/${path}`)).status, path).toBe(204)
+    }
+    expect(await league()).toEqual(before)
+  })
+
+  it('edits what is there', async () => {
+    expect((await put('/api/drivers/50', { name: 'New name', nickname: ' The Voice ', flagCode: 'nl' })).status).toBe(204)
+    expect((await league()).drivers.find((d) => d.id === 50)).toEqual({ id: 50, name: 'New name', nickname: 'The Voice', flagCode: 'nl' })
+    expect((await put('/api/drivers/999999', { name: 'Nobody' })).status).toBe(404)
+    expect((await put('/api/drivers/51', { name: 'NEW NAME' })).status).toBe(409)
+  })
+
+  it('refuses results that make no sense, and keeps the old ones', async () => {
+    const { results, entries, races } = await league()
+    const race = races.find((r) => r.seasonId === 1)!
+    const drivers = entries.filter((e) => e.seasonId === 1).map((e) => e.driverId)
+    const outsider = entries.find((e) => !drivers.includes(e.driverId))!.driverId
+    const wrong = [
+      [result(drivers[0], 1), result(drivers[0], 2)],
+      [result(drivers[0], 1), result(drivers[1], 1)],
+      [result(drivers[0], 1, { fastestLap: true }), result(drivers[1], 2, { fastestLap: true })],
+      [result(outsider, 1)],
+      [result(drivers[0], 1, { teamId: 999999 })],
+      [result(drivers[0], 0)],
+      [result(drivers[0], 1, { status: 'lost' })],
+    ]
+    for (const list of wrong) expect((await put(`/api/races/${race.id}/results`, { results: list })).status).toBe(400)
+    expect((await league()).results).toEqual(results)
+  })
+
+  it.each([
+    ['/api/drivers', { name: '  ' }],
+    ['/api/drivers', { name: 'x'.repeat(101) }],
+    ['/api/drivers', { name: 'Flag', flagCode: '../x' }],
+    ['/api/drivers', []],
+    ['/api/teams', { seasonId: 1, name: 'Colour', color: 'red;background:url(x)' }],
+    ['/api/races', { seasonId: 1, title: 'Date', startTime: '2030-13-01 19:00:00' }],
+    ['/api/scoring-tables', { name: 'Points', fastestLapPoints: 0, points: ['many'] }],
+  ])('refuses invalid input for %s', async (path, body) => {
+    expect((await api.call('POST', path, body, boss)).status).toBe(400)
+  })
+
+  it('stores a logo and serves it unchanged', async () => {
+    const png = new Uint8Array([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a, 0, 1, 2, 255])
+    const added = await api.call('POST', '/api/logos?name=Test&description=New', png, boss)
+    expect(added.status).toBe(201)
+    const logo = (await league()).logos.find((l) => l.id === added.body.id)!
+    expect(logo).toMatchObject({ name: 'Test', description: 'New' })
+
+    const image = await api.send(`/api/logos/${logo.version}`)
+    expect(image.headers.get('Content-Type')).toBe('image/png')
+    expect(new Uint8Array(await image.arrayBuffer())).toEqual(png)
+
+    expect((await api.call('POST', '/api/logos?name=Script', new TextEncoder().encode('<svg onload="alert(1)"/>'), boss)).status).toBe(400)
+    expect((await api.call('POST', '/api/logos?name=Large', new Uint8Array(200_001), boss)).status).toBe(413)
+  })
+
+  it('only sends the data again after a change', async () => {
+    const first = await api.send('/api/league')
+    const again = () => api.send('/api/league', { headers: { 'If-None-Match': first.headers.get('ETag')! } })
+    expect((await again()).status).toBe(304)
+    await put('/api/drivers/50', { name: 'Findict' })
+    expect((await again()).status).toBe(200)
+  })
+})

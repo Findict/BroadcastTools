@@ -1,0 +1,173 @@
+<script setup lang="ts">
+import { computed } from 'vue'
+import { useRoute } from 'vue-router'
+import { hasRole } from '../shared/league'
+import AppIcon from './components/AppIcon.vue'
+import { startLogin } from './api'
+import { canEdit, isMeLoaded, league, loadError, loadLeague, me, messages } from './store'
+
+const route = useRoute()
+
+const links = computed(() => [
+  { to: '/', icon: 'home', text: 'Home', isActive: route.path === '/' },
+  { to: '/seasons', icon: 'trophy', text: 'Seasons', isActive: /^\/(seasons|races)/.test(route.path) },
+  { to: '/drivers', icon: 'helmet', text: 'Drivers', isActive: route.path.startsWith('/drivers') },
+  ...(canEdit.value ? [{ to: '/manage', icon: 'edit', text: 'Manage', isActive: route.path.startsWith('/manage') }] : []),
+  { to: '/me', icon: 'person', text: me.value ? 'Me' : 'Sign in', isActive: /^\/(me|login)/.test(route.path) },
+])
+
+const isAllowed = computed(() => !route.meta.role || hasRole(me.value?.role, route.meta.role))
+</script>
+
+<template>
+  <header class="top">
+    <RouterLink to="/" class="brand"><img src="/logo.png" alt="" width="44" height="44" /><span>SSR Grand Prix Classics</span></RouterLink>
+    <nav aria-label="Main">
+      <RouterLink v-for="link in links" :key="link.to" :to="link.to" :class="{ active: link.isActive }" :aria-current="link.isActive ? 'page' : undefined">
+        <img v-if="link.to === '/me' && me?.avatarUrl" :src="me.avatarUrl" alt="" class="avatar" />
+        <AppIcon v-else :name="link.icon" />
+        <span>{{ link.text }}</span>
+      </RouterLink>
+    </nav>
+  </header>
+
+  <main>
+    <div v-if="loadError && !league" class="panel padded stack">
+      <p>{{ loadError }}</p>
+      <p><button class="button" @click="loadLeague">Try again</button></p>
+    </div>
+    <p v-else-if="!league || (route.meta.role && !isMeLoaded)" class="muted" role="status">Loading…</p>
+    <div v-else-if="!isAllowed" class="panel padded stack">
+      <p>{{ me ? 'You are not allowed to see this page.' : 'Please sign in to see this page.' }}</p>
+      <p v-if="!me"><button class="button primary" @click="startLogin(route.fullPath)">Sign in with Discord</button></p>
+    </div>
+    <RouterView v-else :key="route.path" />
+  </main>
+
+  <div class="messages" role="status">
+    <p v-for="message in messages" :key="message.id" :class="{ error: message.isError }">{{ message.text }}</p>
+  </div>
+</template>
+
+<style scoped>
+.top {
+  display: flex;
+  gap: 1.5rem;
+  align-items: center;
+  max-width: 70rem;
+  margin: 0 auto;
+  padding: calc(0.75rem + env(safe-area-inset-top)) 1rem 0;
+}
+
+.brand {
+  display: flex;
+  gap: 0.7rem;
+  align-items: center;
+  color: var(--text);
+  font: italic 800 1.4rem/1 var(--heavy);
+  text-decoration: none;
+  text-shadow: 0 2px 6px rgb(0 0 0 / 60%);
+}
+
+nav {
+  position: fixed;
+  z-index: 10;
+  inset: auto 0 0;
+  display: flex;
+  padding-bottom: env(safe-area-inset-bottom);
+  background: #0f222a;
+  border-top: 1px solid var(--line);
+}
+
+nav > a {
+  display: grid;
+  flex: 1;
+  gap: 0.15rem;
+  align-content: center;
+  justify-items: center;
+  min-height: 3.75rem;
+  color: var(--muted);
+  font-size: 0.78rem;
+  font-weight: 600;
+  text-decoration: none;
+}
+
+nav > a.active {
+  color: var(--lime);
+}
+
+.avatar {
+  width: 1.5rem;
+  height: 1.5rem;
+  border-radius: 50%;
+}
+
+main {
+  max-width: 70rem;
+  min-height: 70vh;
+  margin: 0 auto;
+  padding: 1.5rem 1rem calc(6rem + env(safe-area-inset-bottom));
+}
+
+.messages {
+  position: fixed;
+  z-index: 100;
+  inset: auto 1rem calc(4.75rem + env(safe-area-inset-bottom));
+  display: grid;
+  gap: 0.5rem;
+  justify-items: center;
+  pointer-events: none;
+}
+
+.messages > p {
+  max-width: 30rem;
+  padding: 0.7rem 1.1rem;
+  color: #07211b;
+  font-weight: 600;
+  background: var(--lime);
+  border-radius: 0.6rem;
+  box-shadow: 0 4px 16px rgb(0 0 0 / 50%);
+}
+
+.messages > p.error {
+  color: #3d0a04;
+  background: #ffb4aa;
+}
+
+@media (min-width: 48rem) {
+  nav {
+    position: static;
+    margin-left: auto;
+    background: rgb(10 23 29 / 72%);
+    border: 1px solid var(--line);
+    border-radius: 2rem;
+  }
+
+  nav > a {
+    display: flex;
+    gap: 0.5rem;
+    align-items: center;
+    min-height: 2.75rem;
+    padding: 0 1rem;
+    font-size: 1rem;
+    white-space: nowrap;
+  }
+
+  nav > a:hover {
+    color: var(--text);
+  }
+
+  nav > a.active:hover {
+    color: var(--lime);
+  }
+
+  main {
+    padding-top: 2.5rem;
+    padding-bottom: 4rem;
+  }
+
+  .messages {
+    bottom: 1.5rem;
+  }
+}
+</style>

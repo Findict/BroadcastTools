@@ -1,0 +1,108 @@
+# SSR Grand Prix Classics website
+
+The website with all seasons, race results and drivers. It stands apart from the broadcasting app: it has its own code, its own database and its own deployment.
+
+| Part | Where it lives | Folder |
+| --- | --- | --- |
+| The site (Vue) | GitHub Pages | `src` |
+| The API, which signs people in and saves changes | Cloudflare Workers | `api` |
+| The database (SQLite) | Cloudflare D1 | `migrations` |
+
+Both have a free plan that is more than enough for this.
+
+Every push to `main` puts the site online, through `.github/workflows/website.yml`. That file is the only thing outside this folder, because GitHub only looks there.
+
+## Setting it up (once)
+
+### 1. GitHub Pages
+
+In the repository: **Settings → Pages → Build and deployment → Source**: choose **GitHub Actions**.
+
+The site uses its own address, `ssr.findict.net`, which is filled in on that same page. Turn on **Enforce HTTPS** there. That is only possible once GitHub has made the certificate, which can take up to a day after the address was added.
+
+### 2. Cloudflare
+
+1. Make a free account on [dash.cloudflare.com](https://dash.cloudflare.com/sign-up). You don't need a domain or a credit card.
+2. Open **Workers & Pages** once. Cloudflare then gives you an address that ends in `workers.dev`. You can change the first part of it there.
+3. Copy the **Account ID**, which is on that same page.
+4. Go to [Account API tokens](https://dash.cloudflare.com/?to=/:account/api-tokens), choose **Create Token** and start from scratch. Under **Permission policies**:
+   - Leave the scope at **Entire Account**.
+   - Search for `Workers` and choose **Admin** in the row that is just called **Workers** (not "Workers Scripts", which is the old version). The first deployment has to create the API, and Editor isn't allowed to.
+   - Search for `D1` and choose **Edit** (or **Write**).
+   - Leave everything else empty.
+5. Choose **Review token** and then **Create token**. Copy it right away: it is only shown once.
+
+### 3. Discord
+
+1. Go to the [Discord Developer Portal](https://discord.com/developers/applications) and choose **New Application**. Its name and picture are what people see when they sign in.
+2. Under **OAuth2**, copy the **Client ID**. Choose **Reset Secret** and copy the **Client Secret**.
+3. Your own Discord user ID: in Discord, turn on **Settings → Advanced → Developer Mode**, then right-click your own name and choose **Copy User ID**.
+
+### 4. Fill it in on GitHub
+
+In the repository: **Settings → Secrets and variables → Actions**.
+
+On the tab **Secrets**, which nobody can read afterwards:
+
+| Name | Value |
+| --- | --- |
+| `CLOUDFLARE_API_TOKEN` | The token of step 2 |
+| `DISCORD_CLIENT_SECRET` | The client secret of step 3 |
+
+On the tab **Variables**:
+
+| Name | Value |
+| --- | --- |
+| `CLOUDFLARE_ACCOUNT_ID` | The account ID of step 2 |
+| `ADMIN_DISCORD_IDS` | Your Discord user ID. More than one is possible, with commas in between |
+| `DISCORD_CLIENT_ID` | The client ID of step 3. Fill this one in last: from then on the site goes online |
+
+### 5. The first deployment
+
+1. Push to `main`, or go to **Actions → Website → Run workflow**.
+2. When it is done, open that run. Its summary shows a **redirect address** that ends in `/api/auth/callback`.
+3. In the Discord Developer Portal, under **OAuth2 → Redirects**, add exactly that address and save.
+
+Now you can sign in on the site, and you are admin right away.
+
+## Who can do what
+
+- **Everyone** can see everything, without signing in.
+- **Signed in with Discord**: can claim one driver profile, and sees their own results on the home page.
+- **Editor**: can also change seasons, races, results, teams, drivers, logos and scoring tables.
+- **Admin**: can also confirm and change who belongs to which driver, and decide who is editor or admin.
+
+Whoever is in `ADMIN_DISCORD_IDS` is always admin.
+
+## The database
+
+The files in `migrations` run once each, in order. The first ones made the database and filled it with all results up to season 8. After that, all changes are made on the site, and a deployment leaves them alone.
+
+To change the structure, add a new file such as `0007_something.sql`. Never change a file that has been online.
+
+Something went wrong? Cloudflare can take the database back to any minute of the last 7 days (free plan):
+
+```
+npx wrangler login
+npx wrangler d1 time-travel restore ssr-league --timestamp 2027-02-01T18:00:00Z
+```
+
+And this saves a copy of everything on your own computer:
+
+```
+npx wrangler d1 export ssr-league --remote --output backup.sql
+```
+
+## Working on it
+
+You need [Node.js](https://nodejs.org) 22 or newer.
+
+```
+npm install
+npm run dev
+```
+
+Then open http://localhost:5173. This uses a database on your own computer and a fake Discord, where you choose who you are. The first one is admin.
+
+- `npm run check` looks for mistakes in the code.
+- `npm test` runs the tests. One of them checks that all standings are the same as in the broadcasting app (`test/broadcasting-app.json` has the numbers of that app).

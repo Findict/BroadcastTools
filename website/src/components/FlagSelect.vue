@@ -1,0 +1,28 @@
+<script setup lang="ts">
+import { countries } from '../flags'
+import FlagIcon from './FlagIcon.vue'
+
+const code = defineModel<string | null>({ required: true })
+defineProps<{ label?: string }>()
+</script>
+
+<template>
+  <label class="field">
+    <span>{{ label ?? 'Country' }}</span>
+    <span class="choice">
+      <select v-model="code" class="input">
+        <option :value="null">None</option>
+        <option v-for="country in countries" :key="country.code" :value="country.code">{{ country.name }}</option>
+      </select>
+      <FlagIcon :code="code" />
+    </span>
+  </label>
+</template>
+
+<style scoped>
+.choice {
+  display: flex;
+  gap: 0.6rem;
+  align-items: center;
+}
+</style>
