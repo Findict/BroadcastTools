@@ -6,7 +6,8 @@
 # Creating a release with a new tag on the GitHub website works too: the zip is then added to that release.
 # A version with something behind it, such as v2026.12.31-beta, becomes a pre-release.
 #
-# A pull request to main that touches the app only gets built and tested, without a release.
+# A pull request to main only gets built and tested, without a release. That has to succeed before it can be merged, so it
+# runs for every pull request, also when only the website changed: GitHub would wait forever for a check that doesn't run.
 name: Release
 
 on:
@@ -14,10 +15,6 @@ on:
     tags: ['v[0-9]*']
   pull_request:
     branches: [main]
-    paths:
-      - 'BroadcastTools.*/**'
-      - 'BroadcastTools.sln'
-      - '.github/workflows/release.yml'
 
 permissions:
   contents: read
