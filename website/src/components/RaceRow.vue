@@ -3,8 +3,8 @@ import { computed } from 'vue'
 import type { Race } from '../../shared/league'
 import { formatDate } from '../format'
 import { useLeague } from '../store'
-import AppIcon from './AppIcon.vue'
 import RankRow from './RankRow.vue'
+import WatchLink from './WatchLink.vue'
 
 const props = defineProps<{ race: Race; isNext?: boolean }>()
 
@@ -24,17 +24,13 @@ const winner = computed(() => {
     :to="`/races/${race.id}`"
     class="race"
   >
-    <AppIcon v-if="race.videoId" name="play" class="video" role="img" aria-label="With video" :aria-hidden="false" />
     <span v-if="isNext" class="badge lime">Next</span>
+    <WatchLink v-if="race.videoId" :id="race.videoId" :title="race.title" is-small />
   </RankRow>
 </template>
 
 <style scoped>
 .race :deep(.position) {
   color: var(--muted);
-}
-
-.video {
-  color: var(--teal);
 }
 </style>
