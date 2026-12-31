@@ -78,6 +78,12 @@ export interface Result {
   teamId: number | null
 }
 
+/** The numbers of articles and steward reports that are not published yet, but can be before the site is built again. */
+export interface PreviewSlots {
+  articles: number[]
+  reports: number[]
+}
+
 /** What everyone may know about a report of the stewards, to show it in the results. */
 export interface ReportSummary {
   id: number

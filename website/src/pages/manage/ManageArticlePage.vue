@@ -8,6 +8,7 @@ import AppIcon from '../../components/AppIcon.vue'
 import SubjectDialog from '../../components/SubjectDialog.vue'
 import TextEditor from '../../components/TextEditor.vue'
 import { shrinkPicture } from '../../picture'
+import { savePreview } from '../../preview'
 import { save, showMessage, useLeague } from '../../store'
 import { describeSubject } from '../../subjects'
 
@@ -85,7 +86,11 @@ async function submit(publish: boolean) {
     forget()
     picture.value = undefined
     await Promise.all([load(), loadArticles()])
-    if (publish) await router.push(`/articles/${props.id}`)
+    if (publish) {
+      // Before the page with its link opens, so the picture is there when someone shares it.
+      await savePreview(`/articles/${props.id}`, { type: 'article', article: article.value! })
+      await router.push(`/articles/${props.id}`)
+    }
   }
   isBusy.value = false
 }

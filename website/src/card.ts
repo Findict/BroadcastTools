@@ -3,6 +3,7 @@ import { logoUrl } from './api'
 import { getFacts, getTools, GOLD_LINE, HEAVY, medal, MEDALS, TEXT } from './drawing'
 import { flagUrl } from './flags'
 import { seasonName } from './format'
+import { loadPicture } from './picture'
 import { league } from './store'
 import streaksUrl from './streaks.webp'
 
@@ -23,24 +24,6 @@ const CHIPS: Record<string, [string, string, string]> = {
   silver: ['#626c73', '#a5b0b6', '#717b82'],
   bronze: ['#7a4219', '#c98047', '#8a4c20'],
   none: ['#1f7f6c', '#3fae95', '#3fae95'],
-}
-
-async function loadPicture(url: string): Promise<HTMLImageElement | null> {
-  try {
-    const response = await fetch(url)
-    if (!response.ok) return null
-    let content = await response.blob()
-    // Without a size in the file, some browsers can't draw a flag.
-    if (content.type.includes('svg')) content = new Blob([(await content.text()).replace('<svg ', '<svg width="640" height="480" ')], { type: 'image/svg+xml' })
-    const image = new Image()
-    const address = URL.createObjectURL(content)
-    image.src = address
-    await image.decode().finally(() => URL.revokeObjectURL(address))
-    return image
-  } catch {
-    // A card without its logo is better than no card.
-    return null
-  }
 }
 
 export async function drawCard(career: Career): Promise<HTMLCanvasElement> {

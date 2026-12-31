@@ -9,6 +9,7 @@ import AddDriversDialog from '../../components/AddDriversDialog.vue'
 import AppIcon from '../../components/AppIcon.vue'
 import OrderEditor from '../../components/OrderEditor.vue'
 import { seasonName } from '../../format'
+import { savePreview } from '../../preview'
 import { loadLeague, save, showMessage, useLeague } from '../../store'
 
 /** The whole report of an incident, from the investigation up to the verdict. */
@@ -112,12 +113,20 @@ async function submit(publish: boolean, stay = false) {
   const body = { ...form.value, drivers: form.value.drivers.map((d) => ({ ...d, dropped: d.dropped || 0 })), isPublished: publish, order, seen }
   const message = publish === isPublished.value ? 'Report saved' : publish ? 'Everyone can read this report now' : 'This report is a draft again'
   const isDone = await save(() => call('PUT', `/reports/${props.id}`, body), message)
+  // Before the page with its link opens, so the picture is there when someone shares it.
+  if (isDone && publish) await savePicture()
   isBusy.value = false
   if (!isDone) return false
   saved.value = JSON.stringify(form.value)
   if (stay) return true
   await router.push(`/races/${report.value!.raceId}${publish ? `#report-${props.id}` : ''}`)
   return true
+}
+
+async function savePicture() {
+  // As everyone sees it now.
+  const summary = league.value.data.reports.find((r) => r.id === props.id)
+  if (summary && race.value && season.value) await savePreview(`/reports/${props.id}`, { type: 'report', view: season.value, race: race.value, report: summary })
 }
 
 async function remove() {

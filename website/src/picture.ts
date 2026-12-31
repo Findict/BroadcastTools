@@ -1,3 +1,22 @@
+/** Gets a picture to draw it on a canvas. Null when it is not there. */
+export async function loadPicture(url: string): Promise<HTMLImageElement | null> {
+  try {
+    const response = await fetch(url)
+    if (!response.ok) return null
+    let content = await response.blob()
+    // Without a size in the file, some browsers can't draw a flag.
+    if (content.type.includes('svg')) content = new Blob([(await content.text()).replace('<svg ', '<svg width="640" height="480" ')], { type: 'image/svg+xml' })
+    const image = new Image()
+    const address = URL.createObjectURL(content)
+    image.src = address
+    await image.decode().finally(() => URL.revokeObjectURL(address))
+    return image
+  } catch {
+    // A drawing without its logo is better than no drawing.
+    return null
+  }
+}
+
 /** Makes a picture small enough for the site. Throws when the browser can't read the file. */
 export async function shrinkPicture(file: Blob, size: number, type: 'image/png' | 'image/jpeg'): Promise<Blob> {
   const picture = new Image()

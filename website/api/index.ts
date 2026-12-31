@@ -5,6 +5,7 @@ import * as claims from './claims'
 import { HttpError, json, type Context, type Env } from './http'
 import * as league from './league'
 import { getConnection, publish } from './publish'
+import * as previews from './previews'
 import * as reports from './reports'
 import * as stories from './stories'
 
@@ -28,6 +29,11 @@ export const routes: [method: string, path: string, access: Access, handler: Han
   ['GET', '/api/articles', 'public', articles.listArticles],
   ['GET', '/api/articles/:', 'public', articles.getArticle],
   ['GET', '/api/pictures/*', 'public', articles.getPicture],
+  ['GET', '/api/previews', 'public', previews.listSlots],
+  ['GET', '/api/previews/articles/:', 'public', previews.getArticlePreview],
+  ['HEAD', '/api/previews/articles/:', 'public', previews.getArticlePreview],
+  ['GET', '/api/previews/reports/:', 'public', previews.getReportPreview],
+  ['HEAD', '/api/previews/reports/:', 'public', previews.getReportPreview],
 
   ['GET', '/api/auth/login', 'public', auth.login],
   ['GET', '/api/auth/callback', 'public', auth.callback],
@@ -68,6 +74,7 @@ export const routes: [method: string, path: string, access: Access, handler: Han
   ['PUT', '/api/races/:/order', 'results', reports.setOrder],
   ['GET', '/api/reports/:', 'results', reports.getReport],
   ['PUT', '/api/reports/:', 'results', reports.editReport],
+  ['PUT', '/api/reports/:/preview', 'results', previews.setReportPreview],
   ['DELETE', '/api/reports/:', 'results', reports.deleteReport],
   ['POST', '/api/teams', 'results', league.addTeam],
   ['PUT', '/api/teams/:', 'results', league.editTeam],
@@ -89,6 +96,7 @@ export const routes: [method: string, path: string, access: Access, handler: Han
   ['DELETE', '/api/articles/:', 'writing', articles.deleteArticle],
   ['PUT', '/api/articles/:/picture', 'writing', articles.setPicture],
   ['DELETE', '/api/articles/:/picture', 'writing', articles.deletePicture],
+  ['PUT', '/api/articles/:/preview', 'writing', previews.setArticlePreview],
 
   ['GET', '/api/members', 'admin', auth.listMembers],
   ['PUT', '/api/members/:/access', 'admin', auth.setAccess],

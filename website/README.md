@@ -12,7 +12,7 @@ Both have a free plan that is more than enough for this.
 
 Every push to `main` puts the site online, through `.github/workflows/website.yml`. That file is the only thing outside this folder, because GitHub only looks there.
 
-It also runs every night. That is for the previews of links in Discord and other apps: each race, season, driver, article and steward report gets a small page with its own title, description and picture, made from the data at that moment (see `scripts/pictures.ts`). GitHub stops this after 60 days without any change in the repository and sends an email about it. One click on **Actions → Website → Enable workflow** starts it again.
+It also runs every night. That is for the previews of links in Discord and other apps: each race, season, driver, article and steward report gets a small page with its own title, description and picture, made from the data at that moment (see `src/linkPictures.ts`). New articles and steward reports are often shared right away, so each build also prepares a page for the next 16 of both. Those have a general text and a picture from the API, which the browser of the editor or steward draws when publishing. GitHub stops this after 60 days without any change in the repository and sends an email about it. One click on **Actions → Website → Enable workflow** starts it again.
 
 ## Setting it up (once)
 
@@ -111,7 +111,7 @@ When a report is published, the steward also sees the order of the race, with th
 
 Editors write articles under **Manage → Articles**. A new one is a draft that only editors can see, until it is published. The newest three are on the home page and all of them under **Articles** in the menu. An article can have one picture at the top (the site makes it smaller by itself). It can be about any number of races, drivers, seasons and published steward reports: it links to those, and their pages show the article. The author is only named when they have a confirmed driver profile.
 
-The text is [Markdown](https://commonmark.org/help/), also with tables and ~~struck~~ words (see `shared/text.ts`). Buttons above the text put in the most common things. Race reports by drivers have the same, only without pictures from other websites: those become a link. A text is never shown as HTML, so nothing that someone types can do anything on the page of a reader. A link to a new article works right away, but Discord only shows its own title and picture after the next deployment, which is every night.
+The text is [Markdown](https://commonmark.org/help/), also with tables and ~~struck~~ words (see `shared/text.ts`). Buttons above the text put in the most common things. Race reports by drivers have the same, only without pictures from other websites: those become a link. A text is never shown as HTML, so nothing that someone types can do anything on the page of a reader. A link to a new article works right away, with its own picture in Discord. The title and the author next to that picture follow after the next deployment, which is every night.
 
 ## Race reports by drivers
 

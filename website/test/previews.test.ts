@@ -1,14 +1,14 @@
 import { loadImage } from '@napi-rs/canvas'
 import { describe, expect, it, vi } from 'vitest'
 import { createPainter, drawMarkers } from '../scripts/pictures'
-import { addPreview, getPreviews } from '../scripts/previews'
+import { addPreview, getPreviews, getSlotPreviews } from '../scripts/previews'
 import type { LeagueData } from '../shared/league'
 import { League } from '../shared/standings'
 
 const article = { about: [], authorDriverId: null, publishedAt: 1 }
 const articles = [
   { ...article, id: 4, title: 'A <new> season', intro: 'It starts "soon"', pictureVersion: 'ab12' },
-  { ...article, id: 5, title: 'Old news', intro: 'Something', pictureVersion: null },
+  { ...article, id: 5, title: 'Old news', intro: 'Something', pictureVersion: null, authorDriverId: 2 },
 ]
 
 const HTML = '<head>\n    <meta name="description" content="Old" />\n    <title>Old</title>\n  </head>'
@@ -51,6 +51,24 @@ describe('link previews', () => {
     expect(previews.get('reports/7')).toMatchObject({ title: 'Steward report: First, Season 1', description: 'Bob: no penalty. Ann: 5 seconds.' })
     expect(previews.get('drivers/1')!.description).toBe('Team in Season 1. 1 win, 1 podium, 1 race.')
     expect(previews.get('drivers/3')!.description).toBe('Team in Season 1. Has not raced yet.')
+  })
+
+  it('names the author of an article, or else shows how it starts', () => {
+    expect(previews.get('articles/4')!.description).toBe('It starts "soon"')
+    expect(previews.get('articles/5')!.description).toBe('By Bob')
+  })
+
+  it('prepares pages for what is published next, but not for what already is', () => {
+    const slots = getSlotPreviews({ articles: [3, 5, 6], reports: [8, 9, 10] }, [...previews.values()], 'https://api.test')
+    expect(slots.map((p) => p.path)).toEqual(['articles/3', 'articles/6', 'reports/8', 'reports/10'])
+
+    const html = addPreview(HTML, slots[1], 'https://site.test', slots[1].picture)
+    expect(html).toContain('<meta property="og:title" content="SSR Grand Prix Classics" />')
+    expect(html).toContain('<meta property="og:description" content="A new article has been published. Go and read about it now!" />')
+    expect(html).toContain('<meta property="og:url" content="https://site.test/articles/6" />')
+    expect(html).toContain('<meta property="og:image" content="https://api.test/api/previews/articles/6" />')
+    expect(html).not.toContain('og:site_name')
+    expect(slots[2].description).toBe('A new steward report has been published. Go and read about it now!')
   })
 
   it('puts it in the page, whatever a name contains', () => {
