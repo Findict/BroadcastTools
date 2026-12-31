@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { reactive, ref } from 'vue'
+import { defineAsyncComponent, reactive, ref } from 'vue'
 import { call } from '../../api'
 import AppIcon from '../../components/AppIcon.vue'
 import DiscordChannel from '../../components/DiscordChannel.vue'
@@ -11,6 +11,10 @@ const league = useLeague()
 const form = reactive({ ...league.value.data.site })
 const isBusy = ref(false)
 const isAdding = ref(false)
+
+/** Not in the real site. */
+const TestBot = import.meta.env.DEV ? defineAsyncComponent(() => import('../../components/TestBot.vue')) : null
+const botVersion = ref(0)
 
 async function submit() {
   isBusy.value = true
@@ -36,7 +40,8 @@ async function submit() {
       <p class="muted small">Make sure that the invitation never expires. Every Discord button on this site uses it.</p>
       <p><button class="button primary" :disabled="isBusy">Save</button></p>
     </form>
-    <DiscordChannel />
+    <DiscordChannel :key="botVersion" />
+    <component :is="TestBot" v-if="TestBot" @changed="botVersion++" />
     <LogoDialog v-if="isAdding" :logo="null" @added="(id) => (form.logoId = id)" @close="isAdding = false" />
   </div>
 </template>

@@ -169,7 +169,7 @@ npm install
 npm run dev
 ```
 
-Then open http://localhost:5173. This uses a database on your own computer and a fake Discord, where you choose who you are. The first one is admin.
+Then open http://localhost:5173. This uses a database on your own computer and a fake Discord, where you choose who you are. The first one is admin. What the bot sends is on http://127.0.0.1:8799. To see it in a real channel, fill in the token of the bot under **Manage → This site**. That field is only on the test site, and the token is forgotten when it stops.
 
 - `npm run check` looks for mistakes in the code.
 - `npm test` runs the tests. One of them checks that all standings are the same as in the broadcasting app (`test/broadcasting-app.json` has the numbers of that app).

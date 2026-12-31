@@ -29,7 +29,8 @@ export const servers = [
   { id: '200000000000000002', name: 'Another server', channels: [{ id: '300000000000000007', type: 0, name: 'news', position: 0, parent_id: null }] },
 ]
 
-export function startFakeDiscord(port = 0) {
+/** With a real bot, which only the test site has, everything that the bot does goes to the real Discord once there is a token. */
+export function startFakeDiscord(port = 0, { site, realBot } = {}) {
   /** What the bot sent, the newest last. */
   const messages = []
 
@@ -39,6 +40,28 @@ export function startFakeDiscord(port = 0) {
 
     const sendJson = (status, value) => send(status, 'application/json', JSON.stringify(value))
 
+    const readText = async () => {
+      const chunks = []
+      for await (const chunk of request) chunks.push(chunk)
+      return Buffer.concat(chunks).toString()
+    }
+
+    if (url.pathname === '/bot' && realBot) {
+      // Only for the test site itself, not for any other site that is open in the browser.
+      if (request.headers.origin !== site) return sendJson(403, { error: 'Only for the test site.' })
+      response.setHeader('Access-Control-Allow-Origin', site)
+      response.setHeader('Access-Control-Allow-Methods', 'GET, PUT, DELETE')
+      response.setHeader('Access-Control-Allow-Headers', 'Content-Type')
+      if (request.method === 'OPTIONS') return response.writeHead(204).end()
+      if (request.method === 'DELETE') realBot.disconnect()
+      if (request.method === 'PUT') {
+        const { token } = JSON.parse(await readText())
+        const isRight = await realBot.connect(token).catch(() => null)
+        if (!isRight) return sendJson(400, { error: isRight === null ? 'Discord can not be reached with this token.' : 'Discord does not accept this token.' })
+      }
+      return sendJson(200, { bot: realBot.bot })
+    }
+
     if (url.pathname === '/') {
       const text = JSON.stringify(messages.toReversed(), null, 2).replaceAll('&', '&amp;').replaceAll('<', '&lt;')
       return send(200, 'text/html', `<!doctype html><meta charset="utf-8"><title>Fake Discord</title><h1>Messages of the bot</h1><pre style="white-space: pre-wrap">${text}</pre>`)
@@ -47,6 +70,14 @@ export function startFakeDiscord(port = 0) {
     const path = /^\/api\/v10\/(users\/@me\/guilds|guilds\/(\d+)\/channels|channels\/(\d+)(\/messages)?)$/.exec(url.pathname)
     if (path) {
       if (request.headers.authorization !== `Bot ${BOT_TOKEN}`) return sendJson(401, { message: '401: Unauthorized' })
+      if (realBot?.bot) {
+        try {
+          const answer = await realBot.forward(path[1], request.method === 'POST' ? JSON.parse(await readText()) : undefined)
+          return send(answer.status, 'application/json', await answer.text())
+        } catch {
+          return sendJson(504, { message: 'The real Discord does not answer' })
+        }
+      }
       const [, , serverId, channelId, isMessage] = path
       if (serverId) return sendJson(200, servers.find((s) => s.id === serverId)?.channels ?? [])
       if (!channelId) return sendJson(200, servers.map(({ id, name }) => ({ id, name })))
@@ -55,9 +86,7 @@ export function startFakeDiscord(port = 0) {
       if (!channel) return sendJson(404, { message: 'Unknown Channel' })
       if (channel.name === 'no-access') return sendJson(403, { message: 'Missing Access' })
       if (!isMessage) return sendJson(200, channel)
-      const chunks = []
-      for await (const chunk of request) chunks.push(chunk)
-      messages.push({ channel: channel.name, ...JSON.parse(Buffer.concat(chunks).toString()) })
+      messages.push({ channel: channel.name, ...JSON.parse(await readText()) })
       return sendJson(200, { id: String(messages.length) })
     }
 
@@ -74,9 +103,7 @@ export function startFakeDiscord(port = 0) {
     }
 
     if (url.pathname === '/api/v10/oauth2/token' && request.method === 'POST') {
-      const chunks = []
-      for await (const chunk of request) chunks.push(chunk)
-      const form = new URLSearchParams(Buffer.concat(chunks).toString())
+      const form = new URLSearchParams(await readText())
       const isValid = form.get('client_id') === CLIENT_ID && form.get('client_secret') === CLIENT_SECRET && form.get('code')?.startsWith('code-')
       return isValid ? send(200, 'application/json', JSON.stringify({ access_token: form.get('code').slice(5) })) : send(400, 'application/json', '{"error":"invalid_grant"}')
     }
