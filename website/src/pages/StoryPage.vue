@@ -3,8 +3,8 @@ import { computed, ref } from 'vue'
 import { onBeforeRouteLeave, useRouter } from 'vue-router'
 import { MAX_STORY, type OwnStory } from '../../shared/stories'
 import { call } from '../api'
+import RaceHeader from '../components/RaceHeader.vue'
 import TextEditor from '../components/TextEditor.vue'
-import { seasonName } from '../format'
 import { isMeLoaded, me, save, useLeague } from '../store'
 import NotFoundPage from './NotFoundPage.vue'
 
@@ -56,11 +56,8 @@ onBeforeRouteLeave(() => !isChanged.value || confirm('Your changes are not saved
   <p v-else-if="error" class="panel empty">{{ error }}</p>
   <p v-else-if="!isLoaded || !isMeLoaded" class="muted" role="status">Loading…</p>
   <div v-else class="page">
-    <div>
-      <p class="crumb"><RouterLink :to="`/races/${id}`">{{ race.title }}, {{ seasonName(league.getSeason(race.seasonId)!.season) }}</RouterLink></p>
-      <h1>Your race report</h1>
-      <p class="muted">How did you experience this race?</p>
-    </div>
+    <RaceHeader :race="race" title="Your race report" />
+    <p class="muted">How did you experience this race?</p>
     <p v-if="!own && me!.claim?.status !== 'confirmed'" class="panel empty">You can write reports once an admin has confirmed your driver profile. See <RouterLink to="/me">your profile</RouterLink>.</p>
     <p v-else-if="!own && !wasThere" class="panel empty">You can only write about races that you were in.</p>
     <p v-else-if="!own && me!.posting === 'blocked'" class="panel empty">You are not allowed to post reports.</p>

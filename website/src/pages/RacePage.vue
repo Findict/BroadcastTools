@@ -1,14 +1,14 @@
 <script setup lang="ts">
 import { computed, ref, watchEffect } from 'vue'
 import AppIcon from '../components/AppIcon.vue'
-import FlagIcon from '../components/FlagIcon.vue'
 import CalendarDialog from '../components/CalendarDialog.vue'
 import RelatedArticles from '../components/RelatedArticles.vue'
+import RaceHeader from '../components/RaceHeader.vue'
 import RaceStories from '../components/RaceStories.vue'
 import RaceVideo from '../components/RaceVideo.vue'
 import ResultRow from '../components/ResultRow.vue'
 import StewardReports from '../components/StewardReports.vue'
-import { formatCountdown, formatDate, formatTime, isUpcoming, plural, seasonName } from '../format'
+import { formatCountdown, isUpcoming, seasonName } from '../format'
 import { setTitle } from '../router'
 import { may, useLeague } from '../store'
 import NotFoundPage from './NotFoundPage.vue'
@@ -35,18 +35,11 @@ watchEffect(() => setTitle(race.value && view.value && `${race.value.title}, ${s
 <template>
   <NotFoundPage v-if="!race || !view" />
   <div v-else class="page">
-    <div class="spread">
-      <div>
-        <p class="crumb"><RouterLink :to="`/seasons/${view.season.id}?tab=races`">{{ view.season.title }}</RouterLink><template v-if="race.roundNumber !== null"> · Round {{ race.roundNumber }}</template></p>
-        <h1 class="row"><FlagIcon :code="race.flagCode" />{{ race.title }}</h1>
-        <p class="muted">{{ [race.startTime ? `${formatDate(race.startTime)}, ${formatTime(race.startTime)}` : 'No date yet', race.laps ? plural(race.laps, 'lap') : null].filter(Boolean).join(' · ') }}</p>
-      </div>
-      <div class="row">
-        <button v-if="isUpcoming(race)" class="button" @click="isAddingToCalendar = true"><AppIcon name="calendar" />Add to calendar</button>
-        <RouterLink v-if="may('results') && results.length > 0" :to="`/manage/races/${id}/order`" class="button">Final order</RouterLink>
-        <RouterLink v-if="may('results')" :to="`/manage/races/${id}`" class="button">{{ results.length > 0 ? 'Edit results' : 'Enter results' }}</RouterLink>
-      </div>
-    </div>
+    <RaceHeader :race="race">
+      <button v-if="isUpcoming(race)" class="button" @click="isAddingToCalendar = true"><AppIcon name="calendar" />Add to calendar</button>
+      <RouterLink v-if="may('results') && results.length > 0" :to="`/manage/races/${id}/order`" class="button">Final order</RouterLink>
+      <RouterLink v-if="may('results')" :to="`/manage/races/${id}`" class="button">{{ results.length > 0 ? 'Edit results' : 'Enter results' }}</RouterLink>
+    </RaceHeader>
 
     <RaceVideo v-if="race.videoId" :id="race.videoId" :title="race.title" />
 

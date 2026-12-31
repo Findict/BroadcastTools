@@ -60,28 +60,9 @@ const stats = computed(() => {
 
 <style scoped>
 .hero {
-  position: relative;
   display: grid;
   grid-template-columns: minmax(0, 1fr);
   gap: 1rem;
-  padding: 1.25rem;
-  background: linear-gradient(100deg, rgb(7 20 26 / 88%), rgb(7 20 26 / 55%)), url('../streaks.webp') top / cover;
-  border-radius: 1rem;
-}
-
-/* The golden border of the card in the broadcast. */
-.hero::after {
-  position: absolute;
-  inset: 0;
-  padding: 2.5px;
-  pointer-events: none;
-  content: '';
-  background: var(--gold-line);
-  border-radius: inherit;
-  -webkit-mask: linear-gradient(black, black) content-box, linear-gradient(black, black);
-  -webkit-mask-composite: xor;
-  mask: linear-gradient(black, black) content-box, linear-gradient(black, black);
-  mask-composite: exclude;
 }
 
 .head,

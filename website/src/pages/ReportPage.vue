@@ -3,10 +3,10 @@ import { computed, ref, watch, watchEffect } from 'vue'
 import type { Report } from '../../shared/league'
 import { call } from '../api'
 import AppIcon from '../components/AppIcon.vue'
-import FlagIcon from '../components/FlagIcon.vue'
+import RaceHeader from '../components/RaceHeader.vue'
 import RelatedArticles from '../components/RelatedArticles.vue'
 import StewardReport from '../components/StewardReport.vue'
-import { formatDate, seasonName } from '../format'
+import { seasonName } from '../format'
 import { setTitle } from '../router'
 import { useLeague } from '../store'
 import NotFoundPage from './NotFoundPage.vue'
@@ -44,11 +44,7 @@ watchEffect(() => setTitle(race.value && `Steward report, ${race.value.title}, $
 <template>
   <NotFoundPage v-if="!race" />
   <div v-else class="page">
-    <div>
-      <p class="crumb"><RouterLink :to="`/races/${race.id}`">{{ race.title }}, {{ season }}</RouterLink></p>
-      <h1 class="row"><FlagIcon :code="race.flagCode" />Steward report</h1>
-      <p v-if="race.startTime" class="muted">{{ formatDate(race.startTime) }}</p>
-    </div>
+    <RaceHeader :race="race" title="Steward report" />
     <p v-if="error" class="panel empty">{{ error }}</p>
     <p v-else-if="!report" class="muted" role="status">Loading…</p>
     <StewardReport v-else :report="report" />
