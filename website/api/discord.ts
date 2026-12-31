@@ -105,10 +105,18 @@ export async function setChannel({ env, request }: Context) {
   return done()
 }
 
-export async function sendTest({ env }: Context) {
+/** Shows what the message of a new article looks like, with the newest one. */
+export async function sendTest(context: Context) {
+  const { env } = context
   const channelId = await getChannel(env)
   if (channelId === null) throw new HttpError(409, 'Choose a channel first.')
-  await send(env, channelId, { embeds: [{ color: TEAL, title: 'This is a test', url: env.SITE_URL, description: 'New articles on the website will be posted here.' }] })
+  const newest = await env.DB.prepare('SELECT id FROM articles WHERE published_at IS NOT NULL ORDER BY published_at DESC, id DESC LIMIT 1').first<{ id: number }>()
+  if (newest) {
+    const { content, embeds } = await describeArticle(context, newest.id)
+    await send(env, channelId, { content: `Test: ${content}`, embeds })
+  } else {
+    await send(env, channelId, { embeds: [{ color: TEAL, title: 'This is a test', url: env.SITE_URL, description: 'New articles on the website will be posted here.' }] })
+  }
   return done()
 }
 
@@ -118,12 +126,34 @@ const send = (env: Env, channelId: string, message: object) => ask(env, `/channe
 /** Shows a text as it was typed, without formatting. */
 const escape = (text: string) => text.replace(/[\\*_~`|[\]<>#]/g, '\\$&')
 
+async function describeArticle({ env, url }: Context, articleId: number) {
+  const { title, intro, author, hasPreview } = (await env.DB.prepare(
+    `SELECT a.title, a.intro, d.name AS author, EXISTS (SELECT 1 FROM article_previews WHERE article_id = a.id) AS hasPreview FROM articles a
+     LEFT JOIN claims c ON c.user_id = a.author_id AND c.status = 'confirmed' LEFT JOIN drivers d ON d.id = c.driver_id WHERE a.id = ?`,
+  ).bind(articleId).first<{ title: string; intro: string; author: string | null; hasPreview: number }>())!
+  // Without a picture of the browser, there is one from the last build of the site.
+  const picture = hasPreview === 1 ? `${url.origin}/api/previews/articles/${articleId}` : `${env.SITE_URL}/previews/articles/${articleId}.jpg`
+  return {
+    content: author ? `New article by ${escape(author)}` : 'New article',
+    embeds: [
+      {
+        color: TEAL,
+        title: escape(title),
+        url: `${env.SITE_URL}/articles/${articleId}`,
+        description: escape(intro),
+        // Discord may still know this address from before.
+        image: { url: `${picture}?v=${now()}` },
+      },
+    ],
+  }
+}
+
 /**
  * Posts an article that was just published for the first time. For any other article this does nothing.
  * The site asks for this after it made the picture, so the message has that too.
  */
 export async function postArticle(context: Context) {
-  const { env, url } = context
+  const { env } = context
   const articleId = id(context)
   // Before sending, so two requests at the same time can't both do it. Without a channel, it doesn't count as new any more later on.
   const { meta } = await env.DB.prepare('UPDATE articles SET posted_at = ? WHERE id = ? AND published_at IS NOT NULL AND posted_at IS NULL').bind(now(), articleId).run()
@@ -131,22 +161,8 @@ export async function postArticle(context: Context) {
   if (meta.changes === 0 || channelId === null) return json({ isPosted: false })
 
   try {
-    const { title, intro, author } = (await env.DB.prepare(
-      `SELECT a.title, a.intro, d.name AS author FROM articles a
-       LEFT JOIN claims c ON c.user_id = a.author_id AND c.status = 'confirmed' LEFT JOIN drivers d ON d.id = c.driver_id WHERE a.id = ?`,
-    ).bind(articleId).first<{ title: string; intro: string; author: string | null }>())!
     await send(env, channelId, {
-      content: author ? `New article by ${escape(author)}` : 'New article',
-      embeds: [
-        {
-          color: TEAL,
-          title: escape(title),
-          url: `${env.SITE_URL}/articles/${articleId}`,
-          description: escape(intro),
-          // Discord may still know this address from before.
-          image: { url: `${url.origin}/api/previews/articles/${articleId}?v=${now()}` },
-        },
-      ],
+      ...(await describeArticle(context, articleId)),
       // When Discord did get the message but its answer got lost, trying again doesn't post it twice.
       nonce: `article-${articleId}`,
       enforce_nonce: true,

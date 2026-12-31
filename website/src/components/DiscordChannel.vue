@@ -40,7 +40,7 @@ async function test() {
 <template>
   <form class="panel padded stack" @submit.prevent="submit">
     <h2>Discord bot</h2>
-    <p class="muted">Posts a message when an article is published for the first time. Changes to an article are never posted.</p>
+    <p class="muted">Posts a message when an article is published for the first time. Changes to an article are never posted. A test message shows what it looks like, with the newest article.</p>
     <p v-if="error">{{ error }}</p>
     <p v-else-if="!settings" class="muted" role="status">Loading…</p>
     <p v-else-if="!settings.hasToken">The bot has no token yet. The README of the website explains how to add it.</p>

@@ -85,6 +85,8 @@ describe('a new article', () => {
     expect((await post(id)).body).toEqual({ isPosted: false })
     expect((await draft(id)).willBePosted).toBe(true)
 
+    // The site makes the picture first.
+    await api.call('PUT', `/api/articles/${id}/preview`, new Uint8Array([0xff, 0xd8, 0xff, 0xe0]), boss)
     await edit(id, true, { title: 'A *new* @everyone', text: 'Read [this](https://a.test) first.' })
     const answers = await Promise.all([post(id), post(id)])
     expect(answers.map((a) => a.body.isPosted).sort()).toEqual([false, true])
@@ -124,6 +126,18 @@ describe('a new article', () => {
     api.env.DISCORD_BOT_TOKEN = BOT_TOKEN
     expect((await post(id)).body.isPosted).toBe(true)
     expect(api.messages).toHaveLength(1)
+  })
+
+  it('can be shown as a test, without counting as posted', async () => {
+    await choose(NEWS)
+    const id = await add()
+    await edit(id, true, { title: 'Newest' })
+    await api.env.DB.prepare('UPDATE articles SET published_at = 9999999999 WHERE id = ?').bind(id).run()
+    expect((await api.call('POST', '/api/discord/test', undefined, boss)).status).toBe(204)
+    expect(api.messages[0].content).toMatch(/^Test: New article/)
+    // It has no picture in the database, so this is the one of the last build.
+    expect(api.messages[0].embeds[0]).toMatchObject({ title: 'Newest', image: { url: expect.stringContaining(`https://site.test/league/previews/articles/${id}.jpg?v=`) } })
+    expect((await post(id)).body.isPosted).toBe(true)
   })
 
   it('is not new any more when there was no channel at the time', async () => {
