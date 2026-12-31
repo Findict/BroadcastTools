@@ -8,7 +8,6 @@ const NEWS = '300000000000000003'
 
 let api: Api
 let boss: string
-let driverId: number
 
 const settings = async (): Promise<DiscordSettings> => (await api.call('GET', '/api/discord', undefined, boss)).body
 const choose = (channelId: string | null) => api.call('PUT', '/api/discord/channel', { channelId }, boss)
@@ -21,7 +20,6 @@ const post = async (id: number) => api.call('POST', `/api/articles/${id}/post`, 
 beforeAll(async () => {
   api = await startApi()
   boss = await api.signIn('100000000000000001')
-  driverId = (await api.call('GET', '/api/league')).body.drivers[0].id
   // The API writes down why Discord refused something.
   vi.spyOn(console, 'error').mockImplementation(() => {})
 })
@@ -93,7 +91,6 @@ describe('a new article', () => {
     expect(api.messages).toHaveLength(1)
     expect(api.messages[0]).toMatchObject({
       channel: 'website-news',
-      content: 'New article',
       allowed_mentions: { parse: [] },
       embeds: [
         {
@@ -104,8 +101,10 @@ describe('a new article', () => {
           image: { url: expect.stringContaining(`https://api.test/api/previews/articles/${id}?v=`) },
         },
       ],
-      components: [{ components: [{ label: 'Read the article', url: `https://site.test/league/articles/${id}` }] }],
     })
+
+    // Nothing but the embed.
+    expect(Object.keys(api.messages[0]).sort()).toEqual(['allowed_mentions', 'channel', 'embeds', 'enforce_nonce', 'nonce'])
 
     await edit(id, true, { text: 'Corrected' })
     expect((await post(id)).body.isPosted).toBe(false)
@@ -114,16 +113,6 @@ describe('a new article', () => {
     await edit(id, true)
     expect((await post(id)).body.isPosted).toBe(false)
     expect(api.messages).toHaveLength(1)
-  })
-
-  it('names a confirmed author', async () => {
-    await choose(NEWS)
-    await api.env.DB.prepare("INSERT INTO claims (user_id, driver_id, status, created_at) SELECT id, ?, 'confirmed', 0 FROM users WHERE discord_id = '100000000000000001'").bind(driverId).run()
-    await api.env.DB.prepare("UPDATE drivers SET name = 'Under_score' WHERE id = ?").bind(driverId).run()
-    const id = await add()
-    await edit(id, true)
-    await post(id)
-    expect(api.messages[0].content).toBe('New article by Under\\_score')
   })
 
   it('has the logo of the site next to its name', async () => {
@@ -151,8 +140,7 @@ describe('a new article', () => {
     await edit(id, true, { title: 'Newest' })
     await api.env.DB.prepare('UPDATE articles SET published_at = 9999999999 WHERE id = ?').bind(id).run()
     expect((await api.call('POST', '/api/discord/test', undefined, boss)).status).toBe(204)
-    expect(api.messages[0].content).toMatch(/^Test: New article/)
-    expect(api.messages[0]).toMatchObject({ embeds: [{ title: 'Newest' }], components: [{}] })
+    expect(api.messages[0]).toMatchObject({ embeds: [{ title: 'Newest' }] })
     expect((await post(id)).body.isPosted).toBe(true)
   })
 

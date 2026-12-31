@@ -113,8 +113,7 @@ export async function sendTest(context: Context) {
   if (channelId === null) throw new HttpError(409, 'Choose a channel first.')
   const newest = await env.DB.prepare('SELECT id FROM articles WHERE published_at IS NOT NULL ORDER BY published_at DESC, id DESC LIMIT 1').first<{ id: number }>()
   if (newest) {
-    const message = await describeArticle(context, newest.id)
-    await send(env, channelId, { ...message, content: `Test: ${message.content}` })
+    await send(env, channelId, await describeArticle(context, newest.id))
   } else {
     await send(env, channelId, { embeds: [{ color: GOLD, title: 'This is a test', url: env.SITE_URL, description: 'New articles on the website will be posted here.' }] })
   }
@@ -127,28 +126,22 @@ const send = (env: Env, channelId: string, message: object) => ask(env, `/channe
 /** Shows a text as it was typed, without formatting. */
 const escape = (text: string) => text.replace(/[\\*_~`|[\]<>#]/g, '\\$&')
 
-/** Everything of the message is made here, so it doesn't depend on what Discord finds behind a link. */
+/** Everything of the message is made here, so it doesn't depend on what Discord finds behind a link. The author is on the picture. */
 async function describeArticle({ env, url }: Context, articleId: number) {
-  const { title, intro, author, logo } = (await env.DB.prepare(
-    `SELECT a.title, a.intro, d.name AS author, (SELECT l.version FROM site_settings s JOIN logos l ON l.id = s.logo_id) AS logo FROM articles a
-     LEFT JOIN claims c ON c.user_id = a.author_id AND c.status = 'confirmed' LEFT JOIN drivers d ON d.id = c.driver_id WHERE a.id = ?`,
-  ).bind(articleId).first<{ title: string; intro: string; author: string | null; logo: string | null }>())!
-  const page = `${env.SITE_URL}/articles/${articleId}`
+  const { title, intro, logo } = (await env.DB.prepare('SELECT title, intro, (SELECT l.version FROM site_settings s JOIN logos l ON l.id = s.logo_id) AS logo FROM articles WHERE id = ?')
+    .bind(articleId).first<{ title: string; intro: string; logo: string | null }>())!
   return {
-    content: author ? `New article by ${escape(author)}` : 'New article',
     embeds: [
       {
         color: GOLD,
         author: { name: 'SSR Grand Prix Classics', url: env.SITE_URL, icon_url: logo ? `${url.origin}/api/logos/${logo}` : `${env.SITE_URL}/logo.png` },
         title: escape(title),
-        url: page,
+        url: `${env.SITE_URL}/articles/${articleId}`,
         description: escape(intro),
         // Discord may still know this address from before.
         image: { url: `${url.origin}/api/previews/articles/${articleId}?v=${now()}` },
       },
     ],
-    // A row with one button, of the kind that opens a page.
-    components: [{ type: 1, components: [{ type: 2, style: 5, label: 'Read the article', url: page }] }],
   }
 }
 
