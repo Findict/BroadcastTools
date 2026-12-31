@@ -23,10 +23,10 @@ public class SeasonUploadTests
             new() { Race = races[0], Driver = driver, Result = new DriverResult { RaceId = 1, Position = position, Status = status, TeamId = teamId, FastestLap = fastestLap } };
 
         return SeasonUpload.Create(
-            new SerieDetails { Id = 4, Title = "Season", ShortName = "", DroppedRaces = 1, Races = races, Teams = [team], Participants = [new SerieDriver { DriverId = 1, DriverNumber = 52, Team = team }] },
+            new SerieDetails { Id = 4, Title = "Season", ShortName = "", DroppedRaces = 1, LogoId = 8, Races = races, Teams = [team], Participants = [new SerieDriver { DriverId = 1, DriverNumber = 52, Team = team }] },
             [Record(drivers[1], 2, "Dnf", 999), Record(drivers[0], 1, "Driving", 5, fastestLap: true), Record(drivers[2], 3, "NotPresent", null)],
             drivers,
-            [new Logo { Id = 7, Name = "Used", Version = "x" }, new Logo { Id = 8, Name = "Not used", Version = "y" }]);
+            [new Logo { Id = 7, Name = "Used", Version = "x" }, new Logo { Id = 8, Name = "Of the season", Version = "y" }, new Logo { Id = 9, Name = "Not used", Version = "z" }]);
     }
 
     [Fact]
@@ -35,7 +35,8 @@ public class SeasonUploadTests
         var upload = CreateUpload();
 
         Assert.Equal([1, 2], upload.Drivers.Take(2).Select(d => d.Id));
-        Assert.Equal(["Used"], upload.Logos.Select(l => l.Name));
+        Assert.Equal(8, upload.Season.LogoId);
+        Assert.Equal(["Used", "Of the season"], upload.Logos.Select(l => l.Name));
         Assert.Equal([new UploadEntry(1, 52, 5)], upload.Entries);
         Assert.Equal([10, 0, 4], Assert.Single(upload.ScoringTables).Points);
     }
@@ -63,6 +64,12 @@ public class SeasonUploadTests
         Assert.Null(upload.Races[0].Laps);
         Assert.Contains("\"droppedRaces\":1", JsonSerializer.Serialize(upload, JsonSerializerOptions.Web));
     }
+
+    [Theory]
+    [InlineData(new byte[] { 0x52, 0x49, 0x46, 0x46, 1, 2 }, "image/webp")]
+    [InlineData(new byte[] { 0xff, 0xd8, 0xff, 0xe0 }, "image/jpeg")]
+    [InlineData(new byte[] { 0x89, 0x50, 0x4e, 0x47 }, "image/png")]
+    public void KnowsTheKindOfImage(byte[] image, string type) => Assert.Equal(type, TeamLogos.GetImageType(image));
 
     [Fact]
     public void ReadsConnectionCodes()

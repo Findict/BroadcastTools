@@ -67,7 +67,10 @@ namespace BroadcastTools.RaceInfo
             // The name, as otherwise a new version in another folder can't read what the previous one stored.
             builder.Services.AddDataProtection().SetApplicationName("BroadcastTools.RaceInfo");
             builder.Services.AddHttpClient<WebsiteClient>();
+            builder.Services.Configure<WebsiteOptions>(builder.Configuration.GetSection("Website"));
             builder.Services.AddTransient<SeasonPublisher>();
+            builder.Services.AddTransient<WebsiteImport>();
+            builder.Services.AddSingleton<DataReplacedNotifier>();
 
             builder.Services.AddHostedService<DatabaseWarmUp>();
 
@@ -105,6 +108,14 @@ namespace BroadcastTools.RaceInfo
                 {
                     await TeamLogos.ImportFiles(
                         scope.ServiceProvider.GetRequiredService<ITeamProcessor>(),
+                        scope.ServiceProvider.GetRequiredService<ILogoProcessor>(),
+                        app.Environment.WebRootFileProvider);
+                }
+
+                if (TeamLogos.NeedSeriesLogo(appliedMigrations))
+                {
+                    await TeamLogos.SetSeriesLogo(
+                        scope.ServiceProvider.GetRequiredService<ISeriesProcessor>(),
                         scope.ServiceProvider.GetRequiredService<ILogoProcessor>(),
                         app.Environment.WebRootFileProvider);
                 }

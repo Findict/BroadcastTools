@@ -3,7 +3,7 @@ import { computed, ref } from 'vue'
 import type { Member, Role } from '../../../shared/league'
 import { call } from '../../api'
 import DriverPicker from '../../components/DriverPicker.vue'
-import { loadMe, me, showMessage, useLeague } from '../../store'
+import { loadLeague, loadMe, me, showMessage, useLeague } from '../../store'
 
 const league = useLeague()
 const members = ref<Member[]>()
@@ -23,26 +23,30 @@ async function load() {
 void load()
 
 const waiting = computed(() => members.value?.filter((m) => m.claim?.status === 'provisional') ?? [])
+const renaming = computed(() => members.value?.filter((m) => m.claim && m.nameRequest) ?? [])
 const taken = computed(() => members.value?.flatMap((m) => m.claim?.driverId ?? []) ?? [])
 const driverName = (id: number) => league.value.drivers.get(id)?.name ?? 'Unknown driver'
 const since = (seconds: number) => new Date(seconds * 1000).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' })
 
-async function change(member: Member, path: 'role' | 'driver', body: unknown, message: string) {
+async function change(member: Member, path: 'role' | 'driver' | 'names', body: unknown, message: string, method: 'PUT' | 'DELETE' = 'PUT') {
   isBusy.value = true
   try {
-    await call('PUT', `/members/${member.id}/${path}`, body)
+    await call(method, `/members/${member.id}/${path}`, body)
     showMessage(message)
     linkingId.value = undefined
   } catch (e) {
     showMessage((e as Error).message, true)
   }
-  await Promise.all([load(), member.id === me.value?.id ? loadMe() : undefined])
+  await Promise.all([load(), path === 'names' ? loadLeague() : undefined, member.id === me.value?.id ? loadMe() : undefined])
   isBusy.value = false
 }
 
 const link = (member: Member, driverId: number) => change(member, 'driver', { driverId }, `${member.name} is now ${driverName(driverId)}`)
 const unlink = (member: Member) => change(member, 'driver', { driverId: null }, `${member.name} has no driver profile any more`)
 const setRole = (member: Member, role: Role) => change(member, 'role', { role }, 'Saved')
+
+const approve = (member: Member) => change(member, 'names', member.nameRequest, `${member.name} has new names`)
+const reject = (member: Member) => change(member, 'names', undefined, `${member.name} keeps the old names`, 'DELETE')
 </script>
 
 <template>
@@ -64,6 +68,22 @@ const setRole = (member: Member, role: Role) => change(member, 'role', { role },
             <button class="button primary" :disabled="isBusy" @click="link(member, member.claim!.driverId)">Confirm</button>
             <button class="button danger" :disabled="isBusy" @click="unlink(member)">Reject</button>
           </div>
+        </div>
+      </section>
+
+      <section v-if="renaming.length > 0" class="panel waiting">
+        <h2>Want other names</h2>
+        <div v-for="member in renaming" :key="member.id" class="member">
+          <p><strong>{{ member.name }}</strong> <span class="muted">({{ member.username }})</span> asks this for <RouterLink :to="`/drivers/${member.claim!.driverId}`">{{ driverName(member.claim!.driverId) }}</RouterLink>:</p>
+          <dl>
+            <div><dt>Display name</dt><dd>{{ driverName(member.claim!.driverId) }} → <strong>{{ member.nameRequest!.name }}</strong></dd></div>
+            <div><dt>Nickname</dt><dd>{{ league.drivers.get(member.claim!.driverId)?.nickname ?? 'none' }} → <strong>{{ member.nameRequest!.nickname ?? 'none' }}</strong></dd></div>
+          </dl>
+          <div class="row">
+            <button class="button primary" :disabled="isBusy" @click="approve(member)">Approve</button>
+            <button class="button danger" :disabled="isBusy" @click="reject(member)">Reject</button>
+          </div>
+          <p class="muted small">Do you want something else? Then open the driver to change the names yourself, and reject this.</p>
         </div>
       </section>
 
@@ -117,6 +137,22 @@ const setRole = (member: Member, role: Role) => change(member, 'role', { role },
 
 .waiting {
   border-color: var(--lime);
+}
+
+dl {
+  display: grid;
+  gap: 0.3rem;
+  margin: 0;
+}
+
+dt {
+  color: var(--muted);
+  font-size: 0.9rem;
+}
+
+dd {
+  margin: 0;
+  overflow-wrap: anywhere;
 }
 
 .who {

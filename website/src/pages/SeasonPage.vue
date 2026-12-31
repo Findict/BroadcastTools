@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { computed, watchEffect } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
+import { logoUrl } from '../api'
 import NextRace from '../components/NextRace.vue'
 import RaceRow from '../components/RaceRow.vue'
 import ResultsGrid from '../components/ResultsGrid.vue'
@@ -19,6 +20,8 @@ const router = useRouter()
 const view = computed(() => league.value.getSeason(props.id))
 watchEffect(() => setTitle(view.value?.season.title))
 
+const logo = computed(() => (view.value?.season.logoId ? league.value.logos.get(view.value.season.logoId) : undefined))
+
 const tabs = computed(() => ({
   drivers: 'Drivers',
   teams: 'Teams',
@@ -32,7 +35,8 @@ const tab = computed(() => (String(route.query.tab) in tabs.value ? String(route
   <NotFoundPage v-if="!view" />
   <div v-else class="page">
     <div class="spread">
-      <div>
+      <img v-if="logo" :src="logoUrl(logo.version)" alt="" class="logo" />
+      <div class="title">
         <h1>{{ view.season.title }}</h1>
         <p class="muted">
           {{ formatPeriod(view) }} · {{ view.status === 'running' ? `${view.racesDone} of ${plural(view.races.length, 'race')} done` : statusName[view.status] }}
@@ -58,3 +62,16 @@ const tab = computed(() => (String(route.query.tab) in tabs.value ? String(route
     </section>
   </div>
 </template>
+
+<style scoped>
+.logo {
+  flex: none;
+  width: 4rem;
+  height: 4rem;
+  object-fit: contain;
+}
+
+.title {
+  flex: 1 1 14rem;
+}
+</style>

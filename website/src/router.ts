@@ -32,6 +32,7 @@ export const router = createRouter({
     { path: '/manage/scoring', component: () => import('./pages/manage/ManageScoringPage.vue'), meta: { title: 'Scoring tables', role: 'editor' } },
     { path: '/manage/app', component: () => import('./pages/manage/ManageAppPage.vue'), meta: { title: 'Broadcasting app', role: 'editor' } },
     { path: '/manage/members', component: () => import('./pages/manage/ManageMembersPage.vue'), meta: { title: 'Members', role: 'admin' } },
+    { path: '/manage/site', component: () => import('./pages/manage/ManageSitePage.vue'), meta: { title: 'This site', role: 'admin' } },
     { path: '/:path(.*)', component: () => import('./pages/NotFoundPage.vue'), meta: { title: 'Not found' } },
   ],
 })

@@ -29,8 +29,8 @@
     <Field Label="Description" Hint="For example the years it was used, to tell versions apart.">
         <input @bind="_description" />
     </Field>
-    @if (Logo?.Teams.Count > 0)
+    @if (Logo?.IsUsed == true)
     {
-        <MudAlert Severity="Severity.Info" Dense="true">Changes apply to every team that uses this logo: @UsedBy.</MudAlert>
+        <MudAlert Severity="Severity.Info" Dense="true">Changes apply everywhere this logo is used: @UsedBy.</MudAlert>
     }
 </EditDialog>

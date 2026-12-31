@@ -1,5 +1,5 @@
 ﻿<div class="calendar-container">
-    <F1_2012_Header Title="Semi Slick Racing" Subtitle="@SeriesName" Indent="0.875rem"/>
+    <F1_2012_Header Title="@SeriesName" Subtitle="Race Calendar" Indent="0.875rem"/>
     <div class="calendar-table" style="grid-template-rows: repeat(@(Races?.Count), 2.5rem);">
         @if(Races != null) {
             foreach (var race in Races)

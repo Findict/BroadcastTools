@@ -5,7 +5,7 @@ import { getVideoId } from '../shared/video'
 import { done, Fields, HttpError, json, readBody, type Context, type Env } from './http'
 
 /** Goes up when the shape of the data changes, so browsers don't hold on to the old one. */
-const SHAPE = 2
+const SHAPE = 3
 
 export const MAX_LOGO_BYTES = 200_000
 
@@ -28,7 +28,7 @@ export async function getLeagueData(env: Env, version: number) {
 }
 
 const RACES = 'SELECT id, season_id AS seasonId, title, round_number AS roundNumber, flag_code AS flagCode, laps, start_time AS startTime, scoring_table_id AS scoringTableId, video_id AS videoId FROM races'
-const SEASONS = 'SELECT id, title, short_name AS shortName, dropped_races AS droppedRaces FROM seasons'
+const SEASONS = 'SELECT id, title, short_name AS shortName, dropped_races AS droppedRaces, logo_id AS logoId FROM seasons'
 
 /** For calendar apps, which come back for changes by themselves. Without the races of long ago. */
 export async function getCalendar({ env }: Context) {
@@ -40,7 +40,7 @@ export async function getCalendar({ env }: Context) {
 }
 
 async function loadLeague(env: Env): Promise<LeagueData> {
-  const [seasons, races, teams, drivers, entries, results, scoringTables, points, logos] = await env.DB.batch<any>([
+  const [seasons, races, teams, drivers, entries, results, scoringTables, points, logos, site] = await env.DB.batch<any>([
     env.DB.prepare(SEASONS),
     env.DB.prepare(RACES),
     env.DB.prepare('SELECT id, season_id AS seasonId, name, color, flag_code AS flagCode, logo_id AS logoId FROM teams'),
@@ -50,6 +50,7 @@ async function loadLeague(env: Env): Promise<LeagueData> {
     env.DB.prepare('SELECT id, name, fastest_lap_points AS fastestLapPoints FROM scoring_tables ORDER BY id'),
     env.DB.prepare('SELECT scoring_table_id AS tableId, position, points FROM scoring_points'),
     env.DB.prepare('SELECT id, name, description, version FROM logos ORDER BY name COLLATE NOCASE, description'),
+    env.DB.prepare('SELECT discord_url AS discordUrl, logo_id AS logoId FROM site_settings'),
   ])
 
   for (const table of scoringTables.results) table.points = []
@@ -67,11 +68,12 @@ async function loadLeague(env: Env): Promise<LeagueData> {
     results: results.results,
     scoringTables: scoringTables.results,
     logos: logos.results,
+    site: site.results[0],
   }
 }
 
 /** Saves everything or nothing, and tells browsers that there is something new. */
-async function save(env: Env, ...statements: D1PreparedStatement[]) {
+export async function save(env: Env, ...statements: D1PreparedStatement[]) {
   return saveOr(env, 'This refers to something that no longer exists.', ...statements)
 }
 
@@ -97,7 +99,7 @@ export async function saveOr(env: Env, whenRefused: string, ...statements: D1Pre
 
 const created = (result: D1Result<{ id: number }>) => json({ id: result.results[0].id }, { status: 201 })
 
-function changed(result: D1Result) {
+export function changed(result: D1Result) {
   if (result.meta.changes === 0) throw new HttpError(404, 'This no longer exists.')
   return done()
 }
@@ -107,17 +109,17 @@ const id = (context: Context, index = 0) => Number(context.params[index])
 // Seasons
 
 export function readSeason(body: Fields) {
-  return [body.text('title', 'The title'), body.optionalText('shortName', 'The short name', 20), body.int('droppedRaces', 'The number of dropped races', 0, 50)]
+  return [body.text('title', 'The title'), body.optionalText('shortName', 'The short name', 20), body.int('droppedRaces', 'The number of dropped races', 0, 50), body.optionalInt('logoId', 'The logo')]
 }
 
 export async function addSeason({ env, request }: Context) {
   const values = readSeason(await readBody(request))
-  return created(await save(env, env.DB.prepare('INSERT INTO seasons (title, short_name, dropped_races) VALUES (?, ?, ?) RETURNING id').bind(...values)))
+  return created(await save(env, env.DB.prepare('INSERT INTO seasons (title, short_name, dropped_races, logo_id) VALUES (?, ?, ?, ?) RETURNING id').bind(...values)))
 }
 
 export async function editSeason(context: Context) {
   const values = readSeason(await readBody(context.request))
-  return changed(await save(context.env, context.env.DB.prepare('UPDATE seasons SET title = ?, short_name = ?, dropped_races = ? WHERE id = ?').bind(...values, id(context))))
+  return changed(await save(context.env, context.env.DB.prepare('UPDATE seasons SET title = ?, short_name = ?, dropped_races = ?, logo_id = ? WHERE id = ?').bind(...values, id(context))))
 }
 
 export async function deleteSeason(context: Context) {
@@ -368,7 +370,7 @@ export async function editLogo(context: Context) {
   return changed(await save(context.env, context.env.DB.prepare('UPDATE logos SET name = ?, description = ? WHERE id = ?').bind(name, description, id(context))))
 }
 
-/** Teams that use it continue without a logo. */
+/** Teams and seasons that use it continue without a logo, and the site with its own. */
 export async function deleteLogo(context: Context) {
   return changed(await save(context.env, context.env.DB.prepare('DELETE FROM logos WHERE id = ?').bind(id(context))))
 }
@@ -387,4 +389,15 @@ export function getImageType(bytes: Uint8Array) {
   if (start.startsWith('RIFF') && start.endsWith('WEBP')) return 'image/webp'
   if (start.startsWith('\xff\xd8\xff')) return 'image/jpeg'
   return null
+}
+
+// The site itself
+
+const INVITE = /^https:\/\/(discord\.gg|discord\.com\/invite)\/[\w-]{2,64}$/
+
+export async function editSite({ env, request }: Context) {
+  const body = await readBody(request)
+  const link = body.text('discordUrl', 'The Discord link', 200).replace(/^(https?:\/\/)?(www\.)?/i, 'https://')
+  if (!INVITE.test(link)) throw new HttpError(400, 'This is not an invitation of Discord. It looks like https://discord.gg/abc123.')
+  return changed(await save(env, env.DB.prepare('UPDATE site_settings SET discord_url = ?, logo_id = ?').bind(link, body.optionalInt('logoId', 'The logo'))))
 }

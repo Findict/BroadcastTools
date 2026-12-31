@@ -23,6 +23,9 @@ export const routes: [method: string, path: string, role: Role | 'public' | 'app
   ['POST', '/api/me/claim', 'user', claims.claimDriver],
   ['DELETE', '/api/me/claim', 'user', claims.releaseDriver],
 
+  ['PUT', '/api/me/names', 'user', claims.requestNames],
+  ['DELETE', '/api/me/names', 'user', claims.withdrawNames],
+
   ['GET', '/api/publish', 'app', getConnection],
   ['POST', '/api/publish', 'app', publish],
   ['GET', '/api/me/keys', 'editor', auth.listKeys],
@@ -54,6 +57,9 @@ export const routes: [method: string, path: string, role: Role | 'public' | 'app
   ['GET', '/api/members', 'admin', auth.listMembers],
   ['PUT', '/api/members/:/role', 'admin', auth.setRole],
   ['PUT', '/api/members/:/driver', 'admin', claims.setDriver],
+  ['PUT', '/api/members/:/names', 'admin', claims.approveNames],
+  ['DELETE', '/api/members/:/names', 'admin', claims.rejectNames],
+  ['PUT', '/api/site', 'admin', league.editSite],
 ]
 
 const compiled = routes.map(([method, path, role, handler]) => ({

@@ -8,6 +8,6 @@ internal class DbLogoImage
 {
     public int LogoId { get; set; }
 
-    /// <summary>A PNG image.</summary>
+    /// <summary>A PNG image, or whatever the website has: WebP or JPEG.</summary>
     public required byte[] Data { get; set; }
 }

@@ -21,12 +21,26 @@
 
     <form class="panel series-form" @onsubmit="SubmitSeriesAsync">
         <Field Label="Title">
-            <input placeholder="Grand Prix Classics Season 9" @bind="_seriesForm.Title" @bind:event="oninput" />
+            <input placeholder="Formula Classics 2027" @bind="_seriesForm.Title" @bind:event="oninput" />
         </Field>
         <Field Label="Short title">
-            <input placeholder="GPC S9" @bind="_seriesForm.ShortName" @bind:event="oninput" />
+            <input placeholder="FC 27" @bind="_seriesForm.ShortName" @bind:event="oninput" />
         </Field>
         <NumberField Label="Dropped rounds" @bind-Value="_seriesForm.DroppedRaces" Max="@MaxDroppedRaces" />
+        <Field Label="Logo" IsGroup="true">
+            <button type="button" class="picker-button" title="@(SelectedLogo?.Name ?? "No logo")" @onclick="ChooseLogo">
+                @if (SelectedLogo is { } logo)
+                {
+                    <img class="series-logo" src="@TeamLogos.GetUrl(logo.Id, logo.Version)" alt="" />
+                    <span class="picker-text">@logo.Name</span>
+                }
+                else
+                {
+                    <span class="picker-placeholder">Choose a logo</span>
+                }
+                <MudIcon Icon="@Icons.Material.Filled.ExpandMore" Size="Size.Small" />
+            </button>
+        </Field>
         <div class="series-save">
             <MudButton ButtonType="ButtonType.Submit" Color="Color.Primary" Variant="Variant.Filled" Disabled="@(!CanSave)">@(Id == null ? "Create series" : "Save")</MudButton>
         </div>

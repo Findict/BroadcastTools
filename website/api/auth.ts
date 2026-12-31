@@ -153,8 +153,8 @@ export async function deleteKey({ env, params, user }: Context) {
 
 export async function getMe({ env, user }: Context) {
   const [member] = await getMembers(env, user!.id)
-  const { id, name, avatarUrl, role, claim } = member
-  return json({ id, name, avatarUrl, role, claim } satisfies Me)
+  const { id, name, avatarUrl, role, claim, nameRequest } = member
+  return json({ id, name, avatarUrl, role, claim, nameRequest } satisfies Me)
 }
 
 export async function listMembers({ env }: Context) {
@@ -173,13 +173,13 @@ export async function setRole({ env, request, params }: Context) {
 
 async function getMembers(env: Env, id?: number): Promise<Member[]> {
   const { results } = await env.DB.prepare(
-    `SELECT u.*, c.driver_id, c.status FROM users u LEFT JOIN claims c ON c.user_id = u.id
+    `SELECT u.*, c.driver_id, c.status, n.name AS new_name, n.nickname AS new_nickname FROM users u LEFT JOIN claims c ON c.user_id = u.id LEFT JOIN name_requests n ON n.user_id = u.id
      ${id === undefined ? '' : 'WHERE u.id = ?'} ORDER BY COALESCE(u.display_name, u.username) COLLATE NOCASE`,
   )
     .bind(...(id === undefined ? [] : [id]))
     .all<{
       id: number; discord_id: string; username: string; display_name: string | null; avatar: string | null; role: Role
-      created_at: number; last_login_at: number; driver_id: number | null; status: Claim['status'] | null
+      created_at: number; last_login_at: number; driver_id: number | null; status: Claim['status'] | null; new_name: string | null; new_nickname: string | null
     }>()
 
   return results.map((u) => ({
@@ -190,6 +190,7 @@ async function getMembers(env: Env, id?: number): Promise<Member[]> {
     role: isOwner(env, u.discord_id) ? 'admin' : u.role,
     isOwner: isOwner(env, u.discord_id),
     claim: u.driver_id && u.status ? { driverId: u.driver_id, status: u.status } : null,
+    nameRequest: u.new_name === null ? null : { name: u.new_name, nickname: u.new_nickname },
     createdAt: u.created_at,
     lastLoginAt: u.last_login_at,
   }))

@@ -18,6 +18,7 @@ const data: LeagueData = {
   results: [1, 2].map((driverId) => ({ raceId: 1, driverId, position: driverId, status: 'finished' as const, fastestLap: false, teamId: 1 })),
   scoringTables: [{ id: 1, name: 'Points', fastestLapPoints: 0, points: [10, 6] }],
   logos: [],
+  site: { discordUrl: '', logoId: null },
 }
 
 describe('link previews', () => {

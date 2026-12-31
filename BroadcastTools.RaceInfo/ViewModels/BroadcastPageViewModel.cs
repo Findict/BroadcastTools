@@ -39,6 +39,9 @@ namespace BroadcastTools.RaceInfo.ViewModels
 
         public string? SeriesName { get; set; }
 
+        /// <summary>For the graphics with a logo, as CSS.</summary>
+        public string SeriesLogoStyle { get; private set; } = "--series-logo: none;";
+
         public int? FastestLapDriverId { get; set; }
 
         public SingleDriverViewModel? ActiveDriver { get; set; }
@@ -138,6 +141,7 @@ namespace BroadcastTools.RaceInfo.ViewModels
         internal void UpdateValues(RaceInfoSignalModel driverInfo)
         {
             SeriesName = driverInfo.SeriesName;
+            SeriesLogoStyle = $"--series-logo: {(driverInfo.SeriesLogoUrl == null ? "none" : $"url('/{driverInfo.SeriesLogoUrl}')")};";
             ActiveDriver = driverInfo.ActiveDriverId == null ? null : driverInfo.Drivers?.FirstOrDefault(d => d.Driver != null && d.Driver.DriverId == driverInfo.ActiveDriverId);
             Drivers = driverInfo.Drivers;
 

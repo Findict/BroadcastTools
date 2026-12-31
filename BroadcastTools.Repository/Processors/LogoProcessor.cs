@@ -23,6 +23,7 @@ public class LogoProcessor(DriverInfoDbContext dbContext) : ILogoProcessor
             .OrderByDescending(t => t.Series.Races.Max(r => r.StartTime))
             .Select(t => new LogoTeam { Name = t.Name, Series = t.Series.ShortName, Color = t.Color })
             .ToList(),
+        Series = l.Series!.OrderByDescending(s => s.Races.Max(r => r.StartTime)).Select(s => s.ShortName ?? s.Title).ToList(),
     };
 
     public async Task<List<Logo>> GetLogos()
@@ -75,15 +76,19 @@ public class LogoProcessor(DriverInfoDbContext dbContext) : ILogoProcessor
         await dbContext.SaveChangesAsync();
     }
 
+    public async Task SetForAllSeries(int id) =>
+        await dbContext.Series.Where(s => s.LogoId == null).ExecuteUpdateAsync(s => s.SetProperty(x => x.LogoId, id));
+
     public async Task DeleteLogo(int id)
     {
         await using var transaction = await dbContext.Database.BeginTransactionAsync();
 
         await dbContext.Teams.Where(t => t.LogoId == id).ExecuteUpdateAsync(t => t.SetProperty(x => x.LogoId, (int?)null));
+        await dbContext.Series.Where(s => s.LogoId == id).ExecuteUpdateAsync(s => s.SetProperty(x => x.LogoId, (int?)null));
         await dbContext.Database.ExecuteSqlAsync($"DELETE FROM Logos WHERE Id = {id}");
 
         await transaction.CommitAsync();
     }
 
-    private static string GetVersion(byte[] image) => Convert.ToHexString(SHA256.HashData(image))[..12];
+    internal static string GetVersion(byte[] image) => Convert.ToHexString(SHA256.HashData(image))[..12];
 }

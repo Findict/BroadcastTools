@@ -8,7 +8,7 @@ public interface ILogoProcessor
 {
     Task<List<Logo>> GetLogos();
 
-    /// <summary>Returns the logo as a PNG image.</summary>
+    /// <summary>Returns the logo as a PNG, WebP or JPEG image.</summary>
     Task<byte[]?> GetImage(int id);
 
     /// <summary>Returns the logo that already has exactly this image. Every image is stored only once.</summary>
@@ -17,9 +17,12 @@ public interface ILogoProcessor
     /// <returns>The id of the new logo.</returns>
     Task<int> AddLogo(CreateLogoModel model);
 
-    /// <summary>Changes a logo for every team that uses it.</summary>
+    /// <summary>Changes a logo for every team and series that uses it.</summary>
     Task EditLogo(EditLogoModel model);
 
-    /// <summary>Deletes a logo. The teams that use it are left without one.</summary>
+    /// <summary>Gives every series without a logo this one.</summary>
+    Task SetForAllSeries(int id);
+
+    /// <summary>Deletes a logo. The teams and series that use it are left without one.</summary>
     Task DeleteLogo(int id);
 }

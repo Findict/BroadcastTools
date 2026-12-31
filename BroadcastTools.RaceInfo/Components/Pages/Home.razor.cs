@@ -332,6 +332,7 @@ namespace BroadcastTools.RaceInfo.Components.Pages
             var result = new RaceInfoSignalModel
             {
                 SeriesName = _selectedSerie?.Title,
+                SeriesLogoUrl = TeamLogos.GetUrl(_selectedSerie),
                 PopUpType = popUpType,
                 OnlyWhereOnAir = Monitor.Find(popUpType) != null,
                 FastestLapDriverId = _fastestLapDriver,

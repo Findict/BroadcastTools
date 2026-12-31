@@ -41,6 +41,7 @@ public partial class ThumbnailGenerator : ComponentBase
         [nameof(ThumbnailTemplate.Model)] = new ThumbnailModel
         {
             SeriesTitle = _selectedSerie?.Title,
+            LogoUrl = TeamLogos.GetUrl(_selectedSerie),
             RaceTitle = _selectedRace?.Title,
             RoundNumber = _selectedRace?.RoundNumber,
             FlagCode = _selectedRace?.FlagCode,

@@ -70,9 +70,9 @@ Now you can sign in on the site, and you are admin right away.
 ## Who can do what
 
 - **Everyone** can see everything, without signing in.
-- **Signed in with Discord**: can claim one driver profile, and sees their own results on the home page.
+- **Signed in with Discord**: can claim one driver profile, and sees their own results on the home page. Once an admin confirmed that profile, they can ask for another display name and nickname, which an admin has to approve under **Manage → Members**.
 - **Editor**: can also change seasons, races, results, teams, drivers, logos and scoring tables.
-- **Admin**: can also confirm and change who belongs to which driver, and decide who is editor or admin.
+- **Admin**: can also confirm and change who belongs to which driver, and decide who is editor or admin. Under **Manage → This site** they can replace the logo next to the title and the Discord link.
 
 Whoever is in `ADMIN_DISCORD_IDS` is always admin.
 
@@ -91,6 +91,8 @@ Good to know:
 - The site checks with every use whether the person who made the code may still edit. Someone who is no longer an editor can't publish any more. Removing the code on that same page works right away too.
 - Publishing never deletes anything. What is only on the site stays there, and the app shows that as well.
 - What is empty in the app doesn't erase what is on the site. A logo that is already on the site keeps its picture.
+- Names of drivers that an admin approved on the site are not changed by the app.
+- The other way around: **Get data from website**, on the page with all series in the app, replaces everything in the app by what is on the site. It makes a backup first. This works without a connection code.
 
 ## Videos and the calendar
 
@@ -101,7 +103,7 @@ Good to know:
 
 The files in `migrations` run once each, in order. The first ones made the database and filled it with all results up to season 8, and with the videos of the races. After that, all changes come from the site and the broadcasting app, and a deployment leaves them alone.
 
-To change the structure, add a new file such as `0009_something.sql`. If it changes data, let it raise the number in `data_version` as well, as `0008_race_videos.sql` does. Never change a file that has been online.
+To change the structure, add a new file such as `0010_something.sql`. If it changes data, let it raise the number in `data_version` as well, as `0008_race_videos.sql` does. Never change a file that has been online.
 
 Something went wrong? Cloudflare can take the database back to any minute of the last 7 days (free plan):
 

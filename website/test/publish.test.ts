@@ -4,7 +4,11 @@ import { startApi, type Api } from './api'
 
 const BOSS = '100000000000000001'
 const SPEEDY = '100000000000000002'
+const ROOKIE = '100000000000000003'
 const PNG = 'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg=='
+
+/** Other pictures than PNG, as each can only be there once. */
+const PICTURES = new Map<number, string>()
 
 let api: Api
 let boss: string
@@ -23,7 +27,7 @@ function fromSite(data: LeagueData, seasonId: number) {
   return structuredClone({
     season: data.seasons.find((s) => s.id === seasonId)!,
     scoringTables: data.scoringTables.filter((t) => races.some((r) => r.scoringTableId === t.id)),
-    logos: data.logos.filter((l) => teams.some((t) => t.logoId === l.id)).map((l) => ({ ...l, image: null as string | null })),
+    logos: data.logos.filter((l) => data.seasons.find((s) => s.id === seasonId)!.logoId === l.id || teams.some((t) => t.logoId === l.id)).map((l) => ({ ...l, image: null as string | null })),
     teams,
     drivers: data.drivers.filter((d) => driverIds.has(d.id)),
     entries,
@@ -34,7 +38,7 @@ function fromSite(data: LeagueData, seasonId: number) {
 /** Looks first and then saves, just like the app. */
 async function publish(app: ReturnType<typeof fromSite>) {
   const { version, missingLogos } = (await send(app)).body
-  for (const logo of app.logos) if (missingLogos.includes(logo.id)) logo.image = PNG
+  for (const logo of app.logos) if (missingLogos.includes(logo.id)) logo.image = PICTURES.get(logo.id) ?? PNG
   const saved = await send({ ...app, version })
   expect(saved.status).toBe(200)
   // Everything is in there now, so a second time has nothing left to do.
@@ -148,9 +152,9 @@ describe('publishing a season', () => {
     // Someone and something that were made on the site, so the app has other ids for them.
     const known = (await api.call('POST', '/api/drivers', { name: 'Made On The Site', nickname: 'Webby' }, boss)).body.id
     const app: ReturnType<typeof fromSite> = {
-      season: { id: 500, title: 'Test Season 10', shortName: null, droppedRaces: 1 },
+      season: { id: 500, title: 'Test Season 10', shortName: null, droppedRaces: 1, logoId: 701 },
       scoringTables: [{ id: 900, name: 'Brand new table', fastestLapPoints: 1, points: [5, 3, 1, 0, 0] }],
-      logos: [{ id: 700, name: 'New logo', description: null, version: '', image: null }],
+      logos: [{ id: 700, name: 'New logo', description: null, version: '', image: null }, { id: 701, name: 'SemiSlickRacing', description: null, version: '', image: null }],
       teams: [{ id: 800, seasonId: 0, name: 'Newcomers', color: '#112233', flagCode: 'nl', logoId: 700 }],
       drivers: [{ id: 146, name: 'made on the site', nickname: null, flagCode: 'be' }, { id: 147, name: 'Total Newcomer', nickname: null, flagCode: null }],
       entries: [{ seasonId: 0, driverId: 146, driverNumber: 7, teamId: 800 }, { seasonId: 0, driverId: 147, driverNumber: null, teamId: null }],
@@ -166,6 +170,7 @@ describe('publishing a season', () => {
     const after = await league()
     const season = after.seasons.find((s) => s.title === 'Test Season 10')!
     expect(url).toBe(`https://site.test/league/seasons/${season.id}`)
+    expect(season.logoId).toBe(before.seasons[0].logoId)
     expect(after.drivers).toHaveLength(before.drivers.length + 2)
     expect(after.drivers.find((d) => d.id === known)).toMatchObject({ nickname: 'Webby', flagCode: 'be' })
     const team = after.teams.find((t) => t.seasonId === season.id)!
@@ -176,6 +181,37 @@ describe('publishing a season', () => {
 
     // The next thing that is made on the site gets an id that is still free.
     expect((await api.call('POST', '/api/drivers', { name: 'After that' }, boss)).status).toBe(201)
+  })
+
+  it('changes the logo of a season, but not when an older app does not send one', async () => {
+    const app = fromSite(await league(), 4)
+    app.logos.push({ id: 702, name: 'Season logo', description: null, version: '', image: null })
+    app.season.logoId = 702
+    PICTURES.set(702, 'iVBORw0KGgoAAA==')
+    expect((await publish(app)).changes).toEqual([{ title: 'Season', lines: [`${app.season.title}: logo from SemiSlickRacing to Season logo`] }, { title: 'Logos', lines: ['New: Season logo'] }])
+
+    const { logoId, ...season } = app.season
+    expect(logoId).toBe(702)
+    expect((await send({ ...app, season })).body.changes).toEqual([])
+    expect((await send({ ...app, season: { ...season, logoId: 12345 } })).status).toBe(400)
+  })
+
+  it('does not undo names that an admin approved', async () => {
+    const app = fromSite(await league(), 5)
+    const driver = app.drivers[0]
+    const rookie = await api.signIn(ROOKIE)
+    const id = (await api.call('GET', '/api/me', undefined, rookie)).body.id
+    await api.call('PUT', `/api/members/${id}/driver`, { driverId: driver.id }, boss)
+    await api.call('PUT', '/api/me/names', { name: 'Approved Name', nickname: 'Approved Too' }, rookie)
+    expect((await api.call('PUT', `/api/members/${id}/names`, { name: 'Approved Name', nickname: 'Approved Too' }, boss)).status).toBe(204)
+
+    const { body } = await send(app)
+    expect(body.changes).toEqual([])
+    expect(body.kept).toEqual([{ title: 'Approved names', lines: [`Approved Name, who is ${driver.name} in the app`] }])
+
+    driver.flagCode = 'be'
+    expect((await publish(app)).changes).toEqual([{ title: 'Drivers', lines: [expect.stringMatching(/^Approved Name: flag from/)] }])
+    expect((await league()).drivers.find((d) => d.id === driver.id)).toMatchObject({ name: 'Approved Name', nickname: 'Approved Too', flagCode: 'be' })
   })
 
   it('never deletes, but tells what is only on the site', async () => {

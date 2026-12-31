@@ -16,7 +16,7 @@
                         <F1_2006_Box Class="part-bg-gray part-text" GridRow="2" GridCol="1">
                             @summary.GetSubtitle(table)
                         </F1_2006_Box>
-                        <div class="logo-ssr" style="width: 6rem; height:6rem; grid-row: 1 / span 2"></div>
+                        <div class="logo-series" style="width: 6rem; height:6rem; grid-row: 1 / span 2"></div>
                     </div>
 
                     <ChampionshipSummaryRows Element="Element" LineHeight="3">
@@ -85,8 +85,8 @@
 
         <div>
             <div class="results-table-header calendar-header">
-                <F1_2006_Box Class="part-bg-white part-text" GridRow="1" GridCol="1">Semi Slick Racing</F1_2006_Box>
-                <F1_2006_Box Class="part-bg-gray part-text" GridRow="2" GridCol="1">@summary.SeriesName</F1_2006_Box>
+                <F1_2006_Box Class="part-bg-white part-text" GridRow="1" GridCol="1">@summary.SeriesName</F1_2006_Box>
+                <F1_2006_Box Class="part-bg-gray part-text" GridRow="2" GridCol="1">Race Calendar</F1_2006_Box>
             </div>
             <div class="calendar-table">
                 @foreach (var race in summary.Calendar)

@@ -1,13 +1,17 @@
 ﻿@page "/Series"
 @using System.Globalization
+@using BroadcastTools.RaceInfo.Components.Views
 @using BroadcastTools.RaceInfo.ViewModels
 @using BroadcastTools.Repository.Processors.Interfaces
 @inject ISeriesProcessor SeriesProcessor
+@inject IDialogService DialogService
+@inject NavigationManager Navigation
 
 <PageTitle>Series</PageTitle>
 
 <div class="edit-page">
     <PageHeader Title="Series">
+        <MudButton Variant="Variant.Outlined" StartIcon="@Icons.Material.Filled.CloudDownload" OnClick="GetFromWebsite">Get data from website</MudButton>
         <MudButton Href="/Series/Edit" Color="Color.Primary" Variant="Variant.Filled" StartIcon="@Icons.Material.Filled.Add">New series</MudButton>
     </PageHeader>
 
@@ -93,6 +97,11 @@
 
 @code {
     private List<SeriesProgress> _series = [];
+
+    private async Task GetFromWebsite()
+    {
+        if (await ImportDialog.Show(DialogService)) Navigation.Refresh(forceReload: true);
+    }
 
     protected override async Task OnInitializedAsync()
     {

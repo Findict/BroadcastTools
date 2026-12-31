@@ -44,6 +44,7 @@ public class SeriesProcessor : ISeriesProcessor
             .Include(s => s.Entries).ThenInclude(s => s.Team).ThenInclude(t => t.CarSpec)
             .Include(s => s.Entries).ThenInclude(s => s.Team).ThenInclude(t => t.Logo)
             .Include(s => s.Races)
+            .Include(s => s.Logo)
             .Include(s => s.Teams).ThenInclude(t => t.Logo)
             .Include(s => s.Teams).ThenInclude(t => t.CarSpec)
             .FirstOrDefaultAsync(s => s.Id == id);
@@ -98,6 +99,8 @@ public class SeriesProcessor : ISeriesProcessor
             ShortName = localSeries.ShortName,
             Title = localSeries.Title,
             DroppedRaces = localSeries.DroppedRaces,
+            LogoId = localSeries.LogoId,
+            LogoVersion = localSeries.Logo?.Version,
             Participants =
             [
                 .. localSeries.Entries.Select(e => new SerieDriver
@@ -149,6 +152,7 @@ public class SeriesProcessor : ISeriesProcessor
             Title = seriesForm.Title,
             ShortName = seriesForm.ShortName,
             DroppedRaces = seriesForm.DroppedRaces,
+            LogoId = seriesForm.LogoId,
         });
         
         await _dbContext.SaveChangesAsync();
@@ -165,6 +169,7 @@ public class SeriesProcessor : ISeriesProcessor
         existingSeries.Title = seriesForm.Title;
         existingSeries.ShortName = seriesForm.ShortName;
         existingSeries.DroppedRaces = seriesForm.DroppedRaces;
+        existingSeries.LogoId = seriesForm.LogoId;
 
         await _dbContext.SaveChangesAsync();
         

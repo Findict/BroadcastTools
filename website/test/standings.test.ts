@@ -74,6 +74,7 @@ describe('standings', () => {
       ),
       scoringTables: [{ id: 1, name: 'Test', fastestLapPoints: 1, points: [10, 6, 4, 3] }],
       logos: [],
+      site: { discordUrl: '', logoId: null },
     }
     return new League(data, now).seasons[0]
   }

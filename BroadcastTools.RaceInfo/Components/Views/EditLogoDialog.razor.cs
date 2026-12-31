@@ -31,7 +31,7 @@ public partial class EditLogoDialog
     [Inject]
     private IDialogService DialogService { get; set; } = default!;
 
-    private string UsedBy => string.Join(", ", Logo!.Teams.Select(t => $"{t.Name} ({t.Series})"));
+    private string UsedBy => string.Join(", ", [.. Logo!.Teams.Select(t => $"{t.Name} ({t.Series})"), .. Logo.Series.Select(s => $"the series {s}")]);
 
     /// <summary>The colours of the teams that use it, or a dark and a light one.</summary>
     private IEnumerable<string> PreviewColors
@@ -119,7 +119,7 @@ public partial class EditLogoDialog
 
     private async Task Delete()
     {
-        var consequences = (Logo!.Teams.Count == 0 ? "No team uses it. " : $"These teams will be left without a logo: {UsedBy}. ") + "This can't be undone.";
+        var consequences = (Logo!.IsUsed ? $"This will be left without a logo: {UsedBy}. " : "It is not used anywhere. ") + "This can't be undone.";
 
         if (!await DialogService.ConfirmLoss($"Delete {Logo.Name}?", consequences)) return;
 

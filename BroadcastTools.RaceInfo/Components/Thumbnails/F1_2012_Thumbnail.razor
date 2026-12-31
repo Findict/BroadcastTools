@@ -1,6 +1,9 @@
 @inherits ThumbnailTemplate
 
-<img class="logo" src="assets/SSR_Round_Logo.png" alt="" />
+@if (Model.LogoUrl != null)
+{
+    <img class="logo" src="@Model.LogoUrl" alt="" />
+}
 <div class="f1_2012 bars">
     @if (Model.RoundNumber != null)
     {

@@ -2,7 +2,7 @@ using Microsoft.EntityFrameworkCore;
 
 namespace BroadcastTools.Repository.Contexts.Models;
 
-/// <summary>A logo that any number of teams can use.</summary>
+/// <summary>A logo that any number of teams and series can use.</summary>
 [PrimaryKey(nameof(Id))]
 [Index(nameof(Version), IsUnique = true)]
 internal class DbLogo
@@ -20,4 +20,6 @@ internal class DbLogo
     public DbLogoImage? Image { get; set; }
 
     public List<DbTeam>? Teams { get; set; }
+
+    public List<DbSeries>? Series { get; set; }
 }

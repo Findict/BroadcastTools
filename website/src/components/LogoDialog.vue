@@ -7,7 +7,7 @@ import { showMessage, useLeague } from '../store'
 import FormDialog from './FormDialog.vue'
 
 const props = defineProps<{ logo: Logo | null }>()
-const emit = defineEmits<{ close: [] }>()
+const emit = defineEmits<{ close: []; added: [id: number] }>()
 
 /** The site shows logos small, so there is no need to send large pictures to phones. */
 const SIZE = 192
@@ -16,7 +16,12 @@ const league = useLeague()
 const form = reactive({ name: props.logo?.name ?? '', description: props.logo?.description ?? '' })
 const image = ref<Blob>()
 const preview = ref(props.logo ? logoUrl(props.logo.version) : '')
-const usedBy = computed(() => league.value.data.teams.filter((t) => t.logoId === props.logo?.id).length)
+const usedBy = computed(() => {
+  const count = (rows: { logoId: number | null }[]) => rows.filter((r) => r.logoId === props.logo?.id).length
+  const { teams, seasons } = league.value.data
+  return [count(seasons) && plural(count(seasons), 'season'), count(teams) && plural(count(teams), 'team')].filter(Boolean).join(' and ')
+})
+const isOfSite = computed(() => props.logo !== null && league.value.data.site.logoId === props.logo.id)
 
 const forget = () => image.value && URL.revokeObjectURL(preview.value)
 onUnmounted(forget)
@@ -52,7 +57,7 @@ async function onFile(event: Event) {
 async function submit() {
   if (props.logo) return call('PUT', `/logos/${props.logo.id}`, form)
   if (!image.value) throw new Error('Choose a picture first.')
-  return call('POST', `/logos?${new URLSearchParams(form)}`, image.value)
+  emit('added', (await call<{ id: number }>('POST', `/logos?${new URLSearchParams(form)}`, image.value)).id)
 }
 </script>
 
@@ -61,7 +66,7 @@ async function submit() {
     :title="logo ? 'Edit logo' : 'New logo'"
     :submit="submit"
     :remove="logo ? () => call('DELETE', `/logos/${logo!.id}`) : undefined"
-    :remove-question="usedBy > 0 ? `Are you sure? ${plural(usedBy, 'team')} will have no logo then. This can't be undone.` : undefined"
+    :remove-question="`Are you sure? ${usedBy ? `${usedBy} will have no logo then. ` : ''}${isOfSite ? 'The title of this site gets its original logo back. ' : ''}This can't be undone.`"
     @close="emit('close')"
   >
     <div class="fields">

@@ -7,4 +7,6 @@ public class CreateSeriesModel
     public string ShortName { get; set; }
 
     public int DroppedRaces { get; set; }
+
+    public int? LogoId { get; set; }
 }

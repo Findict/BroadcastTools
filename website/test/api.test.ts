@@ -231,11 +231,105 @@ describe('changing the league', () => {
     expect((await api.call('POST', '/api/logos?name=Large', new Uint8Array(200_001), boss)).status).toBe(413)
   })
 
+  it('gives a season a logo, until that is deleted', async () => {
+    const before = await league()
+    const ssr = before.logos.find((l) => l.name === 'SemiSlickRacing')!
+    expect(before.seasons.filter((s) => s.id <= 9).map((s) => s.logoId)).toEqual(Array(9).fill(ssr.id))
+
+    const logoId = (await api.call('POST', '/api/logos?name=Season', new Uint8Array([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a, 0, 7]), boss)).body.id
+    const id = await post('/api/seasons', { title: 'With a logo', droppedRaces: 0, logoId })
+    expect((await league()).seasons.find((s) => s.id === id)!.logoId).toBe(logoId)
+    expect((await put(`/api/seasons/${id}`, { title: 'With a logo', droppedRaces: 0, logoId: 99999 })).status).toBe(409)
+    expect((await remove(`/api/logos/${logoId}`)).status).toBe(204)
+    expect((await league()).seasons.find((s) => s.id === id)!.logoId).toBeNull()
+  })
+
   it('only sends the data again after a change', async () => {
     const first = await api.send('/api/league')
     const again = () => api.send('/api/league', { headers: { 'If-None-Match': first.headers.get('ETag')! } })
     expect((await again()).status).toBe(304)
     await put('/api/drivers/50', { name: 'Findict' })
     expect((await again()).status).toBe(200)
+  })
+})
+
+describe('the site itself', () => {
+  const save = (body: unknown) => api.call('PUT', '/api/site', body, boss)
+
+  it('starts with the invitation and logo that it always had', async () => {
+    expect((await league()).site).toEqual({ discordUrl: 'https://discord.gg/cA9UVc282U', logoId: null })
+  })
+
+  it('can get another logo and invitation', async () => {
+    const logoId = (await league()).logos[0].id
+    expect((await save({ discordUrl: ' discord.com/invite/new-one ', logoId })).status).toBe(204)
+    expect((await league()).site).toEqual({ discordUrl: 'https://discord.com/invite/new-one', logoId })
+    expect((await save({ discordUrl: 'https://discord.gg/cA9UVc282U', logoId: null })).status).toBe(204)
+    expect((await save({ discordUrl: 'https://discord.gg/cA9UVc282U', logoId: 99999 })).status).toBe(409)
+  })
+
+  it.each(['', 'javascript:alert(1)//discord.gg/abc', 'https://evil.test/discord.gg/abc', 'https://discord.gg.evil.test/abc', 'https://discord.gg/abc?x="onclick'])('refuses "%s" as an invitation', async (discordUrl) => {
+    expect((await save({ discordUrl, logoId: null })).status).toBe(400)
+  })
+})
+
+describe('new names', () => {
+  const ask = (body: unknown, token = rookie) => api.call('PUT', '/api/me/names', body, token)
+  const link = (driverId: number | null) => api.call('PUT', `/api/members/${ids.rookie}/driver`, { driverId }, boss)
+  const approve = (body: unknown) => api.call('PUT', `/api/members/${ids.rookie}/names`, body, boss)
+  const driver = async (id: number) => (await league()).drivers.find((d) => d.id === id)!
+
+  it('are only for someone with a confirmed profile', async () => {
+    await link(null)
+    expect((await ask({ name: 'Nobody' })).status).toBe(403)
+    await api.call('POST', '/api/me/claim', { driverId: 60 }, rookie)
+    expect((await ask({ name: 'Not yet' })).status).toBe(403)
+    await link(60)
+    expect((await ask({ name: 'Faster Rookie', nickname: 'The Rocket' })).status).toBe(204)
+  })
+
+  it('wait for an admin, and then only change their own driver', async () => {
+    const before = await league()
+    const old = before.drivers.find((d) => d.id === 60)!
+    expect(old.name).not.toBe('Faster Rookie')
+    expect((await me(rookie)).nameRequest).toEqual({ name: 'Faster Rookie', nickname: 'The Rocket' })
+    expect((await members()).find((m) => m.id === ids.rookie)!.nameRequest).toEqual({ name: 'Faster Rookie', nickname: 'The Rocket' })
+    expect((await api.call('PUT', `/api/members/${ids.rookie}/names`, { name: 'Faster Rookie', nickname: 'The Rocket' }, rookie)).status).toBe(403)
+
+    // Not what someone changed it to after the admin looked.
+    expect((await approve({ name: 'Something Else', nickname: null })).status).toBe(409)
+    expect((await approve({ name: 'Faster Rookie', nickname: 'The Rocket' })).status).toBe(204)
+
+    const after = await league()
+    expect(after.drivers.find((d) => d.id === 60)).toEqual({ ...old, name: 'Faster Rookie', nickname: 'The Rocket' })
+    expect(after.drivers.filter((d) => d.id !== 60)).toEqual(before.drivers.filter((d) => d.id !== 60))
+    expect((await me(rookie)).nameRequest).toBeNull()
+    expect((await approve({ name: 'Faster Rookie', nickname: 'The Rocket' })).status).toBe(409)
+  })
+
+  it('can not be those of someone else, or the same as now', async () => {
+    expect((await ask({ name: (await driver(61)).name.toUpperCase() })).status).toBe(409)
+    expect((await ask({ name: 'Faster Rookie', nickname: 'The Rocket' })).status).toBe(400)
+    expect((await ask({ name: '  ' })).status).toBe(400)
+  })
+
+  it('can be withdrawn and rejected', async () => {
+    await ask({ name: 'Faster Rookie' })
+    expect((await api.call('DELETE', '/api/me/names', undefined, rookie)).status).toBe(204)
+    expect((await me(rookie)).nameRequest).toBeNull()
+    await ask({ name: 'Faster Rookie' })
+    expect((await api.call('DELETE', `/api/members/${ids.rookie}/names`, undefined, boss)).status).toBe(204)
+    expect((await me(rookie)).nameRequest).toBeNull()
+    expect((await driver(60)).nickname).toBe('The Rocket')
+  })
+
+  it('never end up with another driver', async () => {
+    await ask({ name: 'For Driver Sixty' })
+    await link(62)
+    expect((await me(rookie)).nameRequest).toBeNull()
+    await ask({ name: 'For Driver Sixty-Two' })
+    await api.call('DELETE', '/api/me/claim', undefined, rookie)
+    await link(63)
+    expect((await me(rookie)).nameRequest).toBeNull()
   })
 })

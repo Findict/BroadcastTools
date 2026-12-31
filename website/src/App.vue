@@ -1,11 +1,11 @@
 <script setup lang="ts">
-import { computed } from 'vue'
+import { computed, watchEffect } from 'vue'
 import { useRoute } from 'vue-router'
 import { hasRole } from '../shared/league'
 import AppIcon from './components/AppIcon.vue'
 import DiscordLink from './components/DiscordLink.vue'
 import { startLogin } from './api'
-import { canEdit, isMeLoaded, league, loadError, loadLeague, me, messages } from './store'
+import { canEdit, isMeLoaded, league, loadError, loadLeague, me, messages, site } from './store'
 
 const route = useRoute()
 
@@ -17,12 +17,14 @@ const links = computed(() => [
   { to: '/me', icon: 'person', text: me.value ? 'Me' : 'Sign in', isActive: /^\/(me|login)/.test(route.path) },
 ])
 
+watchEffect(() => document.querySelectorAll<HTMLLinkElement>('link[rel$=icon]').forEach((link) => (link.href = site.value.logoUrl)))
+
 const isAllowed = computed(() => !route.meta.role || hasRole(me.value?.role, route.meta.role))
 </script>
 
 <template>
   <header class="top">
-    <RouterLink to="/" class="brand"><img src="/logo.png" alt="" width="44" height="44" /><span>SSR Grand Prix Classics</span></RouterLink>
+    <RouterLink to="/" class="brand"><img :src="site.logoUrl" alt="" width="44" height="44" /><span>SSR Grand Prix Classics</span></RouterLink>
     <nav aria-label="Main">
       <RouterLink v-for="link in links" :key="link.to" :to="link.to" :class="{ active: link.isActive }" :aria-current="link.isActive ? 'page' : undefined">
         <img v-if="link.to === '/me' && me?.avatarUrl" :src="me.avatarUrl" alt="" class="avatar" />
@@ -75,6 +77,11 @@ const isAllowed = computed(() => !route.meta.role || hasRole(me.value?.role, rou
   font: italic 800 clamp(1.4rem, 11.6vw - 0.75rem, 2rem) / 1 var(--heavy);
   text-decoration: none;
   text-shadow: 0 2px 6px rgb(0 0 0 / 60%);
+}
+
+.brand > img {
+  flex: none;
+  object-fit: contain;
 }
 
 .discord {
@@ -179,20 +186,34 @@ main {
 }
 
 @media (min-width: 60rem) {
+  /* One bar, as wide as the panels below it. */
   .top {
-    gap: 1rem;
+    gap: 0.5rem;
+    width: calc(100% - 2rem);
+    max-width: 68rem;
+    margin-top: 0.75rem;
+    padding: 0.5rem 0.75rem;
+    background: rgb(10 23 29 / 72%);
+    border: 1px solid var(--line);
+    border-radius: 2rem;
+  }
+
+  .brand {
+    font-size: 1.75rem;
+    white-space: nowrap;
   }
 
   .discord {
     margin-left: 0;
+    background: none;
+    border: 0;
   }
 
   nav {
     position: static;
     margin-left: auto;
-    background: rgb(10 23 29 / 72%);
-    border: 1px solid var(--line);
-    border-radius: 2rem;
+    background: none;
+    border: 0;
   }
 
   nav > a {
@@ -200,7 +221,7 @@ main {
     gap: 0.5rem;
     align-items: center;
     min-height: 2.75rem;
-    padding: 0 0.75rem;
+    padding: 0 0.6rem;
     font-size: 1rem;
     white-space: nowrap;
   }
@@ -214,7 +235,7 @@ main {
   }
 
   main {
-    padding-top: 2.5rem;
+    padding-top: 2rem;
   }
 
   footer {

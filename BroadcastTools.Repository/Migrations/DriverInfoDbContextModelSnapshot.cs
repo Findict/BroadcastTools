@@ -235,6 +235,9 @@ namespace BroadcastTools.Repository.Migrations
                     b.Property<int>("DroppedRaces")
                         .HasColumnType("INTEGER");
 
+                    b.Property<int?>("LogoId")
+                        .HasColumnType("INTEGER");
+
                     b.Property<string>("ShortName")
                         .HasColumnType("TEXT");
 
@@ -242,6 +245,8 @@ namespace BroadcastTools.Repository.Migrations
                         .HasColumnType("TEXT");
 
                     b.HasKey("Id");
+
+                    b.HasIndex("LogoId");
 
                     b.ToTable("Series");
                 });
@@ -375,6 +380,16 @@ namespace BroadcastTools.Repository.Migrations
                     b.Navigation("ScoringTable");
                 });
 
+            modelBuilder.Entity("BroadcastTools.Repository.Contexts.Models.DbSeries", b =>
+                {
+                    b.HasOne("BroadcastTools.Repository.Contexts.Models.DbLogo", "Logo")
+                        .WithMany("Series")
+                        .HasForeignKey("LogoId")
+                        .OnDelete(DeleteBehavior.SetNull);
+
+                    b.Navigation("Logo");
+                });
+
             modelBuilder.Entity("BroadcastTools.Repository.Contexts.Models.DbSeriesEntry", b =>
                 {
                     b.HasOne("BroadcastTools.Repository.Contexts.Models.DbDriver", "Driver")
@@ -442,6 +457,8 @@ namespace BroadcastTools.Repository.Migrations
                 {
                     b.Navigation("Image")
                         .IsRequired();
+
+                    b.Navigation("Series");
 
                     b.Navigation("Teams");
                 });

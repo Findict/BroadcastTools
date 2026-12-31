@@ -26,11 +26,12 @@ const isAdding = ref(false)
 
       <section class="panel">
         <h2>Everything else</h2>
-        <RankRow v-if="isAdmin" name="Members" sub="Confirm profiles, and decide who can change things" to="/manage/members"><AppIcon name="right" /></RankRow>
+        <RankRow v-if="isAdmin" name="Members" sub="Confirm profiles and new names, and decide who can change things" to="/manage/members"><AppIcon name="right" /></RankRow>
+        <RankRow v-if="isAdmin" name="This site" sub="The logo next to the title, and the Discord link" to="/manage/site"><AppIcon name="right" /></RankRow>
         <RankRow name="Drivers" sub="Open a driver to change their name, nickname or flag" to="/drivers"><AppIcon name="right" /></RankRow>
         <RankRow name="Scoring tables" sub="How many points each position gives" to="/manage/scoring"><AppIcon name="right" /></RankRow>
         <RankRow name="Broadcasting app" sub="Send results from the app straight to this site" to="/manage/app"><AppIcon name="right" /></RankRow>
-        <RankRow name="Logos" sub="The pictures of the teams" to="/manage/logos"><AppIcon name="right" /></RankRow>
+        <RankRow name="Logos" sub="The pictures of the teams and seasons" to="/manage/logos"><AppIcon name="right" /></RankRow>
       </section>
     </div>
     <SeasonDialog v-if="isAdding" :season="null" @close="isAdding = false" @added="(id) => router.push(`/manage/seasons/${id}`)" />

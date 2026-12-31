@@ -74,6 +74,11 @@ namespace BroadcastTools.Repository.Contexts
                 entity.HasMany(s => s.Races)
                     .WithOne(r => r.Series)
                     .HasForeignKey(s => s.SeriesId);
+
+                entity.HasOne(s => s.Logo)
+                    .WithMany(l => l.Series)
+                    .HasForeignKey(s => s.LogoId)
+                    .OnDelete(DeleteBehavior.SetNull);
             });
 
             modelBuilder.Entity<DbDriverResult>(entity =>

@@ -8,6 +8,7 @@ import { getImageType, getLogoVersion, getLeagueData, MAX_LOGO_BYTES, readDriver
  *
  * - Nothing is ever deleted: what the app doesn't have stays as it is.
  * - What the app leaves empty doesn't erase what was filled in here.
+ * - Names of drivers that an admin approved here stay, as the app may still have the old ones.
  * - Rows are matched by name, and otherwise by "app_links". So a new name is a change, and not a second driver.
  */
 
@@ -46,9 +47,13 @@ export async function publish({ env, request }: Context) {
   const app = await readAppSeason(body)
   const expected = body.optionalInt('version', 'The version')
 
-  const [version, links] = await env.DB.batch([env.DB.prepare('SELECT version FROM data_version'), env.DB.prepare('SELECT kind, app_id, id FROM app_links')])
+  const [version, links, approved] = await env.DB.batch([
+    env.DB.prepare('SELECT version FROM data_version'),
+    env.DB.prepare('SELECT kind, app_id, id FROM app_links'),
+    env.DB.prepare('SELECT id FROM drivers WHERE has_approved_names = 1'),
+  ])
   const current = (version.results[0] as { version: number }).version
-  const { changes, kept, seasonId, writes } = plan(await getLeagueData(env, current), links.results as unknown as Link[], app)
+  const { changes, kept, seasonId, writes } = plan(await getLeagueData(env, current), links.results as unknown as Link[], app, new Set((approved.results as { id: number }[]).map((d) => d.id)))
 
   const missingLogos = writes.newLogos.filter((l) => l.image === null).map((l) => l.appId)
   const url = seasonId === null ? null : `${env.SITE_URL}/seasons/${seasonId}`
@@ -63,12 +68,6 @@ export async function publish({ env, request }: Context) {
     // Fails when something was changed since they looked, as there already is a row with this id.
     DB.prepare('INSERT INTO data_version (id, version) SELECT 1, 0 FROM data_version WHERE version <> ?').bind(expected),
     bind(
-      `INSERT INTO seasons (id, title, short_name, dropped_races)
-       SELECT value ->> 'id', value ->> 'title', value ->> 'shortName', value ->> 'droppedRaces' FROM json_each(?) WHERE true
-       ON CONFLICT (id) DO UPDATE SET title = excluded.title, short_name = excluded.short_name, dropped_races = excluded.dropped_races`,
-      writes.seasons,
-    ),
-    bind(
       `INSERT INTO scoring_tables (id, name, fastest_lap_points)
        SELECT value ->> 'id', value ->> 'name', value ->> 'fastestLapPoints' FROM json_each(?) WHERE true
        ON CONFLICT (id) DO UPDATE SET name = excluded.name, fastest_lap_points = excluded.fastest_lap_points`,
@@ -82,6 +81,12 @@ export async function publish({ env, request }: Context) {
       DB.prepare(`INSERT INTO logos (id, name, description, version, content_type, image) VALUES ${logos.map(() => '(?, ?, ?, ?, ?, ?)').join(', ')}`).bind(
         ...logos.flatMap((l) => [l.id, l.name, l.description, l.version, getImageType(l.image!), l.image]),
       ),
+    ),
+    bind(
+      `INSERT INTO seasons (id, title, short_name, dropped_races, logo_id)
+       SELECT value ->> 'id', value ->> 'title', value ->> 'shortName', value ->> 'droppedRaces', value ->> 'logoId' FROM json_each(?) WHERE true
+       ON CONFLICT (id) DO UPDATE SET title = excluded.title, short_name = excluded.short_name, dropped_races = excluded.dropped_races, logo_id = excluded.logo_id`,
+      writes.seasons,
     ),
     bind(
       `INSERT INTO teams (id, season_id, name, color, flag_code, logo_id)
@@ -129,8 +134,11 @@ interface Link {
   id: number
 }
 
-/** Compares a season of the app with everything on the site. */
-export function plan(data: LeagueData, allLinks: Link[], app: AppSeason) {
+/**
+ * Compares a season of the app with everything on the site.
+ * @param approved The drivers of whom the names were approved here.
+ */
+export function plan(data: LeagueData, allLinks: Link[], app: AppSeason, approved: Set<number>) {
   const changes: Change[] = []
   const kept: Change[] = []
   const links: Link[] = []
@@ -189,29 +197,32 @@ export function plan(data: LeagueData, allLinks: Link[], app: AppSeason) {
   const name = (row: { name: string }) => row.name
 
   // Every row gets its id here, and what the app left empty is filled in with what is here already.
+  const logoIds = match<Logo>('logo', app.logos, data.logos, data.logos, (l) => `${simplify(l.name)}\n${simplify(l.description ?? '')}`)
+  const logos = app.logos.map((l) => ({ ...l, id: logoIds.get(l.id)!, appId: l.id }))
+  // The site keeps its own copy of a picture that it already has, as those are made smaller.
+  const isLogoHere = (l: Logo) => data.logos.some((old) => old.id === l.id)
+  const samePicture = new Map(data.logos.map((l) => [l.version, l.id]))
+  const newLogos = logos.filter((l) => !isLogoHere(l) && !samePicture.has(l.version))
+  const logoId = (appId: number | null) => {
+    const logo = logos.find((l) => l.id === logoIds.get(appId))
+    return logo && !isLogoHere(logo) ? (samePicture.get(logo.version) ?? logo.id) : (logo?.id ?? null)
+  }
+
+  const logoName = nameOf<Logo>(data.logos, logos, (l) => [l.name, l.description].filter(Boolean).join(', '))
+
   const seasonIds = match('season', [app.season], data.seasons, data.seasons, (s) => simplify(s.title))
   const seasonId = seasonIds.get(app.season.id)!
   const isSeasonHere = data.seasons.some((s) => s.id === seasonId)
   const oldSeason = data.seasons.find((s) => s.id === seasonId)
-  const season = { ...app.season, id: seasonId, shortName: app.season.shortName ?? oldSeason?.shortName ?? null }
-  const seasons = compare('Season', [season], byId(data.seasons), (s) => s.title, { title: ['title'], shortName: ['short name'], droppedRaces: ['results that don\'t count'] })
+  const season = { ...app.season, id: seasonId, shortName: app.season.shortName ?? oldSeason?.shortName ?? null, logoId: logoId(app.season.logoId) ?? oldSeason?.logoId ?? null }
+  const seasons = compare('Season', [season], byId(data.seasons), (s) => s.title, { title: ['title'], shortName: ['short name'], droppedRaces: ['results that don\'t count'], logoId: ['logo', logoName] })
 
   const tableIds = match('scoringTable', app.scoringTables, data.scoringTables, data.scoringTables, byName)
   const tables = app.scoringTables.map((t) => ({ ...t, id: tableIds.get(t.id)!, points: trimPoints(t.points) }))
   const oldTables = data.scoringTables.map((t) => ({ ...t, points: trimPoints(t.points) }))
   const scoringTables = compare('Scoring tables', tables, byId(oldTables), name, { name: ['name'], fastestLapPoints: ['fastest lap'], points: ['points', (p: number[]) => p.join('–')] })
 
-  const logoIds = match<Logo>('logo', app.logos, data.logos, data.logos, (l) => `${simplify(l.name)}\n${simplify(l.description ?? '')}`)
-  const logos = app.logos.map((l) => ({ ...l, id: logoIds.get(l.id)!, appId: l.id }))
-  // The site keeps its own copy of a picture that it already has, as those are made smaller.
-  const isLogoHere = (l: Logo) => data.logos.some((old) => old.id === l.id)
-  const samePicture = new Map(data.logos.map((l) => [l.version, l.id]))
   const changedLogos = compare<Logo>('Logos', logos.filter((l) => isLogoHere(l) || !samePicture.has(l.version)), byId<Logo>(data.logos), name, { name: ['name'], description: ['description'] })
-  const newLogos = logos.filter((l) => !isLogoHere(l) && !samePicture.has(l.version))
-  const logoId = (appId: number | null) => {
-    const logo = logos.find((l) => l.id === logoIds.get(appId))
-    return logo && !isLogoHere(logo) ? (samePicture.get(logo.version) ?? logo.id) : (logo?.id ?? null)
-  }
 
   const teamsHere = data.teams.filter((t) => t.seasonId === seasonId)
   const teamIds = match('team', app.teams, teamsHere, data.teams, byName)
@@ -221,14 +232,15 @@ export function plan(data: LeagueData, allLinks: Link[], app: AppSeason) {
     return { ...t, id, seasonId, color: t.color ?? old?.color ?? null, flagCode: t.flagCode ?? old?.flagCode ?? null, logoId: logoId(t.logoId) ?? old?.logoId ?? null }
   })
   const teams = compare('Teams', allTeams, byId(teamsHere), name, {
-    name: ['name'], color: ['colour'], flagCode: ['flag'], logoId: ['logo', nameOf<Logo>(data.logos, logos, (l) => [l.name, l.description].filter(Boolean).join(', '))],
+    name: ['name'], color: ['colour'], flagCode: ['flag'], logoId: ['logo', logoName],
   })
 
   const driverIds = match('driver', app.drivers, data.drivers, data.drivers, byName)
   const allDrivers = app.drivers.map((d): Driver => {
     const id = driverIds.get(d.id)!
     const old = data.drivers.find((o) => o.id === id)
-    return { ...d, id, nickname: d.nickname ?? old?.nickname ?? null, flagCode: d.flagCode ?? old?.flagCode ?? null }
+    const names = old && approved.has(id) ? { name: old.name, nickname: old.nickname } : { name: d.name, nickname: d.nickname ?? old?.nickname ?? null }
+    return { ...d, id, ...names, flagCode: d.flagCode ?? old?.flagCode ?? null }
   })
   const drivers = compare('Drivers', allDrivers, byId(data.drivers), name, { name: ['name'], nickname: ['nickname'], flagCode: ['flag'] })
   const driverName = nameOf(data.drivers, allDrivers, name)
@@ -290,6 +302,7 @@ export function plan(data: LeagueData, allLinks: Link[], app: AppSeason) {
     keep('Races', raceIds.rest.map((r) => r.title))
     keep('Results', allRaces.filter((r) => !sent.has(r.id) && data.results.some((o) => o.raceId === r.id)).map((r) => r.title))
     keep('Teams', teamIds.rest.map(name))
+    keep('Approved names', app.drivers.flatMap((d, i) => (simplify(d.name) === simplify(allDrivers[i].name) ? [] : `${allDrivers[i].name}, who is ${d.name} in the app`)))
     keep('Who takes part', entriesHere.filter((e) => !entered.has(e.driverId)).map((e) => driverName(e.driverId)))
   }
 
@@ -315,8 +328,8 @@ async function readAppSeason(body: Fields): Promise<AppSeason> {
   const list = <T>(name: string, label: string, max: number, read: (item: Fields) => T) => body.list(name, label, max).map((value) => read(new Fields(value)))
   const id = (item: Fields) => item.int('id', 'The id')
 
-  const [title, shortName, droppedRaces] = readSeason(body.object('season', 'The season')) as [string, string | null, number]
-  const season = { id: id(body.object('season', 'The season')), title, shortName, droppedRaces }
+  const [title, shortName, droppedRaces, logoId] = readSeason(body.object('season', 'The season')) as [string, string | null, number, number | null]
+  const season = { id: id(body.object('season', 'The season')), title, shortName, droppedRaces, logoId }
 
   const scoringTables = list('scoringTables', 'The list of scoring tables', 50, (item) => {
     const table = readScoringTable(item)
@@ -380,7 +393,7 @@ async function readAppSeason(body: Fields): Promise<AppSeason> {
   }
   has(drivers, [...entries, ...results].map((r) => r.driverId))
   has(teams, [...entries, ...results].map((r) => r.teamId))
-  has(logos, teams.map((t) => t.logoId))
+  has(logos, [season.logoId, ...teams.map((t) => t.logoId)])
   has(scoringTables, races.map((r) => r.scoringTableId))
   has(races, [])
   if (new Set(entries.map((e) => e.driverId)).size < entries.length) throw new HttpError(400, 'A driver takes part twice.')

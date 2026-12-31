@@ -24,9 +24,13 @@
                         <span class="muted">@logo.Description</span>
                     }
                     <span class="logo-card-usage">
-                        @if (logo.Teams.Count == 0)
+                        @if (!logo.IsUsed)
                         {
-                            <span class="muted">Not used by any team</span>
+                            <span class="muted">Not used</span>
+                        }
+                        @if (logo.Series.Count > 0)
+                        {
+                            <span class="chip" title="@string.Join(", ", logo.Series)">@(logo.Series.Count == 1 ? $"Logo of {logo.Series[0]}" : $"Logo of {logo.Series.Count} series")</span>
                         }
                         @foreach (var team in logo.Teams)
                         {

@@ -1,8 +1,15 @@
 ﻿.series-form {
     display: grid;
-    grid-template-columns: 2fr 1fr 11rem auto;
+    grid-template-columns: 2fr 1fr 11rem minmax(11rem, 1fr) auto;
     align-items: end;
     gap: 0.75rem 1rem;
+}
+
+.series-logo {
+    flex: none;
+    width: 1.9rem;
+    height: 1.9rem;
+    object-fit: contain;
 }
 
 .series-form-hint {

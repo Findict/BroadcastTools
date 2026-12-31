@@ -1,5 +1,6 @@
 .logo {
     position: absolute;
+    object-fit: contain;
     top: 24px;
     right: 24px;
     width: 224px;

@@ -1,8 +1,8 @@
-import { computed, reactive, ref, shallowRef } from 'vue'
+import { computed, reactive, ref, shallowRef, watch } from 'vue'
 import { hasRole, type LeagueData, type Me } from '../shared/league'
 import { League } from '../shared/standings'
 import { toLeagueTime } from '../shared/time'
-import { ApiError, call, getToken, setToken } from './api'
+import { ApiError, call, getToken, logoUrl, setToken } from './api'
 
 const league = shallowRef<League>()
 const me = ref<Me | null>(null)
@@ -46,6 +46,36 @@ export const isAdmin = computed(() => hasRole(me.value?.role, 'admin'))
 
 /** Pages are only shown once this is there, see App.vue. */
 export const useLeague = () => computed(() => league.value!)
+
+// The logo and Discord link, remembered so the top of the page is right before the data is there.
+
+interface Site {
+  discordUrl: string
+  logoUrl: string
+}
+
+const SITE = 'ssr-site'
+
+function getRememberedSite(): Site {
+  try {
+    const remembered = JSON.parse(localStorage.getItem(SITE) ?? '')
+    if (remembered.discordUrl && remembered.logoUrl) return remembered
+  } catch {
+    // Nothing there yet.
+  }
+  return { discordUrl: 'https://discord.gg/cA9UVc282U', logoUrl: '/logo.png' }
+}
+
+const rememberedSite = getRememberedSite()
+
+export const site = computed<Site>(() => {
+  if (!league.value) return rememberedSite
+  const { discordUrl, logoId } = league.value.data.site
+  const logo = logoId === null ? undefined : league.value.logos.get(logoId)
+  return { discordUrl, logoUrl: logo ? logoUrl(logo.version) : '/logo.png' }
+})
+
+watch(site, (value) => localStorage.setItem(SITE, JSON.stringify(value)))
 
 export { isMeLoaded, league, loadError, me }
 

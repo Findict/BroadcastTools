@@ -1,7 +1,10 @@
 @inherits ThumbnailTemplate
 
 <div class="series" style="@FitFontSize(Model.SeriesTitle, 980, 64)">@Model.SeriesTitle</div>
-<img class="logo" src="assets/SSR_Round_Logo.png" alt="" />
+@if (Model.LogoUrl != null)
+{
+    <img class="logo" src="@Model.LogoUrl" alt="" />
+}
 <div class="round">@Model.RoundNumber</div>
 <div class="race" style="@FitFontSize(Model.RaceTitle, 845, 64)">@Model.RaceTitle</div>
 @if (Model.FlagUrl != null)

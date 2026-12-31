@@ -1,4 +1,8 @@
-﻿@inherits LayoutComponentBase
+﻿@using BroadcastTools.RaceInfo.Website
+@inherits LayoutComponentBase
+@implements IDisposable
+@inject DataReplacedNotifier DataReplaced
+@inject NavigationManager Navigation
 
 <div class="page">
     <MudThemeProvider IsDarkMode=true />
@@ -24,3 +28,19 @@
     <a href="" class="reload">Reload</a>
     <a class="dismiss">🗙</a>
 </div>
+
+@code {
+    protected override void OnInitialized() => DataReplaced.Replaced += StartOver;
+
+    public void Dispose() => DataReplaced.Replaced -= StartOver;
+
+    /// <summary>Goes to the first page of where someone is, as an id in the address can now be of something else.</summary>
+    private void StartOver(NavigationManager source)
+    {
+        if (ReferenceEquals(source, Navigation)) return;
+
+        var section = Navigation.ToBaseRelativePath(Navigation.Uri).Split('/', '?', '#')[0];
+
+        _ = InvokeAsync(() => Navigation.NavigateTo($"/{section}", forceLoad: true));
+    }
+}

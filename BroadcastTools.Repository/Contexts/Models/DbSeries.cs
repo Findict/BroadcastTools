@@ -12,6 +12,10 @@ namespace BroadcastTools.Repository.Contexts.Models
         public string? ShortName { get; set; }
         
         public int DroppedRaces { get; set; }
+
+        public int? LogoId { get; set; }
+
+        public DbLogo? Logo { get; set; }
         
         public List<DbSeriesEntry> Entries { get; set; }
         

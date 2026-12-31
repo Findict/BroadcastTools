@@ -14,7 +14,7 @@ defineProps<{ label?: string }>()
         <option :value="null">None</option>
         <option v-for="country in countries" :key="country.code" :value="country.code">{{ country.name }}</option>
       </select>
-      <FlagIcon :code="code" />
+      <FlagIcon :code="code" class="flag" />
     </span>
   </label>
 </template>
@@ -24,5 +24,10 @@ defineProps<{ label?: string }>()
   display: flex;
   gap: 0.6rem;
   align-items: center;
+}
+
+/* Almost as high as the list next to it. */
+.flag {
+  font-size: 2.1rem;
 }
 </style>

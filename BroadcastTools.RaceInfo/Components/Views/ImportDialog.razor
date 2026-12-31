@@ -1,0 +1,122 @@
+@* Replaces everything in the app by what is on the website, after explaining what that means. *@
+@using BroadcastTools.RaceInfo.Website
+@using BroadcastTools.Repository.Models.Import
+@inject WebsiteImport Import
+
+<EditDialog CanSubmit="@(_comparison != null && _backupPath == null)" SubmitText="@(_comparison?.IsEmpty == false ? "Replace everything" : "Get data")" CancelText="@(_backupPath == null ? "Cancel" : "Close")" OnSubmit="Replace">
+    @if (_backupPath != null)
+    {
+        <MudAlert Severity="Severity.Success" Dense="true">The app now has everything from the website.</MudAlert>
+        @if (_comparison?.IsEmpty == false)
+        {
+            <p class="publish-text">What was in the app before is in this backup:</p>
+            <p class="publish-text import-path">@_backupPath</p>
+        }
+    }
+    else if (_isReplacing)
+    {
+        <p class="publish-text muted" role="status">Getting everything from the website…</p>
+    }
+    else if (_comparison is { } comparison && Import.League is { } league)
+    {
+        <p class="publish-text">
+            The website has @Count(league.Seasons.Count, "season"), @Count(league.Races.Count, "race"), @Count(league.Drivers.Count, "driver") and @Count(league.Logos.Count, "logo").
+            @(comparison.IsEmpty ? "The app is still empty, so nothing gets lost." : "They will replace everything that is in the app now.")
+        </p>
+        @if (!comparison.IsEmpty)
+        {
+            <ol class="publish-steps">
+                <li>Everything is downloaded first. If that fails, nothing changes.</li>
+                <li>The current data is saved as a backup, in the folder <b>Backups</b> next to the database.</li>
+                <li>All series, races, results, teams, drivers, scoring tables and logos are replaced. <b>Changes that you didn't publish are then only in the backup.</b></li>
+            </ol>
+            <p class="publish-text">Names in the game, car types and the settings of this app stay. Other open pages of the app start over, so don't do this during a broadcast.</p>
+            @if (comparison.LosesSomething)
+            {
+                <MudAlert Severity="Severity.Warning" Dense="true">Some things are not on the website. Publish them first if you want to keep them.</MudAlert>
+                <div class="publish-changes">
+                    @Names("Series", comparison.Series)
+                    @Names("Results", comparison.Results)
+                    @Names("Drivers", comparison.Drivers)
+                </div>
+            }
+            <details class="publish-kept">
+                <summary>How to go back to the backup</summary>
+                <p class="publish-text">Close the app, and open the folder <span class="import-path">%APPDATA%\BroadcastingTools\RaceInfo</span>. Copy the latest file from <b>Backups</b> there and name it <b>Broadcasting.db</b>, in place of the current one.</p>
+            </details>
+        }
+    }
+    else if (_error == null)
+    {
+        <p class="publish-text muted" role="status">Looking at the website…</p>
+    }
+    @if (_error != null)
+    {
+        <MudAlert Severity="Severity.Error" Dense="true">@_error</MudAlert>
+    }
+</EditDialog>
+
+@code {
+    private string? _error;
+    private string? _backupPath;
+    private bool _isReplacing;
+    private ImportComparison? _comparison;
+
+    /// <summary>Called right after everything was replaced, as the dialog can be closed in several ways.</summary>
+    [Parameter]
+    public Action? OnReplaced { get; set; }
+
+    /// <returns>Whether everything was replaced.</returns>
+    public static async Task<bool> Show(IDialogService dialogService)
+    {
+        var isReplaced = false;
+        var parameters = new DialogParameters<ImportDialog> { { x => x.OnReplaced, () => isReplaced = true } };
+        var dialog = await dialogService.ShowAsync<ImportDialog>("Get data from website", parameters, new DialogOptions { MaxWidth = MaxWidth.Small, FullWidth = true });
+
+        await dialog.Result;
+
+        return isReplaced;
+    }
+
+    protected override Task OnInitializedAsync() => Try(async () => _comparison = await Import.Compare());
+
+    private async Task Replace()
+    {
+        _isReplacing = true;
+        await Try(async () =>
+        {
+            _backupPath = await Import.Replace();
+            OnReplaced?.Invoke();
+        });
+        _isReplacing = false;
+    }
+
+    private async Task Try(Func<Task> action)
+    {
+        _error = null;
+
+        try
+        {
+            await action();
+        }
+        catch (WebsiteException e)
+        {
+            _error = e.Message;
+        }
+    }
+
+    private static string Count(int number, string one) => $"{number} {one}{(number == 1 ? "" : "s")}";
+
+    private static RenderFragment Names(string title, List<string> names) => @<text>
+        @if (names.Count > 0)
+        {
+            <h6>@title</h6>
+            <ul>
+                @foreach (var name in names)
+                {
+                    <li>@name</li>
+                }
+            </ul>
+        }
+    </text>;
+}

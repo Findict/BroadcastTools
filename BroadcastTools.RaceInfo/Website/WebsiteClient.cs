@@ -2,7 +2,9 @@ using System.Net;
 using System.Net.Http.Headers;
 using System.Security.Cryptography;
 using System.Text.Json;
+using BroadcastTools.Repository.Models.Import;
 using Microsoft.AspNetCore.DataProtection;
+using Microsoft.Extensions.Options;
 
 namespace BroadcastTools.RaceInfo.Website;
 
@@ -15,12 +17,14 @@ public class WebsiteClient
     private readonly HttpClient _http;
     private readonly SettingsStore _settings;
     private readonly IDataProtector _protector;
+    private readonly Uri? _defaultAddress;
 
-    public WebsiteClient(HttpClient http, SettingsStore settings, IDataProtectionProvider protection)
+    public WebsiteClient(HttpClient http, SettingsStore settings, IDataProtectionProvider protection, IOptions<WebsiteOptions> options)
     {
         _http = http;
         _http.Timeout = TimeSpan.FromSeconds(30);
         _settings = settings;
+        _defaultAddress = options.Value.Api;
         // The code is like a password, so it isn't stored in a readable way.
         _protector = protection.CreateProtector("Website");
     }
@@ -46,6 +50,18 @@ public class WebsiteClient
     /// <summary>Tells what is different on the website, and saves that when the upload has a version.</summary>
     public Task<PublishResult> Publish(SeasonUpload season) => Send<PublishResult>(RequireCode(), HttpMethod.Post, season);
 
+    /// <summary>Everything on the website. Anyone may see it, so this also works without a connection code.</summary>
+    public async Task<WebsiteLeague> GetLeague()
+    {
+        var league = await Get("/api/league", content => content.ReadFromJsonAsync<WebsiteLeague>());
+
+        return league is { IsComplete: true } ? league : throw new WebsiteException("The website has no seasons, or gave an answer that this app doesn't understand.");
+    }
+
+    public Task<byte[]> GetLogo(string version) => Get($"/api/logos/{Uri.EscapeDataString(version)}", content => content.ReadAsByteArrayAsync());
+
+    private Uri GetAddress() => GetCode()?.Address ?? _defaultAddress ?? throw new WebsiteException("This app doesn't know the address of the website. Connect it first.");
+
     private ConnectionCode RequireCode() => GetCode() ?? throw new WebsiteException("This app is not connected to the website.", isRefused: true);
 
     private ConnectionCode? GetCode()
@@ -63,17 +79,26 @@ public class WebsiteClient
         }
     }
 
-    private async Task<T> Send<T>(ConnectionCode code, HttpMethod method, object? body)
+    private Task<T> Get<T>(string path, Func<HttpContent, Task<T>> read) => Send(new HttpRequestMessage(HttpMethod.Get, new Uri(GetAddress(), path)), read);
+
+    private Task<T> Send<T>(ConnectionCode code, HttpMethod method, object? body)
     {
-        using var request = new HttpRequestMessage(method, new Uri(code.Address, "/api/publish"));
+        var request = new HttpRequestMessage(method, new Uri(code.Address, "/api/publish"));
         request.Headers.Authorization = new AuthenticationHeaderValue("Bearer", code.Key);
         if (body != null) request.Content = JsonContent.Create(body, body.GetType());
+
+        return Send(request, async content => await content.ReadFromJsonAsync<T>() ?? throw new JsonException());
+    }
+
+    private async Task<T> Send<T>(HttpRequestMessage message, Func<HttpContent, Task<T>> read)
+    {
+        using var request = message;
 
         try
         {
             using var response = await _http.SendAsync(request);
 
-            if (response.IsSuccessStatusCode) return await response.Content.ReadFromJsonAsync<T>() ?? throw new JsonException();
+            if (response.IsSuccessStatusCode) return await read(response.Content);
 
             throw response.StatusCode switch
             {
@@ -107,6 +132,12 @@ public class WebsiteClient
     }
 
     private record ErrorResponse(string? Error);
+}
+
+public class WebsiteOptions
+{
+    /// <summary>The address of the website's API, for as long as there is no connection code that has one.</summary>
+    public Uri? Api { get; set; }
 }
 
 /// <summary>The address of the website's API and a key, in one text: "https://address/#key".</summary>

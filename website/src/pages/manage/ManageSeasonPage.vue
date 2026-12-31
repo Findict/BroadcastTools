@@ -52,7 +52,7 @@ const teams = computed(() => [...view.value!.teams].sort((a, b) => a.team.name.l
         <h1>{{ view.season.title }}</h1>
       </div>
       <div class="row">
-        <button class="button" @click="isEditingSeason = true">Title and rules</button>
+        <button class="button" @click="isEditingSeason = true">Title, logo and rules</button>
         <RouterLink :to="`/seasons/${id}`" class="button">View season</RouterLink>
       </div>
     </div>

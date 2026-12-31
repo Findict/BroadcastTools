@@ -14,14 +14,19 @@ public partial class SeriesEdit : ComponentBase
     private SeriesFormModel _seriesForm = new();
     private SeriesProgress? _progress;
     private bool _isSaved;
+    private List<Logo> _logos = [];
 
     [Parameter] public int? Id { get; set; }
 
     [Inject] private ISeriesProcessor SeriesProcessor { get; set; } = default!;
 
+    [Inject] private ILogoProcessor LogoProcessor { get; set; } = default!;
+
     [Inject] private NavigationManager Navigation { get; set; } = default!;
 
     [Inject] private IDialogService DialogService { get; set; } = default!;
+
+    private Logo? SelectedLogo => _logos.Find(l => l.Id == _seriesForm.LogoId);
 
     /// <summary>At least one result has to count.</summary>
     private int MaxDroppedRaces => _progress?.Serie.Races.Count is { } races and > 0 ? races - 1 : 99;
@@ -29,7 +34,8 @@ public partial class SeriesEdit : ComponentBase
     private bool IsChanged => _progress == null
         || _seriesForm.Title != _progress.Serie.Title
         || _seriesForm.ShortName != _progress.Serie.ShortName
-        || (_seriesForm.DroppedRaces ?? 0) != _progress.Serie.DroppedRaces;
+        || (_seriesForm.DroppedRaces ?? 0) != _progress.Serie.DroppedRaces
+        || _seriesForm.LogoId != _progress.Serie.LogoId;
 
     private bool CanSave => IsChanged && !string.IsNullOrWhiteSpace(_seriesForm.Title);
 
@@ -48,6 +54,7 @@ public partial class SeriesEdit : ComponentBase
         _progress = null;
         _seriesForm = new SeriesFormModel();
         _isSaved = false;
+        _logos = await LogoProcessor.GetLogos();
 
         if (Id == null) return;
 
@@ -65,7 +72,26 @@ public partial class SeriesEdit : ComponentBase
         Title = _progress?.Serie.Title,
         ShortName = _progress?.Serie.ShortName,
         DroppedRaces = _progress?.Serie.DroppedRaces ?? 0,
+        LogoId = _progress?.Serie.LogoId,
     };
+
+    private async Task ChooseLogo()
+    {
+        var chosen = await SelectionDialog<int?>.Show(DialogService, "Choose a logo", SelectionItems.ForLogos(_logos), _seriesForm.LogoId);
+
+        if (chosen == null) return;
+
+        if (chosen.Value != SelectionItems.NewLogo)
+        {
+            _seriesForm.LogoId = chosen.Value;
+            return;
+        }
+
+        if (await EditLogoDialog.Show(DialogService) is not { } newLogoId) return;
+
+        _logos = await LogoProcessor.GetLogos();
+        _seriesForm.LogoId = newLogoId;
+    }
 
     private List<SerieDriver> GetDrivers(int? teamId) =>
         [.. _progress!.Serie.Participants.Where(p => p.Team?.Id == teamId).OrderBy(p => p.DriverNumber ?? int.MaxValue).ThenBy(p => p.Name)];
@@ -133,12 +159,15 @@ internal class SeriesFormModel
 
     public int? DroppedRaces { get; set; } = 0;
 
+    public int? LogoId { get; set; }
+
     public EditSeriesModel ToEditModel(int id) => new()
     {
         Id = id,
         Title = Title!,
         ShortName = ShortName!,
         DroppedRaces = DroppedRaces ?? 0,
+        LogoId = LogoId,
     };
 
     public CreateSeriesModel ToCreateModel() => new()
@@ -146,5 +175,6 @@ internal class SeriesFormModel
         Title = Title!,
         ShortName = ShortName!,
         DroppedRaces = DroppedRaces ?? 0,
+        LogoId = LogoId,
     };
 }

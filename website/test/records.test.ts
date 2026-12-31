@@ -15,6 +15,7 @@ function createLeague(...seasons: string[][]) {
     results: [],
     scoringTables: [{ id: 1, name: 'Points', fastestLapPoints: 0, points: [10, 6, 4, 3, 2, 1] }],
     logos: [],
+    site: { discordUrl: '', logoId: null },
   }
   seasons.forEach((races, s) =>
     races.forEach((order, r) => {

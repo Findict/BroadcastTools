@@ -10,6 +10,7 @@ export interface Season {
   shortName: string | null
   /** The number of results that don't count for a driver, starting with the worst. */
   droppedRaces: number
+  logoId: number | null
 }
 
 export interface Race {
@@ -83,6 +84,14 @@ export interface LeagueData {
   results: Result[]
   scoringTables: ScoringTable[]
   logos: Logo[]
+  site: SiteSettings
+}
+
+/** What admins can change about the site itself. */
+export interface SiteSettings {
+  discordUrl: string
+  /** Null for the logo that comes with the site. */
+  logoId: number | null
 }
 
 /** A key with which the broadcasting app can send its results. The key itself is only shown once. */
@@ -97,12 +106,20 @@ export interface Claim {
   status: ClaimStatus
 }
 
+/** The names that a driver wants for their own profile. */
+export interface NameRequest {
+  name: string
+  nickname: string | null
+}
+
 export interface Me {
   id: number
   name: string
   avatarUrl: string | null
   role: Role
   claim: Claim | null
+  /** Until an admin approves or rejects it. */
+  nameRequest: NameRequest | null
 }
 
 /** Someone who signed in at least once, as shown to admins. */

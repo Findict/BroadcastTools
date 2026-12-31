@@ -24,9 +24,12 @@ public static class DatabaseMigrator
         return pending;
     }
 
-    private static void BackUp(SqliteConnection connection)
+    internal static string GetPath(SqliteConnection connection) => Path.GetFullPath(new SqliteConnectionStringBuilder(connection.ConnectionString).DataSource);
+
+    /// <returns>The path of the backup.</returns>
+    internal static string BackUp(SqliteConnection connection)
     {
-        var path = Path.GetFullPath(new SqliteConnectionStringBuilder(connection.ConnectionString).DataSource);
+        var path = GetPath(connection);
         var folder = Path.Combine(Path.GetDirectoryName(path)!, "Backups");
         var backupPath = Path.Combine(folder, $"{Path.GetFileNameWithoutExtension(path)}-{DateTime.Now:yyyyMMdd-HHmmss}.db");
 
@@ -40,5 +43,7 @@ public static class DatabaseMigrator
         connection.BackupDatabase(backup);
 
         if (wasClosed) connection.Close();
+
+        return backupPath;
     }
 }

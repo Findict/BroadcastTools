@@ -75,6 +75,40 @@ public class LogoTests
     }
 
     [Fact]
+    public async Task A_series_has_a_logo_of_its_own_and_continues_without_when_it_is_deleted()
+    {
+        using var series = new SeriesFixture(races: 1);
+        var logos = new LogoProcessor(series.Context);
+        var id = await AddToTeams(series, logos);
+
+        await new SeriesProcessor(series.Context).EditSeries(new EditSeriesModel { Id = SeriesFixture.SeriesId, Title = "Test", ShortName = "T", LogoId = id });
+
+        var logo = Assert.Single(await logos.GetLogos());
+        Assert.True(logo.IsUsed);
+        Assert.Equal(["T"], logo.Series);
+        Assert.Equal((id, logo.Version), ((await series.Load()).LogoId, (await series.Load()).LogoVersion));
+
+        await logos.DeleteLogo(id);
+
+        Assert.Null((await series.Load()).LogoVersion);
+    }
+
+    [Fact]
+    public async Task Only_series_without_a_logo_get_the_one_for_all()
+    {
+        using var series = new SeriesFixture(races: 0);
+        var logos = new LogoProcessor(series.Context);
+        var id = await AddToTeams(series, logos);
+        var other = await logos.AddLogo(new CreateLogoModel { Name = "Other", Image = [7] });
+
+        await logos.SetForAllSeries(id);
+        Assert.Equal(id, (await series.Load()).LogoId);
+
+        await logos.SetForAllSeries(other);
+        Assert.Equal(id, (await series.Load()).LogoId);
+    }
+
+    [Fact]
     public async Task Deleting_a_team_keeps_its_logo()
     {
         using var series = new SeriesFixture(races: 0);

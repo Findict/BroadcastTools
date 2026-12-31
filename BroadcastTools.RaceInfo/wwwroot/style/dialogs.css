@@ -701,6 +701,13 @@
     cursor: pointer;
 }
 
+.import-path {
+    font-family: Consolas, monospace;
+    font-size: 0.9rem;
+    overflow-wrap: anywhere;
+    user-select: all;
+}
+
 .publish-account {
     display: flex;
     flex-wrap: wrap;

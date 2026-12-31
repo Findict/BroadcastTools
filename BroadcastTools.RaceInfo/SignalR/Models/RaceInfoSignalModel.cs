@@ -7,6 +7,8 @@ namespace BroadcastTools.RaceInfo.SignalR.Models
     public class RaceInfoSignalModel
     {
         public string? SeriesName { get; set; }
+
+        public string? SeriesLogoUrl { get; set; }
         
         public List<SingleDriverViewModel> Drivers { get; set; } = [];
 

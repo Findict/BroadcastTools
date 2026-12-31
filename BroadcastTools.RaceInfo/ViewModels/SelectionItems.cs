@@ -52,5 +52,20 @@ internal static class SelectionItems
         ];
     }
 
+    /// <summary>What choosing to add a new logo returns.</summary>
+    public const int NewLogo = -1;
+
+    public static List<SelectionItem<int?>> ForLogos(IEnumerable<Logo> logos) =>
+    [
+        new SelectionItem<int?>(null, "No logo") { Icon = Icons.Material.Filled.Block },
+        new SelectionItem<int?>(NewLogo, "New logo") { Icon = Icons.Material.Filled.Add },
+        .. logos.OrderByDescending(l => l.Series.Count).Select(l => new SelectionItem<int?>(l.Id, l.Name)
+        {
+            Color = l.LatestColor,
+            LogoUrl = TeamLogos.GetUrl(l.Id, l.Version),
+            Subtitle = l.Description,
+        }),
+    ];
+
     private static string? Month(DateTime? date) => date?.ToString("MMMM yyyy", CultureInfo.InvariantCulture);
 }

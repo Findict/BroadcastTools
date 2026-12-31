@@ -32,7 +32,7 @@
 
 @code {
     // Takes the view model as a parameter so the same graphics can be drawn both on air and in the warm-up.
-    private RenderFragment Stage(BroadcastPageViewModel? ViewModel) => @<div class="master-div @Style">
+    private RenderFragment Stage(BroadcastPageViewModel? ViewModel) => @<div class="master-div @Style" style="@ViewModel?.SeriesLogoStyle">
     @if (Style == BroadcastStyles.F1_1992)
     {
         <div ChampionshipSummary class="@ViewModel?.ChampionshipSummaryElement.CssClass">

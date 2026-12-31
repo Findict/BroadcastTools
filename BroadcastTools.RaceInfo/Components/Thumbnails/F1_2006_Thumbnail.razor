@@ -1,7 +1,10 @@
 @using BroadcastTools.RaceInfo.Components.BroadcastingPages.F1_2006.Components
 @inherits ThumbnailTemplate
 
-<img class="logo" src="assets/SSR_Round_Logo.png" alt="" />
+@if (Model.LogoUrl != null)
+{
+    <img class="logo" src="@Model.LogoUrl" alt="" />
+}
 <div class="bars">
     <F1_2006_Box Class="part-bg-red part-centered" GridRow="1" GridCol="1" Style="font-size: 84px; line-height: 110px;">@Model.RoundNumber</F1_2006_Box>
     <F1_2006_Box Class="part-bg-white part-text" GridRow="1" GridCol="2" Style="@($"{FitFontSize(Model.RaceTitle, 860, 72)} line-height: 110px;")">@Model.RaceTitle</F1_2006_Box>
