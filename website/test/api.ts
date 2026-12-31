@@ -6,7 +6,7 @@ import { join } from 'node:path'
 import { getPlatformProxy } from 'wrangler'
 import worker from '../api/index'
 import type { Env } from '../api/http'
-import { CLIENT_ID, CLIENT_SECRET, startFakeDiscord } from '../scripts/fake-discord.mjs'
+import { BOT_TOKEN, CLIENT_ID, CLIENT_SECRET, startFakeDiscord } from '../scripts/fake-discord.mjs'
 
 const ORIGIN = 'https://api.test'
 
@@ -22,6 +22,7 @@ export async function startApi() {
     SITE_URL: 'https://site.test/league',
     DISCORD_CLIENT_ID: CLIENT_ID,
     DISCORD_CLIENT_SECRET: CLIENT_SECRET,
+    DISCORD_BOT_TOKEN: BOT_TOKEN,
     DISCORD_URL: discord.url,
     ADMIN_DISCORD_IDS: '100000000000000001, 42',
   }
@@ -61,7 +62,7 @@ export async function startApi() {
     rmSync(folder, { recursive: true, force: true, maxRetries: 5, retryDelay: 200 })
   }
 
-  return { env, send, call, visitDiscord, signIn, stop }
+  return { env, messages: discord.messages as Record<string, any>[], send, call, visitDiscord, signIn, stop }
 }
 
 export type Api = Awaited<ReturnType<typeof startApi>>

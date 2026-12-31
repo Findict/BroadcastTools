@@ -8,6 +8,8 @@ export interface Env {
   DISCORD_CLIENT_SECRET: string
   /** The Discord user ids that are always admin, separated by commas. */
   ADMIN_DISCORD_IDS?: string
+  /** Without this, there are no messages in Discord. */
+  DISCORD_BOT_TOKEN?: string
   /** Only set during development and tests, to sign in without the real Discord. */
   DISCORD_URL?: string
 }

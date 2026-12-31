@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { computed, onUnmounted, ref } from 'vue'
 import { onBeforeRouteLeave, useRouter } from 'vue-router'
-import { MAX_ARTICLE, MAX_TITLE, type Article, type Subject } from '../../../shared/articles'
+import { MAX_ARTICLE, MAX_TITLE, type Draft, type Subject } from '../../../shared/articles'
 import { call, pictureUrl } from '../../api'
 import { loadArticles } from '../../articles'
 import AppIcon from '../../components/AppIcon.vue'
@@ -20,7 +20,7 @@ const PICTURE_SIZE = 1600
 const league = useLeague()
 const router = useRouter()
 
-const article = ref<Article>()
+const article = ref<Draft>()
 const error = ref<string>()
 const form = ref({ title: '', text: '', about: [] as Subject[] })
 const isChoosing = ref(false)
@@ -37,7 +37,7 @@ const isPublished = computed(() => article.value !== undefined && article.value.
 
 async function load() {
   try {
-    const found = await call<Article>('GET', `/drafts/${props.id}`)
+    const found = await call<Draft>('GET', `/drafts/${props.id}`)
     form.value = { title: found.title, text: found.text, about: found.about }
     saved.value = JSON.stringify(form.value)
     preview.value = found.pictureVersion ? pictureUrl(found.pictureVersion) : ''
@@ -74,6 +74,7 @@ function removePicture() {
 
 async function submit(publish: boolean) {
   isBusy.value = true
+  const isNew = publish && !isPublished.value
   const body = { ...form.value, isPublished: publish, revision: article.value!.revision }
   const message = publish === isPublished.value ? 'Article saved' : publish ? 'Everyone can read this article now' : 'This article is a draft again'
   const isDone = await save(async () => {
@@ -89,10 +90,21 @@ async function submit(publish: boolean) {
     if (publish) {
       // Before the page with its link opens, so the picture is there when someone shares it.
       await savePreview(`/articles/${props.id}`, { type: 'article', article: article.value! })
+      if (isNew) await post()
       await router.push(`/articles/${props.id}`)
     }
   }
   isBusy.value = false
+}
+
+/** The API only posts it when this is the first time that it is published. */
+async function post() {
+  try {
+    const { isPosted } = await call<{ isPosted: boolean }>('POST', `/articles/${props.id}/post`)
+    if (isPosted) showMessage('Posted in Discord')
+  } catch (e) {
+    showMessage(`The article is online, but not posted in Discord. ${(e as Error).message} To try again, unpublish it and publish it again.`, true)
+  }
 }
 
 async function remove() {
@@ -116,7 +128,7 @@ onBeforeRouteLeave(() => !isChanged.value || confirm('Your changes are not saved
     <div>
       <p class="crumb"><RouterLink to="/manage/articles">Articles</RouterLink></p>
       <h1>{{ isPublished ? 'Edit article' : 'Draft' }}</h1>
-      <p class="muted">{{ isPublished ? 'Everyone can read this article.' : 'Only editors can see this until you publish it.' }}</p>
+      <p class="muted">{{ isPublished ? 'Everyone can read this article.' : 'Only editors can see this until you publish it.' }}{{ !isPublished && article.willBePosted ? ' Publishing it also posts a message in Discord.' : '' }}</p>
     </div>
 
     <div class="layout">

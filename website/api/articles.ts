@@ -1,5 +1,6 @@
-import { MAX_ARTICLE, MAX_SUBJECTS, MAX_TITLE, subjectTypes, type Article, type ArticleSummary, type Subject } from '../shared/articles'
+import { MAX_ARTICLE, MAX_SUBJECTS, MAX_TITLE, subjectTypes, type Article, type ArticleSummary, type Draft, type Subject } from '../shared/articles'
 import { getIntro } from '../shared/text'
+import { getChannel } from './discord'
 import { done, Fields, HttpError, json, now, readBody, type Context, type Env } from './http'
 import { created, getImageType, getLogoVersion, id } from './league'
 
@@ -38,7 +39,12 @@ async function findArticle(env: Env, articleId: number, where = '') {
 export const getArticle = async (context: Context) => json(await findArticle(context.env, id(context), 'AND a.published_at IS NOT NULL'))
 
 /** Also when it is a draft, so only for editors. */
-export const getDraft = async (context: Context) => json(await findArticle(context.env, id(context)))
+export async function getDraft(context: Context) {
+  const { env } = context
+  const article = await findArticle(env, id(context))
+  const { isNew } = (await env.DB.prepare('SELECT posted_at IS NULL AS isNew FROM articles WHERE id = ?').bind(article.id).first<{ isNew: number }>())!
+  return json({ ...article, willBePosted: isNew === 1 && (await getChannel(env)) !== null } satisfies Draft)
+}
 
 export async function addArticle({ env, request, user }: Context) {
   const title = (await readBody(request)).text('title', 'The title', MAX_TITLE)

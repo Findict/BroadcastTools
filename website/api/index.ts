@@ -2,6 +2,7 @@ import { isAllowed, type Permission } from '../shared/league'
 import * as articles from './articles'
 import * as auth from './auth'
 import * as claims from './claims'
+import * as discord from './discord'
 import { HttpError, json, type Context, type Env } from './http'
 import * as league from './league'
 import { getConnection, publish } from './publish'
@@ -97,6 +98,7 @@ export const routes: [method: string, path: string, access: Access, handler: Han
   ['PUT', '/api/articles/:/picture', 'writing', articles.setPicture],
   ['DELETE', '/api/articles/:/picture', 'writing', articles.deletePicture],
   ['PUT', '/api/articles/:/preview', 'writing', previews.setArticlePreview],
+  ['POST', '/api/articles/:/post', 'writing', discord.postArticle],
 
   ['GET', '/api/members', 'admin', auth.listMembers],
   ['PUT', '/api/members/:/access', 'admin', auth.setAccess],
@@ -111,6 +113,9 @@ export const routes: [method: string, path: string, access: Access, handler: Han
   ['PUT', '/api/stories/:', 'admin', stories.edit],
   ['DELETE', '/api/stories/:', 'admin', stories.remove],
   ['PUT', '/api/site', 'admin', league.editSite],
+  ['GET', '/api/discord', 'admin', discord.getSettings],
+  ['PUT', '/api/discord/channel', 'admin', discord.setChannel],
+  ['POST', '/api/discord/test', 'admin', discord.sendTest],
 ]
 
 const compiled = routes.map(([method, path, access, handler]) => ({

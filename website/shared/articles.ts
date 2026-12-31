@@ -27,6 +27,12 @@ export interface Article extends ArticleSummary {
   revision: number
 }
 
+/** An article as its editors see it, published or not. */
+export interface Draft extends Article {
+  /** Whether publishing it posts a message in Discord. */
+  willBePosted: boolean
+}
+
 export const MAX_TITLE = 120
 export const MAX_ARTICLE = 30_000
 export const MAX_SUBJECTS = 50

@@ -71,7 +71,7 @@ const ordersToCheck = computed(() => league.value.data.ordersToCheck.map((id) =>
         <RankRow v-if="may('admin')" name="Members" sub="Confirm profiles, new drivers and new names, and decide who has which role" to="/manage/members"><AppIcon name="right" /></RankRow>
         <RankRow v-if="may('writing')" name="Articles" sub="Write news and stories for the home page" to="/manage/articles"><AppIcon name="right" /></RankRow>
         <RankRow v-if="may('writing')" name="Race reports by drivers" sub="Approve and flag them" to="/manage/stories"><AppIcon name="right" /></RankRow>
-        <RankRow v-if="may('admin')" name="This site" sub="The logo next to the title, and the Discord link" to="/manage/site"><AppIcon name="right" /></RankRow>
+        <RankRow v-if="may('admin')" name="This site" sub="The logo next to the title, the Discord link and the bot" to="/manage/site"><AppIcon name="right" /></RankRow>
         <RankRow v-if="may('results')" name="Drivers" sub="Open a driver to change their name, nickname or flag" to="/drivers"><AppIcon name="right" /></RankRow>
         <RankRow v-if="may('results')" name="Scoring tables" sub="How many points each position gives" to="/manage/scoring"><AppIcon name="right" /></RankRow>
         <RankRow v-if="may('submit')" name="Broadcasting app" sub="Send results from the app straight to this site" to="/manage/app"><AppIcon name="right" /></RankRow>

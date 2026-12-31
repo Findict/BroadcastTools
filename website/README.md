@@ -67,6 +67,18 @@ On the tab **Variables**:
 
 Now you can sign in on the site, and you are admin right away.
 
+### 6. The Discord bot (optional)
+
+The bot posts new articles in a channel. It is part of the application of step 3, and only sends messages, so Discord shows it as offline.
+
+1. In the Discord Developer Portal, open that application and go to **Bot**. Turn **Public Bot** off, so only you can add it to a server. If that is refused, first set **Installation → Install Link** to **None**. The **Privileged Gateway Intents** can stay off.
+2. Choose **Reset Token** and copy the token. Whoever has it can post as the bot, so only put it in one place: on GitHub, as a secret with the name `DISCORD_BOT_TOKEN` (see step 4).
+3. Go to **Actions → Website → Run workflow**.
+4. On the site, go to **Manage → This site** and choose **Add the bot to a server**. You need the permission **Manage Server** there.
+5. Choose the channel on that same page, save, and send a test message. A private channel first has to give the bot access.
+
+To move to another server, add the bot there and choose another channel.
+
 ## Who can do what
 
 - **Everyone** can see everything, without signing in.
@@ -77,7 +89,7 @@ The other roles come from an admin, under **Manage → Members**. Someone can ha
 - **Steward**: can change seasons, races, results, teams, drivers, logos and scoring tables, and write steward reports. Can also publish from the broadcasting app.
 - **Broadcaster**: can only publish from the broadcasting app. That includes changes to the season, its teams and its drivers.
 - **Editor**: can write articles, and approve or flag the race reports that drivers write.
-- **Admin**: can do all of the above, confirm and change who belongs to which driver, give roles, and restrict or ban drivers who write race reports. Under **Manage → This site** they can replace the logo next to the title and the Discord link.
+- **Admin**: can do all of the above, confirm and change who belongs to which driver, give roles, and restrict or ban drivers who write race reports. Under **Manage → This site** they can replace the logo next to the title and the Discord link, and choose the channel of the Discord bot.
 
 In the code, a role is a set of permissions. Which ones is in one place: `shared/league.ts`.
 
@@ -112,6 +124,8 @@ When a report is published, the steward also sees the order of the race, with th
 Editors write articles under **Manage → Articles**. A new one is a draft that only editors can see, until it is published. The newest three are on the home page and all of them under **Articles** in the menu. An article can have one picture at the top (the site makes it smaller by itself). It can be about any number of races, drivers, seasons and published steward reports: it links to those, and their pages show the article. The author is only named when they have a confirmed driver profile.
 
 The text is [Markdown](https://commonmark.org/help/), also with tables and ~~struck~~ words (see `shared/text.ts`). Buttons above the text put in the most common things. Race reports by drivers have the same, only without pictures from other websites: those become a link. A text is never shown as HTML, so nothing that someone types can do anything on the page of a reader. A link to a new article works right away, with its own picture in Discord. The title and the author next to that picture follow after the next deployment, which is every night.
+
+The first time that an article is published, the Discord bot also posts it in the channel that an admin chose under **Manage → This site**. Changing it or publishing it again posts nothing, and unpublishing it doesn't remove the message.
 
 ## Race reports by drivers
 

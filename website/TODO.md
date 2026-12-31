@@ -79,7 +79,9 @@ How to keep the final order safe:
 - Test at least: two penalties for one driver, a published report that is changed or unpublished, new results after the stewards set an order, and what someone who isn't signed in gets to see of a draft.
 
 ## Discord bot
-- [ ] A bot that can post in a channel and send messages to drivers
+- [x] A bot that posts new articles in a channel, which an admin chooses under **Manage → This site**
+- [ ] Other messages in a channel, such as race results and steward reports
+- [ ] Messages to drivers
 - [ ] Drivers choose on the website what they want to hear about, such as race results. Nothing is sent to someone who didn't ask for it
 
-To decide: which other updates there are (a new article, an open vote, a steward report, the next race), and which of them go to a channel.
+To decide: which other updates there are (an open vote, the next race), and which of them go to a channel.

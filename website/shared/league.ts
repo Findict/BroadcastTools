@@ -78,6 +78,24 @@ export interface Result {
   teamId: number | null
 }
 
+export interface DiscordServer {
+  name: string
+  channels: { id: string; name: string }[]
+}
+
+/** The bot that posts new articles, for admins. */
+export interface DiscordSettings {
+  hasToken: boolean
+  /** To add the bot to a server. */
+  inviteUrl: string
+  /** Null when nothing is posted. */
+  channelId: string | null
+  /** Where the bot is. */
+  servers: DiscordServer[]
+  /** Why the servers are not known. */
+  error: string | null
+}
+
 /** The numbers of articles and steward reports that are not published yet, but can be before the site is built again. */
 export interface PreviewSlots {
   articles: number[]

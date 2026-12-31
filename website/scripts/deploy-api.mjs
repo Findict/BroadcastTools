@@ -9,6 +9,8 @@ const needed = ['CLOUDFLARE_API_TOKEN', 'CLOUDFLARE_ACCOUNT_ID', 'DISCORD_CLIENT
 const missing = needed.filter((name) => !process.env[name]?.trim())
 if (missing.length > 0) fail(`Not everything is filled in yet: ${missing.join(', ')}. See website/README.md.`)
 const [DISCORD_CLIENT_ID, DISCORD_CLIENT_SECRET, ADMIN_DISCORD_IDS, SITE_URL] = needed.slice(2).map((name) => process.env[name].trim())
+// The site works without the bot.
+const botToken = process.env.DISCORD_BOT_TOKEN?.trim()
 
 const CONFIG = 'wrangler.deploy.json'
 const config = JSON.parse(readFileSync('wrangler.json', 'utf8'))
@@ -34,7 +36,7 @@ try {
 
   const secrets = join(folder, 'secrets.json')
   const output = join(folder, 'output.ndjson')
-  writeFileSync(secrets, JSON.stringify({ DISCORD_CLIENT_SECRET }), { mode: 0o600 })
+  writeFileSync(secrets, JSON.stringify({ DISCORD_CLIENT_SECRET, ...(botToken && { DISCORD_BOT_TOKEN: botToken }) }), { mode: 0o600 })
   wrangler(['deploy', '--config', CONFIG, '--secrets-file', secrets], false, { WRANGLER_OUTPUT_FILE_PATH: output })
 
   const lines = existsSync(output) ? readFileSync(output, 'utf8').trim().split('\n').map((line) => JSON.parse(line)) : []

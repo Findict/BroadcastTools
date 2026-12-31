@@ -1,6 +1,6 @@
 // Runs the whole site on this computer: a fake Discord, the API with its own local database, and the site itself.
 import { spawn, spawnSync } from 'node:child_process'
-import { CLIENT_ID, CLIENT_SECRET, startFakeDiscord, users } from './fake-discord.mjs'
+import { BOT_TOKEN, CLIENT_ID, CLIENT_SECRET, startFakeDiscord, users } from './fake-discord.mjs'
 
 const SITE = 'http://localhost:5173'
 const API_PORT = 8787
@@ -11,12 +11,14 @@ const migrated = spawnSync(process.execPath, wrangler('d1', 'migrations', 'apply
 if (migrated.status !== 0) process.exit(1)
 
 const discord = await startFakeDiscord(8799)
+console.log(`Messages of the bot are on ${discord.url}`)
 
 const vars = {
   SITE_URL: SITE,
   DISCORD_URL: discord.url,
   DISCORD_CLIENT_ID: CLIENT_ID,
   DISCORD_CLIENT_SECRET: CLIENT_SECRET,
+  DISCORD_BOT_TOKEN: BOT_TOKEN,
   ADMIN_DISCORD_IDS: users[0].id,
 }
 

@@ -1,5 +1,6 @@
 import { isAllowed, roles, type AppKey, type Claim, type Me, type Member, type Role, type Todo } from '../shared/league'
 import { postings, type Posting } from '../shared/stories'
+import { discordUrl, getUserAgent } from './discord'
 import { done, HttpError, json, now, readBody, type Context, type CurrentUser, type Env } from './http'
 
 const SESSION_SECONDS = 30 * 24 * 3600
@@ -238,7 +239,7 @@ interface DiscordProfile {
 }
 
 async function getDiscordProfile(env: Env, code: string, redirectUri: string): Promise<DiscordProfile | null> {
-  const userAgent = `DiscordBot (${env.SITE_URL}, 1.0)`
+  const userAgent = getUserAgent(env)
 
   const tokenResponse = await fetch(new URL('/api/v10/oauth2/token', discordUrl(env)), {
     method: 'POST',
@@ -268,8 +269,6 @@ async function getDiscordProfile(env: Env, code: string, redirectUri: string): P
 
   return profileResponse.json<DiscordProfile>()
 }
-
-const discordUrl = (env: Env) => env.DISCORD_URL || 'https://discord.com'
 
 const redirectUri = (url: URL) => `${url.origin}/api/auth/callback`
 
