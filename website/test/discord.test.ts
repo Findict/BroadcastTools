@@ -26,6 +26,7 @@ async function deliver(picture?: Uint8Array) {
   for (const { id } of await pending()) await api.call('POST', `/api/messages/${id}/send`, picture, boss)
 }
 const league = async (): Promise<LeagueData> => (await api.call('GET', '/api/league')).body
+const [GREEN, ORANGE, RED] = [0x4fc3a5, 0xf28c28, 0xc9342a]
 const JPEG = new Uint8Array([0xff, 0xd8, 0xff, 0xe0])
 
 beforeAll(async () => {
@@ -113,6 +114,7 @@ describe('a new article', () => {
           author: { name: 'SSR Grand Prix Classics', icon_url: 'https://site.test/league/logo.png' },
           title: 'A \\*new\\* @everyone',
           description: 'Read this first.',
+          color: GREEN,
           url: `https://site.test/league/articles/${id}`,
           image: { url: expect.stringContaining(`https://api.test/api/previews/articles/${id}?v=`) },
         },
@@ -242,6 +244,7 @@ describe('results', () => {
         embeds: [
           {
             title: expect.stringMatching(/^Results: Test Grand Prix, /),
+            color: GREEN,
             url: `https://site.test/league/races/${id}`,
             description: names.map((n, i) => `**${i + 1}.** ${n}`).join('\n'),
             image: { url: expect.stringContaining(`https://api.test/api/previews/races/${id}?v=`) },
@@ -273,13 +276,23 @@ describe('results', () => {
     expect(await pending()).toMatchObject([{ kind: 'results', subjectId: id, driverId: driverIds[3] }])
     expect(await pending(speedy)).toEqual([])
     await deliver(JPEG)
-    expect(api.messages).toMatchObject([{ to: 'speedy', file: 'picture.jpg', embeds: [{ description: 'You finished **4th** of 5.', image: { url: 'attachment://picture.jpg' } }] }])
+    expect(api.messages).toMatchObject([{ to: 'speedy', file: 'picture.jpg', embeds: [{ description: 'You finished **4th** of 5.', color: GREEN, image: { url: 'attachment://picture.jpg' } }] }])
 
     const next = await addRace(2)
     await setResults(next.id, driverIds.slice(0, 4), 'dnf')
     await deliver()
     expect(api.messages[1]).toMatchObject({ to: 'speedy', embeds: [{ description: 'You did not finish, and are classified **4th** of 4.' }] })
     expect(api.messages[1].embeds[0].image).toBeUndefined()
+
+    // Gold, silver and bronze, but not for who didn't finish.
+    api.messages.length = 0
+    for (const [place, last] of [[1], [2], [3], [3, 'dnf']] as [number, 'dnf'?][]) {
+      const podium = await addRace(3)
+      const others = driverIds.filter((d) => d !== driverIds[3])
+      await setResults(podium.id, [...others.slice(0, place - 1), driverIds[3]], last)
+      await deliver()
+    }
+    expect(api.messages.map((m) => m.embeds[0].color)).toEqual([0xe0aa35, 0xb4bcc2, 0xc27a44, GREEN])
   })
 })
 
@@ -299,7 +312,7 @@ describe('steward reports', () => {
     const { id } = (await api.call('POST', `/api/races/${raceId}/reports`, { drivers: [{ driverId: first }] }, boss)).body
     expect(await pending()).toMatchObject([{ kind: 'investigation', subjectId: id, driverId: first }])
     await deliver(JPEG)
-    expect(api.messages).toMatchObject([{ to: 'speedy', file: 'picture.jpg', embeds: [{ title: expect.stringMatching(/^Under investigation: Test Grand Prix/), url: `https://site.test/league/races/${raceId}` }] }])
+    expect(api.messages).toMatchObject([{ to: 'speedy', file: 'picture.jpg', embeds: [{ title: expect.stringMatching(/^Under investigation: Test Grand Prix/), color: ORANGE, url: `https://site.test/league/races/${raceId}` }] }])
 
     // Only who is new in it hears about it.
     await api.call('PUT', `/api/reports/${id}`, body([first, second, third], false), boss)
@@ -313,8 +326,8 @@ describe('steward reports', () => {
     expect((await api.call('PUT', `/api/reports/${id}`, body([first, second, third], true), boss)).status).toBe(204)
     await deliver()
     const [inChannel, ...own] = api.messages
-    expect(inChannel).toMatchObject({ channel: 'website-news', embeds: [{ url: `https://site.test/league/reports/${id}`, description: expect.stringMatching(/^\*\*Penalty\*\*\n[^\n]+: 5 places$/) }] })
-    expect(own.map((m) => [m.to, m.embeds[0].description, m.embeds[0].image]).sort()).toEqual([['boss', '**Investigation concluded**', undefined], ['speedy', 'Your penalty: **5 places**', undefined]])
+    expect(inChannel).toMatchObject({ channel: 'website-news', embeds: [{ color: RED, url: `https://site.test/league/reports/${id}`, description: expect.stringMatching(/^\*\*Penalty\*\*\n[^\n]+: 5 places$/) }] })
+    expect(own.map((m) => [m.to, m.embeds[0].description, m.embeds[0].image, m.embeds[0].color]).sort()).toEqual([['boss', '**Investigation concluded**', undefined, GREEN], ['speedy', 'Your penalty: **5 places**', undefined, RED]])
 
     // Without any penalty it is the same for everyone.
     api.messages.length = 0
@@ -325,7 +338,7 @@ describe('steward reports', () => {
     await api.call('PUT', `/api/reports/${other}`, { ...clean, drivers: clean.drivers.map((d) => ({ ...d, penalty: '' })) }, boss)
     await deliver(JPEG)
     expect(api.messages.map((m) => m.to ?? m.channel).sort()).toEqual(['boss', 'speedy', 'website-news'])
-    for (const m of api.messages) expect(m.embeds[0].description).toMatch(/^\*\*No further action\*\*\n.+, .+$/)
+    for (const m of api.messages) expect(m.embeds[0]).toMatchObject({ description: expect.stringMatching(/^\*\*No further action\*\*\n.+, .+$/), color: GREEN })
 
     await api.call('PUT', `/api/reports/${id}`, body([first, second], true), boss)
     await api.call('PUT', `/api/reports/${id}`, body([first, second], false), boss)

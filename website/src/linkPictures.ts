@@ -233,11 +233,14 @@ export function createPainter(league: League | undefined, files: Files) {
       // Everyone who was involved, or for everyone else only those who got a penalty. Names fit in columns, but a penalty needs the width.
       const hasPenalties = !own && !report.isDraft && punished.length > 0
       const drivers = hasPenalties ? punished : report.drivers
-      const columns = hasPenalties ? 1 : Math.min(Math.ceil(drivers.length / 4), 3)
-      const rows = Math.min(Math.ceil(drivers.length / columns), hasPenalties ? 6 : 4)
-      const [size, step] = rows <= 2 && columns === 1 ? [64, 92] : rows <= 3 ? [54, 70] : rows === 4 ? [46, 56] : rows === 5 ? [40, 47] : [34, 40]
+      const columns = !hasPenalties && drivers.length > 4 ? 2 : 1
+      const rows = Math.min(Math.ceil(drivers.length / columns), 4)
+      const rest = drivers.length - columns * rows
+      const lines = rest > 0 ? rows + 1 : rows
+      const [size, step] = lines <= 2 && columns === 1 ? [64, 92] : lines <= 3 ? [54, 70] : lines === 4 ? [46, 56] : [40, 48]
       const width = (ROOM + 36) / columns
-      const top = 482 + size * 0.35 - ((rows - 1) * step) / 2
+      const top = 482 + size * 0.35 - ((lines - 1) * step) / 2
+      if (rest > 0) write(`+${rest} more...`, SIDE, top + rows * step, size * 0.85, ROOM, LABEL)
       for (const [i, { driverId, penalty }] of drivers.slice(0, columns * rows).entries()) {
         const left = SIDE + Math.floor(i / rows) * width
         const right = left + width - 36

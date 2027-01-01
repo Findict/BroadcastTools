@@ -16,8 +16,12 @@ import { getImageType, id } from './league'
  * - What is still there after a while is sent without a picture of its own, see sendOverdue.
  */
 
-/** Discord shows this as the line next to a message. Like the border of the pictures. */
-const GOLD = 0xe0aa35
+/** Discord shows this as the line next to a message. Green is the one of the site, for everything without a reason for another one. */
+const GREEN = 0x4fc3a5
+const ORANGE = 0xf28c28
+const RED = 0xc9342a
+/** Gold, silver and bronze. */
+const PODIUM = [0xe0aa35, 0xb4bcc2, 0xc27a44]
 
 /** How long a browser has to send a message, in seconds. After each time that it goes wrong, the next one takes twice as long. */
 const PATIENCE = 600
@@ -217,6 +221,7 @@ interface Content {
   text: string
   /** The full address of a picture. */
   picture: string | null
+  color?: number
 }
 
 /**
@@ -231,12 +236,12 @@ async function describe(env: Env, origin: string, kind: MessageKind, subjectId: 
   return makeEmbed(env, origin, { ...content, picture })
 }
 
-async function makeEmbed(env: Env, origin: string, { title, path, text, picture }: Content) {
+async function makeEmbed(env: Env, origin: string, { title, path, text, picture, color = GREEN }: Content) {
   const { logo } = (await env.DB.prepare('SELECT l.version AS logo FROM site_settings s LEFT JOIN logos l ON l.id = s.logo_id').first<{ logo: string | null }>())!
   return {
     embeds: [
       {
-        color: GOLD,
+        color,
         author: { name: 'SSR Grand Prix Classics', url: env.SITE_URL, icon_url: logo ? `${origin}/api/logos/${logo}` : `${env.SITE_URL}/logo.png` },
         title: escape(title),
         url: env.SITE_URL + path,
@@ -280,12 +285,13 @@ async function describeResults(env: Env, raceId: number, driverId: number | null
   if (driverId === null) return { ...content, text: rows.map((r) => `**${r.position}.** ${escape(r.name)}`).join('\n') }
   const [{ position, status, isDisqualified }] = rows
   const place = `**${ordinal(position)}** of ${race.results}`
-  return { ...content, text: isDisqualified ? 'You were disqualified.' : status === 'dnf' ? `You did not finish, and are classified ${place}.` : `You finished ${place}.` }
+  const color = isDisqualified || status === 'dnf' ? undefined : PODIUM[position - 1]
+  return { ...content, color, text: isDisqualified ? 'You were disqualified.' : status === 'dnf' ? `You did not finish, and are classified ${place}.` : `You finished ${place}.` }
 }
 
 async function describeInvestigation(env: Env, reportId: number): Promise<Content | null> {
   const race = await env.DB.prepare(`${RACE} JOIN reports p ON p.race_id = r.id WHERE p.id = ? AND p.published_at IS NULL`).bind(reportId).first<RaceRow>()
-  return race && { title: `Under investigation: ${raceTitle(race)}`, path: `/races/${race.id}`, text: 'The stewards are looking at an incident in which you were involved.', picture: null }
+  return race && { title: `Under investigation: ${raceTitle(race)}`, path: `/races/${race.id}`, text: 'The stewards are looking at an incident in which you were involved.', picture: null, color: ORANGE }
 }
 
 async function describeReport(env: Env, reportId: number, driverId: number | null, origin: string): Promise<Content | null> {
@@ -309,7 +315,7 @@ async function describeReport(env: Env, reportId: number, driverId: number | nul
           ? '**Investigation concluded**'
           : `Your penalty: **${escape(own.penalty)}**`
   // The picture for everyone is about the penalties of others, which is not what a driver gets to hear.
-  return { title: `Steward report: ${raceTitle(race)}`, path: `/reports/${reportId}`, text, picture: !own && rows[0].hasPreview ? previewUrl(origin, 'reports', reportId) : null }
+  return { title: `Steward report: ${raceTitle(race)}`, path: `/reports/${reportId}`, text, picture: !own && rows[0].hasPreview ? previewUrl(origin, 'reports', reportId) : null, color: (own ? own.penalty !== null : punished.length > 0) ? RED : GREEN }
 }
 
 // Trying it out
