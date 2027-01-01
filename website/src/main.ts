@@ -11,10 +11,10 @@ import { createApp } from 'vue'
 import { loadArticles } from './articles'
 import App from './App.vue'
 import { router } from './router'
+import { watchMessages } from './messages'
 import { loadLeague, loadMe } from './store'
 
-void loadLeague()
+void Promise.all([loadLeague(), loadMe()]).then(watchMessages)
 void loadArticles()
-void loadMe()
 
 createApp(App).use(router).mount('#app')

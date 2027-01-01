@@ -2,6 +2,7 @@ import { isAllowed, roles, type AppKey, type Claim, type Me, type Member, type R
 import { postings, type Posting } from '../shared/stories'
 import { discordUrl, getUserAgent } from './discord'
 import { done, HttpError, json, now, readBody, type Context, type CurrentUser, type Env } from './http'
+import { getNotifications } from './messages'
 
 const SESSION_SECONDS = 30 * 24 * 3600
 const LOGIN_SECONDS = 10 * 60
@@ -159,9 +160,9 @@ export async function deleteKey({ env, params, user }: Context) {
 }
 
 export async function getMe({ env, user }: Context) {
-  const [[member], todo] = await Promise.all([getMembers(env, user!.id), getTodo(env, user!)])
+  const [[member], todo, notifications] = await Promise.all([getMembers(env, user!.id), getTodo(env, user!), getNotifications(env, user!.id)])
   const { id, name, avatarUrl, roles, claim, nameRequest, driverRequest, posting } = member
-  return json({ id, name, avatarUrl, roles, claim, nameRequest, driverRequest, posting, todo } satisfies Me)
+  return json({ id, name, avatarUrl, roles, claim, nameRequest, driverRequest, posting, notifications, todo } satisfies Me)
 }
 
 async function getTodo(env: Env, user: CurrentUser): Promise<Todo> {

@@ -4,6 +4,7 @@ import type { LeagueData, Race, Result, ResultStatus, Season } from '../shared/l
 import { toLeagueTime } from '../shared/time'
 import { getVideoId } from '../shared/video'
 import { done, Fields, HttpError, json, readBody, type Context, type Env } from './http'
+import { announce } from './messages'
 
 /** Goes up when the shape of the data changes, so browsers don't hold on to the old one. */
 const SHAPE = 6
@@ -260,6 +261,7 @@ export async function setResults(context: Context) {
       `INSERT INTO results (race_id, driver_id, position, status, fastest_lap, team_id)
        SELECT ?1, value ->> 'driverId', value ->> 'position', value ->> 'status', value ->> 'fastestLap', value ->> 'teamId' FROM json_each(?2)`,
     ).bind(id(context), JSON.stringify(results)),
+    ...announce(context, 'results'),
   )
   return done()
 }

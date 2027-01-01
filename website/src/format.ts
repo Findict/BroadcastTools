@@ -1,6 +1,8 @@
-import type { Race, Role, Season } from '../shared/league'
+import type { Race, Role } from '../shared/league'
 import type { SeasonStatus, SeasonView } from '../shared/standings'
 import { asUtc, LEAGUE_TIME_ZONE, toLeagueTime, toMoment } from '../shared/time'
+
+export { ordinal, seasonName } from '../shared/names'
 
 const formatter = (options: Intl.DateTimeFormatOptions) => {
   const format = new Intl.DateTimeFormat('en-GB', { timeZone: 'UTC', ...options })
@@ -44,9 +46,6 @@ export function formatPeriod(view: SeasonView) {
   return first.slice(-4) === last.slice(-4) ? `${first.slice(0, -5)} – ${last}` : `${first} – ${last}`
 }
 
-/** "Season 9" of "Grand Prix Classics Season 9", or the whole title when it has no such thing. */
-export const seasonName = (season: Season) => /\bSeason\s+\d+\s*$/i.exec(season.title)?.[0].trim() ?? season.title
-
 export const statusName: Record<SeasonStatus, string> = {
   running: 'Running now',
   upcoming: 'Coming up',
@@ -59,10 +58,5 @@ export const statusName: Record<SeasonStatus, string> = {
 export const normalize = (text: string) => text.normalize('NFD').replace(/\p{M}/gu, '').toLowerCase()
 
 export const roleName: Record<Role, string> = { steward: 'Steward', broadcaster: 'Broadcaster', editor: 'Editor', admin: 'Admin' }
-
-export const ordinal = (n: number) => {
-  const ending = n % 100 >= 11 && n % 100 <= 13 ? 'th' : (['th', 'st', 'nd', 'rd'][n % 10] ?? 'th')
-  return `${n}${ending}`
-}
 
 export const plural = (n: number, one: string, many = `${one}s`) => `${n} ${n === 1 ? one : many}`

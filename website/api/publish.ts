@@ -1,6 +1,7 @@
 import type { Driver, Entry, LeagueData, Logo, Race, Result, ScoringTable, Season, Team } from '../shared/league'
 import { Fields, HttpError, json, readBody, type Context } from './http'
 import { getImageType, getLogoVersion, getLeagueData, MAX_LOGO_BYTES, readDriver, readLogo, readRace, readResults, readScoringTable, readSeason, readTeam, saveOr } from './league'
+import { announce } from './messages'
 
 /*
  * The broadcasting app sends a whole season, and this finds out what is different here.
@@ -44,7 +45,8 @@ export async function getConnection({ env, user }: Context) {
   return json({ name, siteUrl: env.SITE_URL })
 }
 
-export async function publish({ env, request }: Context) {
+export async function publish(context: Context) {
+  const { env, request } = context
   const body = await readBody(request)
   const app = await readAppSeason(body)
   const expected = body.optionalInt('version', 'The version')
@@ -129,6 +131,7 @@ export async function publish({ env, request }: Context) {
     // An id can come from something that was deleted, so older links to it are no longer true.
     bind("DELETE FROM app_links WHERE (kind, id) IN (SELECT value ->> 'kind', value ->> 'id' FROM json_each(?))", writes.links),
     bind("INSERT INTO app_links (kind, app_id, id) SELECT value ->> 'kind', value ->> 'app_id', value ->> 'id' FROM json_each(?) WHERE true ON CONFLICT (kind, app_id) DO UPDATE SET id = excluded.id", writes.links),
+    ...announce(context, 'results'),
   ]
   await saveOr(env, 'This refers to something that no longer exists.', ...statements)
 

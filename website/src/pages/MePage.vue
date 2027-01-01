@@ -7,6 +7,7 @@ import NationalityForm from '../components/NationalityForm.vue'
 import MyStories from '../components/MyStories.vue'
 import NameRequestForm from '../components/NameRequestForm.vue'
 import NewDriverForm from '../components/NewDriverForm.vue'
+import NotificationSettings from '../components/NotificationSettings.vue'
 import RankRow from '../components/RankRow.vue'
 import { plural, roleName } from '../format'
 import { isMeLoaded, loadMe, logout, me, showMessage, useLeague } from '../store'
@@ -53,7 +54,7 @@ const release = () => change(() => call('DELETE', '/me/claim'), 'You let go of t
     <div class="panel padded stack">
       <p>Everything on this site is open to everyone. If you race with us, sign in to claim your driver profile and see your own results on the home page.</p>
       <p><button class="button primary" @click="startLogin(route.fullPath)">Sign in with Discord</button></p>
-      <p class="small muted">We only get your Discord name and picture. No messages, no servers, no email address.</p>
+      <p class="small muted">We only get your Discord name and picture. Not your messages, servers or email address.</p>
     </div>
   </div>
   <div v-else class="page">
@@ -99,6 +100,8 @@ const release = () => change(() => call('DELETE', '/me/claim'), 'You let go of t
         <p class="row"><span class="muted">Never raced with us before?</span><button class="button" @click="isNew = true">I'm new here</button></p>
       </div>
     </section>
+
+    <NotificationSettings v-if="me.notifications" :notifications="me.notifications" />
 
     <MyStories v-if="me.claim?.status === 'confirmed'" />
 

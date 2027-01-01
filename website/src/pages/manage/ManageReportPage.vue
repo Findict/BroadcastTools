@@ -9,6 +9,7 @@ import AddDriversDialog from '../../components/AddDriversDialog.vue'
 import AppIcon from '../../components/AppIcon.vue'
 import OrderEditor from '../../components/OrderEditor.vue'
 import { seasonName } from '../../format'
+import { sendMessages } from '../../messages'
 import { savePreview } from '../../preview'
 import { loadLeague, save, showMessage, useLeague } from '../../store'
 
@@ -117,6 +118,7 @@ async function submit(publish: boolean, stay = false) {
   if (isDone && publish) await savePicture()
   isBusy.value = false
   if (!isDone) return false
+  void sendMessages()
   saved.value = JSON.stringify(form.value)
   if (stay) return true
   await router.push(`/races/${report.value!.raceId}${publish ? `#report-${props.id}` : ''}`)

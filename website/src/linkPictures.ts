@@ -1,8 +1,8 @@
 import type { ArticleSummary } from '../shared/articles'
 import type { Race, ReportSummary } from '../shared/league'
-import type { Career, League, SeasonView } from '../shared/standings'
+import type { Career, League, ScoredResult, SeasonView } from '../shared/standings'
 import { getFacts, getTools, GOLD_LINE, medal, MEDALS, type Fact } from './drawing'
-import { formatDate, formatDay, formatLeagueTime, formatPeriod, plural, seasonName } from './format'
+import { formatDate, formatDay, formatLeagueTime, formatPeriod, ordinal, plural, seasonName } from './format'
 
 /*
  * The pictures that Discord and others show for a link.
@@ -18,7 +18,10 @@ export type Subject =
   | { type: 'site' }
   | { type: 'driver'; career: Career }
   | { type: 'race'; view: SeasonView; race: Race }
+  /** Also an investigation, for the drivers in it. */
   | { type: 'report'; view: SeasonView; race: Race; report: ReportSummary }
+  /** How one driver did, with the standings after it. Only for that driver. */
+  | { type: 'result'; view: SeasonView; race: Race; result: ScoredResult }
   | { type: 'season'; view: SeasonView }
   | { type: 'article'; article: ArticleSummary }
 
@@ -187,7 +190,7 @@ export function createPainter(league: League | undefined, files: Files) {
       tools.glass(WIDTH, HEIGHT, 345, 62, 8)
       if (flag) tools.flagCorner(flag, WIDTH, 40)
       shadow(8, 0.7, 3)
-      write('Steward report', SIDE, 94, 48, 700, LIME, semibold)
+      write(report.isDraft ? 'Under investigation' : 'Steward report', SIDE, 94, 48, 700, LIME, semibold)
       write(race.title, SIDE, 200, 116, ROOM - 290, 'white', heavy)
       write(when(race, view, true), SIDE, 260, 40, ROOM - 290, LABEL, semibold)
       noShadow()
@@ -205,12 +208,61 @@ export function createPainter(league: League | undefined, files: Files) {
         const height = size * 0.72
         if (own) c.drawImage(own, SIDE, y - height, (height * 4) / 3, height)
         const x = SIDE + (height * 4) / 3 + 24
-        write(driver.name, x, y, size, 540 - x, 'white', semibold)
+        write(driver.name, x, y, size, (report.isDraft ? WIDTH - SIDE : 540) - x, 'white', semibold)
+        // There is no verdict yet.
+        if (report.isDraft) continue
         c.textAlign = 'right'
         write(penalty ?? 'No penalty', WIDTH - SIDE, y, size * 0.9, WIDTH - SIDE - 570, penalty === null ? LABEL : '#ffd964', penalty === null ? undefined : semibold)
         c.textAlign = 'left'
       }
       if (shown.length < drivers.length) write(`And ${plural(drivers.length - shown.length, 'other')}`, SIDE, top + 3 * step, size * 0.8, ROOM, LABEL)
+    }
+
+    if (subject.type === 'result') {
+      const { race, view, result } = subject
+      const driver = league!.drivers.get(result.driverId)!
+      const flag = await getFlag(race.flagCode)
+
+      tint()
+      tools.glass(WIDTH, HEIGHT, 345, 62, 8)
+      if (flag) tools.flagCorner(flag, WIDTH, 40)
+      shadow(8, 0.7, 3)
+      write(driver.name, SIDE, 94, 48, 700, LIME, semibold)
+      write(race.title, SIDE, 200, 116, ROOM - 290, 'white', heavy)
+      write(when(race, view, true), SIDE, 260, 40, ROOM - 290, LABEL, semibold)
+      noShadow()
+
+      const isClassified = !result.isDisqualified && result.status === 'finished'
+      const place = result.isDisqualified ? 'DSQ' : result.status === 'dnf' ? 'DNF' : ordinal(result.position)
+      const colors = isClassified ? MEDALS[medal(result.position)] : undefined
+      write('Your result', SIDE, 408, 34, 340, LABEL)
+      fit(place, 150, 340, heavy)
+      write(place, SIDE, 536, 150, 340, colors ? metal(SIDE, 0, c.measureText(place).width, colors) : 'white', heavy)
+      write(plural(result.points, 'point'), SIDE, 586, 38, 340, 'white', semibold)
+
+      // The standings around this driver, as all of them don't fit.
+      const at = view.drivers.findIndex((d) => d.driver.id === driver.id)
+      const rows = 5
+      const start = Math.max(0, Math.min(at - 2, view.drivers.length - rows))
+      const [left, right] = [470, WIDTH - SIDE]
+      write('Championship', left, 376, 34, right - left, LABEL)
+      view.drivers.slice(start, start + rows).forEach((standing, i) => {
+        const isOwn = standing.driver.id === driver.id
+        const y = 424 + i * 42
+        if (isOwn) {
+          c.fillStyle = 'rgb(220 244 140 / 0.16)'
+          c.beginPath()
+          c.roundRect(left - 16, y - 32, right - left + 32, 42, 8)
+          c.fill()
+        }
+        const color = isOwn ? LIME : 'white'
+        const set = isOwn ? semibold : undefined
+        write(String(standing.position), left, y, 34, 60, color, set)
+        write(standing.driver.name, left + 72, y, 34, 400, color, set)
+        c.textAlign = 'right'
+        write(String(standing.points), right, y, 34, 120, color, semibold)
+        c.textAlign = 'left'
+      })
     }
 
     if (subject.type === 'season') {

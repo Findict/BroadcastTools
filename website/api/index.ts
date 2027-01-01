@@ -5,6 +5,7 @@ import * as claims from './claims'
 import * as discord from './discord'
 import { HttpError, json, type Context, type Env } from './http'
 import * as league from './league'
+import * as messages from './messages'
 import { getConnection, publish } from './publish'
 import * as previews from './previews'
 import * as reports from './reports'
@@ -35,6 +36,8 @@ export const routes: [method: string, path: string, access: Access, handler: Han
   ['HEAD', '/api/previews/articles/:', 'public', previews.getArticlePreview],
   ['GET', '/api/previews/reports/:', 'public', previews.getReportPreview],
   ['HEAD', '/api/previews/reports/:', 'public', previews.getReportPreview],
+  ['GET', '/api/previews/races/:', 'public', previews.getRacePreview],
+  ['HEAD', '/api/previews/races/:', 'public', previews.getRacePreview],
 
   ['GET', '/api/auth/login', 'public', auth.login],
   ['GET', '/api/auth/callback', 'public', auth.callback],
@@ -52,6 +55,13 @@ export const routes: [method: string, path: string, access: Access, handler: Han
   ['PUT', '/api/me/new-driver', 'user', claims.requestDriver],
   ['DELETE', '/api/me/new-driver', 'user', claims.withdrawDriver],
 
+  ['PUT', '/api/me/notifications', 'user', messages.setNotifications],
+  ['POST', '/api/me/notifications/test', 'user', messages.testNotifications],
+
+  // Only those that they may send.
+  ['GET', '/api/messages', 'user', messages.listPending],
+  ['POST', '/api/messages/:/send', 'user', messages.sendPending],
+
   ['GET', '/api/me/stories', 'user', stories.listOwn],
   ['PUT', '/api/me/stories/:', 'user', stories.setOwn],
   ['DELETE', '/api/me/stories/:', 'user', stories.deleteOwn],
@@ -61,6 +71,7 @@ export const routes: [method: string, path: string, access: Access, handler: Han
   ['GET', '/api/me/keys', 'submit', auth.listKeys],
   ['POST', '/api/me/keys', 'submit', auth.createKey],
   ['DELETE', '/api/me/keys/:', 'submit', auth.deleteKey],
+  ['PUT', '/api/races/:/preview', 'submit', previews.setRacePreview],
 
   ['POST', '/api/seasons', 'results', league.addSeason],
   ['PUT', '/api/seasons/:', 'results', league.editSeason],
@@ -98,7 +109,6 @@ export const routes: [method: string, path: string, access: Access, handler: Han
   ['PUT', '/api/articles/:/picture', 'writing', articles.setPicture],
   ['DELETE', '/api/articles/:/picture', 'writing', articles.deletePicture],
   ['PUT', '/api/articles/:/preview', 'writing', previews.setArticlePreview],
-  ['POST', '/api/articles/:/post', 'writing', discord.postArticle],
 
   ['GET', '/api/members', 'admin', auth.listMembers],
   ['PUT', '/api/members/:/access', 'admin', auth.setAccess],
@@ -114,8 +124,8 @@ export const routes: [method: string, path: string, access: Access, handler: Han
   ['DELETE', '/api/stories/:', 'admin', stories.remove],
   ['PUT', '/api/site', 'admin', league.editSite],
   ['GET', '/api/discord', 'admin', discord.getSettings],
-  ['PUT', '/api/discord/channel', 'admin', discord.setChannel],
-  ['POST', '/api/discord/test', 'admin', discord.sendTest],
+  ['PUT', '/api/discord/channels/*', 'admin', discord.setChannel],
+  ['POST', '/api/discord/test', 'admin', messages.sendTest],
 ]
 
 const compiled = routes.map(([method, path, access, handler]) => ({
@@ -166,5 +176,10 @@ export default {
     headers.set('Access-Control-Max-Age', '86400')
     if (!headers.has('Cache-Control')) headers.set('Cache-Control', 'no-store')
     return new Response(request.method === 'HEAD' ? null : response.body, { status: response.status, headers })
+  },
+
+  /** See "triggers" in wrangler.json. */
+  async scheduled(_, env, context) {
+    context.waitUntil(messages.sendOverdue(env))
   },
 } satisfies ExportedHandler<Env>

@@ -1,8 +1,8 @@
 import { MAX_ARTICLE, MAX_SUBJECTS, MAX_TITLE, subjectTypes, type Article, type ArticleSummary, type Draft, type Subject } from '../shared/articles'
 import { getIntro } from '../shared/text'
-import { getChannel } from './discord'
 import { done, Fields, HttpError, json, now, readBody, type Context, type Env } from './http'
 import { created, getImageType, getLogoVersion, id } from './league'
+import { announce, willBePosted } from './messages'
 
 /** The site makes pictures smaller before it sends them. */
 export const MAX_PICTURE_BYTES = 1_000_000
@@ -42,8 +42,7 @@ export const getArticle = async (context: Context) => json(await findArticle(con
 export async function getDraft(context: Context) {
   const { env } = context
   const article = await findArticle(env, id(context))
-  const { isNew } = (await env.DB.prepare('SELECT posted_at IS NULL AS isNew FROM articles WHERE id = ?').bind(article.id).first<{ isNew: number }>())!
-  return json({ ...article, willBePosted: isNew === 1 && (await getChannel(env)) !== null } satisfies Draft)
+  return json({ ...article, willBePosted: await willBePosted(env, article.id) } satisfies Draft)
 }
 
 export async function addArticle({ env, request, user }: Context) {
@@ -77,6 +76,7 @@ export async function editArticle(context: Context) {
       // The date stays the same when something is corrected later on.
       env.DB.prepare('UPDATE articles SET title = ?, text = ?, intro = ?, published_at = CASE WHEN ? THEN COALESCE(published_at, ?) END, revision = revision + 1 WHERE id = ? AND revision = ?')
         .bind(title, text ?? '', getIntro(text ?? ''), isPublished ? 1 : 0, now(), ...isSame),
+      ...announce(context, 'article'),
     ])
     result = results[2]
   } catch (error) {

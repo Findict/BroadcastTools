@@ -1,8 +1,8 @@
-import type { DiscordServer, DiscordSettings } from '../shared/league'
-import { done, HttpError, json, now, readBody, type Context, type Env } from './http'
-import { id } from './league'
+import { channelEvents, type ChannelEvent, type DiscordServer, type DiscordSettings } from '../shared/messages'
+import { done, HttpError, json, readBody, type Context, type Env } from './http'
 
 /*
+ * Talks to Discord, and remembers in which channels the bot posts. What it posts is in messages.ts.
  * The bot only sends messages, so it doesn't have to be online: a request to Discord is enough.
  * It belongs to the same application as signing in.
  */
@@ -20,9 +20,6 @@ const [CATEGORY, TEXT_KINDS] = [4, [0, 5]]
 /** Each server takes a request, and Cloudflare allows 50 of those at a time. */
 const MAX_SERVERS = 20
 
-/** Like the border of the pictures. */
-const GOLD = 0xe0aa35
-
 interface Channel {
   id: string
   type: number
@@ -31,18 +28,26 @@ interface Channel {
   parent_id: string | null
 }
 
-async function ask<T>(env: Env, path: string, body?: object): Promise<T> {
+/** With the status that Discord answered, or null when it didn't. */
+export class DiscordError extends HttpError {
+  constructor(readonly discordStatus: number | null, message: string) {
+    super(502, message)
+  }
+}
+
+export async function ask<T>(env: Env, path: string, body?: object): Promise<T> {
+  const isForm = body instanceof FormData
   let response: Response
   try {
     response = await fetch(new URL(`/api/v10${path}`, discordUrl(env)), {
       method: body ? 'POST' : 'GET',
-      headers: { Authorization: `Bot ${env.DISCORD_BOT_TOKEN}`, 'User-Agent': getUserAgent(env), 'Content-Type': 'application/json' },
-      body: body && JSON.stringify(body),
+      headers: { Authorization: `Bot ${env.DISCORD_BOT_TOKEN}`, 'User-Agent': getUserAgent(env), ...(!isForm && { 'Content-Type': 'application/json' }) },
+      body: isForm ? body : body && JSON.stringify(body),
       signal: AbortSignal.timeout(10_000),
     })
   } catch (error) {
     console.error('Discord can not be reached', error)
-    throw new HttpError(502, 'Discord does not answer.')
+    throw new DiscordError(null, 'Discord does not answer.')
   }
   if (response.ok) return response.json<T>()
 
@@ -53,13 +58,28 @@ async function ask<T>(env: Env, path: string, body?: object): Promise<T> {
     404: 'This channel no longer exists, or the bot is no longer in that server.',
     429: 'Discord is too busy right now.',
   }
-  throw new HttpError(502, reasons[response.status] ?? `Something went wrong at Discord (${response.status}).`)
+  throw new DiscordError(response.status, reasons[response.status] ?? `Something went wrong at Discord (${response.status}).`)
 }
 
-/** Null when the bot has nowhere to post. */
-export async function getChannel(env: Env) {
+/**
+ * Never notifies "@everyone" or a person, whatever is in a text.
+ * @param picture A JPEG that goes along, with the address "attachment://picture.jpg".
+ */
+export function send(env: Env, channelId: string, message: object, picture: Uint8Array | null = null) {
+  const body = { ...message, allowed_mentions: { parse: [] } }
+  const path = `/channels/${channelId}/messages`
+  if (!picture) return ask(env, path, body)
+
+  const form = new FormData()
+  form.set('payload_json', JSON.stringify(body))
+  form.set('files[0]', new Blob([picture], { type: 'image/jpeg' }), 'picture.jpg')
+  return ask(env, path, form)
+}
+
+/** Null when nothing is posted about this. */
+export async function getChannel(env: Env, event: ChannelEvent) {
   if (!env.DISCORD_BOT_TOKEN) return null
-  return (await env.DB.prepare('SELECT discord_channel_id AS id FROM site_settings').first<{ id: string | null }>())!.id
+  return (await env.DB.prepare('SELECT channel_id AS id FROM discord_channels WHERE event = ?').bind(event).first<{ id: string }>())?.id ?? null
 }
 
 async function findServers(env: Env): Promise<DiscordServer[]> {
@@ -77,11 +97,11 @@ async function findServers(env: Env): Promise<DiscordServer[]> {
 }
 
 export async function getSettings({ env }: Context) {
-  const { id: channelId } = (await env.DB.prepare('SELECT discord_channel_id AS id FROM site_settings').first<{ id: string | null }>())!
+  const { results } = await env.DB.prepare('SELECT event, channel_id AS id FROM discord_channels').all<{ event: ChannelEvent; id: string }>()
   const settings: DiscordSettings = {
     hasToken: !!env.DISCORD_BOT_TOKEN,
     inviteUrl: `https://discord.com/oauth2/authorize?${new URLSearchParams({ client_id: env.DISCORD_CLIENT_ID, scope: 'bot', permissions: String(PERMISSIONS) })}`,
-    channelId,
+    channels: { article: null, results: null, report: null, ...Object.fromEntries(results.map((c) => [c.event, c.id])) },
     servers: [],
     error: null,
   }
@@ -95,78 +115,18 @@ export async function getSettings({ env }: Context) {
   return json(settings)
 }
 
-export async function setChannel({ env, request }: Context) {
+export async function setChannel({ env, request, params }: Context) {
+  const event = params[0] as ChannelEvent
+  if (!channelEvents.includes(event)) throw new HttpError(404, 'This does not exist.')
   const channelId = (await readBody(request)).matching('channelId', 'The channel', /^\d{1,20}$/)
-  if (channelId !== null) {
-    if (!env.DISCORD_BOT_TOKEN) throw new HttpError(409, 'The bot has no token yet.')
-    const { type } = await ask<Channel>(env, `/channels/${channelId}`)
-    if (!TEXT_KINDS.includes(type)) throw new HttpError(400, 'The bot can only post in a text channel.')
+  if (channelId === null) {
+    await env.DB.prepare('DELETE FROM discord_channels WHERE event = ?').bind(event).run()
+    return done()
   }
-  await env.DB.prepare('UPDATE site_settings SET discord_channel_id = ?').bind(channelId).run()
+
+  if (!env.DISCORD_BOT_TOKEN) throw new HttpError(409, 'The bot has no token yet.')
+  const { type } = await ask<Channel>(env, `/channels/${channelId}`)
+  if (!TEXT_KINDS.includes(type)) throw new HttpError(400, 'The bot can only post in a text channel.')
+  await env.DB.prepare('INSERT OR REPLACE INTO discord_channels (event, channel_id) VALUES (?, ?)').bind(event, channelId).run()
   return done()
-}
-
-/** Shows what the message of a new article looks like, with the newest one. */
-export async function sendTest(context: Context) {
-  const { env } = context
-  const channelId = await getChannel(env)
-  if (channelId === null) throw new HttpError(409, 'Choose a channel first.')
-  const newest = await env.DB.prepare('SELECT id FROM articles WHERE published_at IS NOT NULL ORDER BY published_at DESC, id DESC LIMIT 1').first<{ id: number }>()
-  if (newest) {
-    await send(env, channelId, await describeArticle(context, newest.id))
-  } else {
-    await send(env, channelId, { embeds: [{ color: GOLD, title: 'This is a test', url: env.SITE_URL, description: 'New articles on the website will be posted here.' }] })
-  }
-  return done()
-}
-
-/** Never notifies "@everyone" or a person, whatever is in a text. */
-const send = (env: Env, channelId: string, message: object) => ask(env, `/channels/${channelId}/messages`, { ...message, allowed_mentions: { parse: [] } })
-
-/** Shows a text as it was typed, without formatting. */
-const escape = (text: string) => text.replace(/[\\*_~`|[\]<>#]/g, '\\$&')
-
-/** Everything of the message is made here, so it doesn't depend on what Discord finds behind a link. The author is on the picture. */
-async function describeArticle({ env, url }: Context, articleId: number) {
-  const { title, intro, logo } = (await env.DB.prepare('SELECT title, intro, (SELECT l.version FROM site_settings s JOIN logos l ON l.id = s.logo_id) AS logo FROM articles WHERE id = ?')
-    .bind(articleId).first<{ title: string; intro: string; logo: string | null }>())!
-  return {
-    embeds: [
-      {
-        color: GOLD,
-        author: { name: 'SSR Grand Prix Classics', url: env.SITE_URL, icon_url: logo ? `${url.origin}/api/logos/${logo}` : `${env.SITE_URL}/logo.png` },
-        title: escape(title),
-        url: `${env.SITE_URL}/articles/${articleId}`,
-        description: escape(intro),
-        // Discord may still know this address from before.
-        image: { url: `${url.origin}/api/previews/articles/${articleId}?v=${now()}` },
-      },
-    ],
-  }
-}
-
-/**
- * Posts an article that was just published for the first time. For any other article this does nothing.
- * The site asks for this after it made the picture, so the message has that too.
- */
-export async function postArticle(context: Context) {
-  const { env } = context
-  const articleId = id(context)
-  // Before sending, so two requests at the same time can't both do it. Without a channel, it doesn't count as new any more later on.
-  const { meta } = await env.DB.prepare('UPDATE articles SET posted_at = ? WHERE id = ? AND published_at IS NOT NULL AND posted_at IS NULL').bind(now(), articleId).run()
-  const channelId = await getChannel(env)
-  if (meta.changes === 0 || channelId === null) return json({ isPosted: false })
-
-  try {
-    await send(env, channelId, {
-      ...(await describeArticle(context, articleId)),
-      // When Discord did get the message but its answer got lost, trying again doesn't post it twice.
-      nonce: `article-${articleId}`,
-      enforce_nonce: true,
-    })
-  } catch (error) {
-    await env.DB.prepare('UPDATE articles SET posted_at = NULL WHERE id = ?').bind(articleId).run()
-    throw error
-  }
-  return json({ isPosted: true })
 }

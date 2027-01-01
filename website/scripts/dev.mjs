@@ -28,7 +28,11 @@ const children = [
   spawn(process.execPath, ['node_modules/vite/bin/vite.js'], { stdio: 'inherit', env: { ...process.env, VITE_API_URL: `http://localhost:${API_PORT}` } }),
 ]
 
+/** Cloudflare does this by itself, see "triggers" in wrangler.json. */
+const clock = setInterval(() => fetch(`http://localhost:${API_PORT}/cdn-cgi/handler/scheduled`).catch(() => {}), 120_000)
+
 const stop = () => {
+  clearInterval(clock)
   children.forEach((child) => child.kill())
   process.exit()
 }

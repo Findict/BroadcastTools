@@ -56,13 +56,20 @@ export async function startApi() {
     return (await call('POST', '/api/auth/session', { code, verifier })).body.token
   }
 
+  /** What Cloudflare does every few minutes. */
+  async function runSchedule() {
+    const tasks: Promise<unknown>[] = []
+    await worker.scheduled({} as never, env, { waitUntil: (task: Promise<unknown>) => tasks.push(task) } as never)
+    await Promise.all(tasks)
+  }
+
   async function stop() {
     discord.stop()
     await platform.dispose()
     rmSync(folder, { recursive: true, force: true, maxRetries: 5, retryDelay: 200 })
   }
 
-  return { env, messages: discord.messages as Record<string, any>[], send, call, visitDiscord, signIn, stop }
+  return { env, messages: discord.messages as Record<string, any>[], send, call, visitDiscord, signIn, runSchedule, stop }
 }
 
 export type Api = Awaited<ReturnType<typeof startApi>>

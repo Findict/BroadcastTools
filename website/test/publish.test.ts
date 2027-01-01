@@ -304,3 +304,26 @@ describe('publishing a season', () => {
     expect(results[4].body.error).toBe(`${good.races[0].title}: Two drivers have the same position.`)
   })
 })
+
+describe('results from the broadcasting app', () => {
+  it('are news the first time', async () => {
+    await api.call('PUT', '/api/discord/channels/results', { channelId: '300000000000000003' }, boss)
+    const pending = async () => (await api.call('GET', '/api/messages', undefined, boss)).body
+    const app = fromSite(await league(), (await league()).seasons[0].id)
+    const last = app.races.findLast((r) => r.results.length > 3)!
+    const startTime = new Date(Date.now() - 86_400_000).toISOString().slice(0, 19).replace('T', ' ')
+    const race = { ...structuredClone(last), id: 987654, title: 'Yesterday', roundNumber: 99, startTime, results: [] as typeof last.results }
+    app.races.push(race)
+    await publish(app)
+    expect(await pending()).toEqual([])
+
+    race.results = last.results.map((r) => ({ ...r, raceId: race.id }))
+    await publish(app)
+    const added = (await league()).races.find((r) => r.title === 'Yesterday')!
+    expect(await pending()).toEqual([{ id: expect.any(Number), kind: 'results', subjectId: added.id, driverId: null, hasPreview: false }])
+
+    race.results = race.results.map((r, i) => ({ ...r, fastestLap: i === 1 && !r.fastestLap }))
+    await publish(app)
+    expect(await pending()).toHaveLength(1)
+  })
+})

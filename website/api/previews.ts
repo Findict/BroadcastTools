@@ -6,11 +6,14 @@ import { getImageType, id } from './league'
 /** How many new articles, and how many new steward reports, can have a preview before the site is built again. */
 export const SLOTS = 16
 
-type Table = 'articles' | 'reports'
+type Table = 'articles' | 'reports' | 'races'
+
+/** When everyone may see it. */
+const PUBLIC: Record<Table, string> = { articles: 't.published_at IS NOT NULL', reports: 't.published_at IS NOT NULL', races: 'EXISTS (SELECT 1 FROM results WHERE race_id = t.id)' }
 
 /** For the build of the site: which pages it has to prepare. Those are the drafts, and the numbers that come next. */
 export async function listSlots({ env }: Context) {
-  const find = (table: Table) =>
+  const find = (table: 'articles' | 'reports') =>
     env.DB.prepare(
       `WITH RECURSIVE slots (id) AS (SELECT COALESCE((SELECT seq FROM sqlite_sequence WHERE name = '${table}'), 0) + 1 UNION ALL SELECT id + 1 FROM slots LIMIT ${SLOTS})
        SELECT id FROM ${table} WHERE published_at IS NULL UNION SELECT id FROM slots ORDER BY id`,
@@ -31,7 +34,7 @@ const setPreview = (table: Table, column: string, previews: string) => async (co
 
 const getPreview = (table: Table, column: string, previews: string) => async (context: Context) => {
   const { env } = context
-  const preview = await env.DB.prepare(`SELECT p.image FROM ${previews} p JOIN ${table} t ON t.id = p.${column} WHERE t.id = ? AND t.published_at IS NOT NULL`).bind(id(context)).first<{ image: number[] }>()
+  const preview = await env.DB.prepare(`SELECT p.image FROM ${previews} p JOIN ${table} t ON t.id = p.${column} WHERE t.id = ? AND ${PUBLIC[table]}`).bind(id(context)).first<{ image: number[] }>()
   // The picture of the site is better than none.
   if (!preview) return new Response(null, { status: 302, headers: { Location: `${env.SITE_URL}/previews/site.jpg` } })
   // Its address stays the same when something is corrected, so not for long.
@@ -42,3 +45,5 @@ export const setArticlePreview = setPreview('articles', 'article_id', 'article_p
 export const getArticlePreview = getPreview('articles', 'article_id', 'article_previews')
 export const setReportPreview = setPreview('reports', 'report_id', 'report_previews')
 export const getReportPreview = getPreview('reports', 'report_id', 'report_previews')
+export const setRacePreview = setPreview('races', 'race_id', 'race_previews')
+export const getRacePreview = getPreview('races', 'race_id', 'race_previews')

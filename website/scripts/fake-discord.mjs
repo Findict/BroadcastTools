@@ -29,10 +29,18 @@ export const servers = [
   { id: '200000000000000002', name: 'Another server', channels: [{ id: '300000000000000007', type: 0, name: 'news', position: 0, parent_id: null }] },
 ]
 
+/** This one doesn't allow messages of the bot. */
+const CLOSED = users[2]
+
+/** Every person has one channel for private messages. */
+const privateChannel = (userId) => `5${userId.slice(1)}`
+
 /** With a real bot, which only the test site has, everything that the bot does goes to the real Discord once there is a token. */
 export function startFakeDiscord(port = 0, { site, realBot } = {}) {
   /** What the bot sent, the newest last. */
   const messages = []
+  /** The pictures that went along, by the number of their message. */
+  const pictures = new Map()
 
   const server = createServer(async (request, response) => {
     const url = new URL(request.url, 'http://localhost')
@@ -40,10 +48,19 @@ export function startFakeDiscord(port = 0, { site, realBot } = {}) {
 
     const sendJson = (status, value) => send(status, 'application/json', JSON.stringify(value))
 
-    const readText = async () => {
+    const readBytes = async () => {
       const chunks = []
       for await (const chunk of request) chunks.push(chunk)
-      return Buffer.concat(chunks).toString()
+      return Buffer.concat(chunks)
+    }
+    const readText = async () => (await readBytes()).toString()
+
+    /** A message is a form when a picture goes along. */
+    const readMessage = async () => {
+      const type = request.headers['content-type'] ?? ''
+      if (!type.startsWith('multipart/form-data')) return { message: JSON.parse(await readText()), picture: null }
+      const form = await new Response(await readBytes(), { headers: { 'Content-Type': type } }).formData()
+      return { message: JSON.parse(form.get('payload_json')), picture: form.get('files[0]') }
     }
 
     if (url.pathname === '/bot' && realBot) {
@@ -63,31 +80,49 @@ export function startFakeDiscord(port = 0, { site, realBot } = {}) {
     }
 
     if (url.pathname === '/') {
-      const text = JSON.stringify(messages.toReversed(), null, 2).replaceAll('&', '&amp;').replaceAll('<', '&lt;')
-      return send(200, 'text/html', `<!doctype html><meta charset="utf-8"><title>Fake Discord</title><h1>Messages of the bot</h1><pre style="white-space: pre-wrap">${text}</pre>`)
+      const list = messages.map((message, i) => {
+        const text = JSON.stringify(message, null, 2).replaceAll('&', '&amp;').replaceAll('<', '&lt;')
+        return `<pre style="white-space: pre-wrap">${text}</pre>${pictures.has(i) ? `<img src="/pictures/${i}" alt="" width="600">` : ''}<hr>`
+      })
+      return send(200, 'text/html', `<!doctype html><meta charset="utf-8"><title>Fake Discord</title><h1>Messages of the bot</h1>${list.toReversed().join('')}`)
     }
 
-    const path = /^\/api\/v10\/(users\/@me\/guilds|guilds\/(\d+)\/channels|channels\/(\d+)(\/messages)?)$/.exec(url.pathname)
+    const picture = pictures.get(Number(/^\/pictures\/(\d+)$/.exec(url.pathname)?.[1]))
+    if (picture) return send(200, 'image/jpeg', picture)
+
+    const path = /^\/api\/v10\/(users\/@me\/guilds|users\/@me\/channels|guilds\/(\d+)\/channels|channels\/(\d+)(\/messages)?)$/.exec(url.pathname)
     if (path) {
       if (request.headers.authorization !== `Bot ${BOT_TOKEN}`) return sendJson(401, { message: '401: Unauthorized' })
       if (realBot?.bot) {
         try {
-          const answer = await realBot.forward(path[1], request.method === 'POST' ? JSON.parse(await readText()) : undefined)
+          const { message, picture: file } = request.method === 'POST' ? await readMessage() : {}
+          const answer = await realBot.forward(path[1], message, file)
           return send(answer.status, 'application/json', await answer.text())
         } catch {
           return sendJson(504, { message: 'The real Discord does not answer' })
         }
       }
       const [, , serverId, channelId, isMessage] = path
+      if (path[1] === 'users/@me/channels') return sendJson(200, { id: privateChannel(JSON.parse(await readText()).recipient_id) })
       if (serverId) return sendJson(200, servers.find((s) => s.id === serverId)?.channels ?? [])
       if (!channelId) return sendJson(200, servers.map(({ id, name }) => ({ id, name })))
+
+      const store = async (to) => {
+        const { message, picture: file } = await readMessage()
+        if (file) pictures.set(messages.length, Buffer.from(await file.arrayBuffer()))
+        messages.push({ ...to, ...message, ...(file && { file: file.name }) })
+        return sendJson(200, { id: String(messages.length) })
+      }
+
+      const user = users.find((u) => privateChannel(u.id) === channelId)
+      if (user === CLOSED) return sendJson(403, { message: 'Cannot send messages to this user', code: 50007 })
+      if (user) return store({ to: user.username })
 
       const channel = servers.flatMap((s) => s.channels).find((c) => c.id === channelId)
       if (!channel) return sendJson(404, { message: 'Unknown Channel' })
       if (channel.name === 'no-access') return sendJson(403, { message: 'Missing Access' })
       if (!isMessage) return sendJson(200, channel)
-      messages.push({ channel: channel.name, ...JSON.parse(await readText()) })
-      return sendJson(200, { id: String(messages.length) })
+      return store({ channel: channel.name })
     }
 
     if (url.pathname === '/oauth2/authorize') {

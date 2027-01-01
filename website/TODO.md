@@ -80,8 +80,7 @@ How to keep the final order safe:
 
 ## Discord bot
 - [x] A bot that posts new articles in a channel, which an admin chooses under **Manage → This site**
-- [ ] Other messages in a channel, such as race results and steward reports
-- [ ] Messages to drivers
-- [ ] Drivers choose on the website what they want to hear about, such as race results. Nothing is sent to someone who didn't ask for it
+- [x] Race results and steward reports in a channel, each in its own or not at all
+- [x] Private messages to drivers about articles, results and investigations. They choose those under **Me**, and nothing is sent to someone who didn't ask for it
 
-To decide: which other updates there are (an open vote, the next race), and which of them go to a channel.
+To decide: which other updates there are, such as an open vote or the next race.

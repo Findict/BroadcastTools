@@ -7,6 +7,7 @@ import { loadArticles } from '../../articles'
 import AppIcon from '../../components/AppIcon.vue'
 import SubjectDialog from '../../components/SubjectDialog.vue'
 import TextEditor from '../../components/TextEditor.vue'
+import { sendMessages } from '../../messages'
 import { shrinkPicture } from '../../picture'
 import { savePreview } from '../../preview'
 import { save, showMessage, useLeague } from '../../store'
@@ -74,7 +75,6 @@ function removePicture() {
 
 async function submit(publish: boolean) {
   isBusy.value = true
-  const isNew = publish && !isPublished.value
   const body = { ...form.value, isPublished: publish, revision: article.value!.revision }
   const message = publish === isPublished.value ? 'Article saved' : publish ? 'Everyone can read this article now' : 'This article is a draft again'
   const isDone = await save(async () => {
@@ -90,21 +90,11 @@ async function submit(publish: boolean) {
     if (publish) {
       // Before the page with its link opens, so the picture is there when someone shares it.
       await savePreview(`/articles/${props.id}`, { type: 'article', article: article.value! })
-      if (isNew) await post()
+      void sendMessages()
       await router.push(`/articles/${props.id}`)
     }
   }
   isBusy.value = false
-}
-
-/** The API only posts it when this is the first time that it is published. */
-async function post() {
-  try {
-    const { isPosted } = await call<{ isPosted: boolean }>('POST', `/articles/${props.id}/post`)
-    if (isPosted) showMessage('Posted in Discord')
-  } catch (e) {
-    showMessage(`The article is online, but not posted in Discord. ${(e as Error).message} To try again, unpublish it and publish it again.`, true)
-  }
 }
 
 async function remove() {

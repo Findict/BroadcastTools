@@ -1,3 +1,4 @@
+import type { Notifications } from './messages'
 import type { Posting } from './stories'
 
 /** What the API sends to the site, and the other way around. */
@@ -76,24 +77,6 @@ export interface Result {
   status: ResultStatus
   fastestLap: boolean
   teamId: number | null
-}
-
-export interface DiscordServer {
-  name: string
-  channels: { id: string; name: string }[]
-}
-
-/** The bot that posts new articles, for admins. */
-export interface DiscordSettings {
-  hasToken: boolean
-  /** To add the bot to a server. */
-  inviteUrl: string
-  /** Null when nothing is posted. */
-  channelId: string | null
-  /** Where the bot is. */
-  servers: DiscordServer[]
-  /** Why the servers are not known. */
-  error: string | null
 }
 
 /** The numbers of articles and steward reports that are not published yet, but can be before the site is built again. */
@@ -208,6 +191,8 @@ export interface Me {
   driverRequest: DriverRequest | null
   /** For the race reports that drivers write themselves. */
   posting: Posting
+  /** What they get private messages about. Null without a confirmed driver profile. */
+  notifications: Notifications | null
   todo: Todo
 }
 
@@ -223,7 +208,7 @@ export interface Todo {
 }
 
 /** Someone who signed in at least once, as shown to admins. */
-export interface Member extends Omit<Me, 'todo'> {
+export interface Member extends Omit<Me, 'todo' | 'notifications'> {
   username: string
   /** Set up as admin in the configuration, so this can't be changed on the site. */
   isOwner: boolean

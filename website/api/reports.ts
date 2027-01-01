@@ -2,6 +2,7 @@ import { applyOrder, findOrderError, type Place } from '../shared/finalOrder'
 import type { Report, ResultStatus } from '../shared/league'
 import { done, Fields, HttpError, json, now, readBody, type Context, type Env } from './http'
 import { changed, created, id, ORDER, readRows, readVideo, save } from './league'
+import { announce, announceInvestigation } from './messages'
 
 interface ReportRow {
   id: number
@@ -71,9 +72,13 @@ export async function addReport(context: Context) {
       context.env,
       DB.prepare('INSERT INTO reports (race_id, created_at) VALUES (?, ?) RETURNING id').bind(raceId, now()),
       DB.prepare(`INSERT INTO report_drivers ${REPORT_DRIVERS} SELECT (SELECT MAX(id) FROM reports), ${DRIVER_VALUES} FROM json_each(?)`).bind(drivers),
+      ...announceInvestigation(context, readIds(drivers)),
     ),
   )
 }
+
+/** Of the JSON of readDrivers. */
+const readIds = (drivers: string) => (JSON.parse(drivers) as { driverId: number }[]).map((d) => d.driverId)
 
 const readPlaces = (body: Fields, name: string) =>
   body.list(name, 'The order of the race', 200).map((value): Place => {
@@ -131,12 +136,17 @@ export async function editReport(context: Context) {
 
   const order = isPublished || report.publishedAt !== null ? await readOrder(context.env, report.raceId, body) : []
 
+  // Those who were not in this investigation yet.
+  const added = report.publishedAt === null && !isPublished ? readIds(drivers).filter((driverId) => !report.drivers.some((d) => d.driverId === driverId)) : []
+
   await save(
     context.env,
     DB.prepare('UPDATE reports SET video_id = ?, description = ?, verdict = ?, published_at = ? WHERE id = ?').bind(readVideo(body), description, verdict, isPublished ? (report.publishedAt ?? now()) : null, report.id),
     DB.prepare('DELETE FROM report_drivers WHERE report_id = ?').bind(report.id),
     DB.prepare(`INSERT INTO report_drivers ${REPORT_DRIVERS} SELECT ?1, ${DRIVER_VALUES} FROM json_each(?2)`).bind(report.id, drivers),
     ...order,
+    ...announce(context, 'report'),
+    ...announceInvestigation(context, added, report.id),
   )
   return done()
 }

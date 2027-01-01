@@ -3,6 +3,7 @@ import { computed, ref } from 'vue'
 import { useRouter } from 'vue-router'
 import { call } from '../api'
 import { formatDate, isUpcoming, seasonName } from '../format'
+import { sendMessages } from '../messages'
 import { useLeague } from '../store'
 import FlagIcon from './FlagIcon.vue'
 import FormDialog from './FormDialog.vue'
@@ -49,6 +50,7 @@ async function submit() {
 
 function onClose() {
   emit('close')
+  if (added) void sendMessages()
   if (added && opensReport.value) void router.push(`/manage/reports/${added}`)
 }
 </script>

@@ -1,21 +1,32 @@
 import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest'
 import type { Draft } from '../shared/articles'
-import type { DiscordSettings } from '../shared/league'
+import type { LeagueData } from '../shared/league'
+import type { ChannelEvent, DiscordSettings, MessageKind, PendingMessage } from '../shared/messages'
 import { BOT_TOKEN } from '../scripts/fake-discord.mjs'
 import { startApi, type Api } from './api'
 
 const NEWS = '300000000000000003'
+const SPEEDY = '100000000000000002'
+/** Discord refuses private messages for this one. */
+const ROOKIE = '100000000000000003'
 
 let api: Api
 let boss: string
 
 const settings = async (): Promise<DiscordSettings> => (await api.call('GET', '/api/discord', undefined, boss)).body
-const choose = (channelId: string | null) => api.call('PUT', '/api/discord/channel', { channelId }, boss)
+const choose = (channelId: string | null, event: ChannelEvent = 'article') => api.call('PUT', `/api/discord/channels/${event}`, { channelId }, boss)
+const test = (event: ChannelEvent = 'article', subjectId: number | null = null) => api.call('POST', '/api/discord/test', { event, subjectId }, boss)
 const add = async () => (await api.call('POST', '/api/articles', { title: 'News' }, boss)).body.id as number
 const draft = async (id: number): Promise<Draft> => (await api.call('GET', `/api/drafts/${id}`, undefined, boss)).body
 const edit = async (id: number, isPublished: boolean, body = {}) =>
   api.call('PUT', `/api/articles/${id}`, { title: 'News', text: 'Text', about: [], revision: (await draft(id)).revision, isPublished, ...body }, boss)
-const post = async (id: number) => api.call('POST', `/api/articles/${id}/post`, undefined, boss)
+const pending = async (token = boss): Promise<PendingMessage[]> => (await api.call('GET', '/api/messages', undefined, token)).body
+/** What the site does after every change. */
+async function deliver(picture?: Uint8Array) {
+  for (const { id } of await pending()) await api.call('POST', `/api/messages/${id}/send`, picture, boss)
+}
+const league = async (): Promise<LeagueData> => (await api.call('GET', '/api/league')).body
+const JPEG = new Uint8Array([0xff, 0xd8, 0xff, 0xe0])
 
 beforeAll(async () => {
   api = await startApi()
@@ -31,8 +42,8 @@ afterAll(() => api.stop())
 
 describe('the channel of the bot', () => {
   it('can be any text channel of its servers, in the order of Discord', async () => {
-    const { servers, channelId, inviteUrl, hasToken, error } = await settings()
-    expect([channelId, hasToken, error]).toEqual([null, true, null])
+    const { servers, channels, inviteUrl, hasToken, error } = await settings()
+    expect([channels, hasToken, error]).toEqual([{ article: null, results: null, report: null }, true, null])
     expect(servers.map((s) => [s.name, s.channels.map((c) => c.name)])).toEqual([
       ['Test group', ['announcements', 'general', 'website-news', 'no-access']],
       ['Another server', ['news']],
@@ -40,8 +51,10 @@ describe('the channel of the bot', () => {
     expect(new URL(inviteUrl).searchParams.get('permissions')).toBe('19456')
 
     expect((await choose(NEWS)).status).toBe(204)
-    expect((await settings()).channelId).toBe(NEWS)
-    expect((await api.call('POST', '/api/discord/test', undefined, boss)).status).toBe(204)
+    expect((await settings()).channels.article).toBe(NEWS)
+    expect((await settings()).channels).toEqual({ article: NEWS, results: null, report: null })
+    expect((await test()).status).toBe(204)
+    expect((await test('results')).status).toBe(409)
     expect(api.messages).toMatchObject([{ channel: 'website-news', allowed_mentions: { parse: [] } }])
   })
 
@@ -52,20 +65,20 @@ describe('the channel of the bot', () => {
     const refused = await choose('300000000000000006')
     expect([refused.status, refused.body.error]).toEqual([502, expect.stringContaining('not allowed')])
     expect((await choose('123')).body.error).toContain('no longer exists')
-    expect((await settings()).channelId).toBe(NEWS)
+    expect((await settings()).channels.article).toBe(NEWS)
   })
 
   it('can always be turned off, also when Discord refuses the bot', async () => {
     await choose(NEWS)
     api.env.DISCORD_BOT_TOKEN = 'wrong'
-    expect(await settings()).toMatchObject({ channelId: NEWS, servers: [], error: expect.stringContaining('token') })
+    expect(await settings()).toMatchObject({ channels: { article: NEWS }, servers: [], error: expect.stringContaining('token') })
     expect((await choose(null)).status).toBe(204)
-    expect((await settings()).channelId).toBeNull()
+    expect((await settings()).channels.article).toBeNull()
 
     api.env.DISCORD_BOT_TOKEN = undefined
     expect(await settings()).toMatchObject({ hasToken: false, error: null })
     expect((await choose(NEWS)).status).toBe(409)
-    expect((await api.call('POST', '/api/discord/test', undefined, boss)).status).toBe(409)
+    expect((await test()).status).toBe(409)
   })
 
   it('and the token are not in what visitors get', async () => {
@@ -80,14 +93,17 @@ describe('a new article', () => {
   it('is posted once, whatever happens to it after that', async () => {
     await choose(NEWS)
     const id = await add()
-    expect((await post(id)).body).toEqual({ isPosted: false })
+    expect(await pending()).toEqual([])
     expect((await draft(id)).willBePosted).toBe(true)
 
-    // The site makes the picture first.
-    await api.call('PUT', `/api/articles/${id}/preview`, new Uint8Array([0xff, 0xd8, 0xff, 0xe0]), boss)
     await edit(id, true, { title: 'A *new* @everyone', text: 'Read [this](https://a.test) first.' })
-    const answers = await Promise.all([post(id), post(id)])
-    expect(answers.map((a) => a.body.isPosted).sort()).toEqual([false, true])
+    const [message, ...others] = await pending()
+    expect([message, others]).toEqual([{ id: expect.any(Number), kind: 'article', subjectId: id, driverId: null, hasPreview: false }, []])
+    await api.call('PUT', `/api/articles/${id}/preview`, JPEG, boss)
+    expect(await pending()).toEqual([{ ...message, hasPreview: true }])
+
+    const answers = await Promise.all([1, 2].map(() => api.call('POST', `/api/messages/${message.id}/send`, undefined, boss)))
+    expect(answers.map((a) => a.body.isSent).sort()).toEqual([false, true])
     expect(api.messages).toHaveLength(1)
     expect(api.messages[0]).toMatchObject({
       channel: 'website-news',
@@ -107,11 +123,10 @@ describe('a new article', () => {
     expect(Object.keys(api.messages[0]).sort()).toEqual(['allowed_mentions', 'channel', 'embeds', 'enforce_nonce', 'nonce'])
 
     await edit(id, true, { text: 'Corrected' })
-    expect((await post(id)).body.isPosted).toBe(false)
     await edit(id, false)
     expect((await draft(id)).willBePosted).toBe(false)
     await edit(id, true)
-    expect((await post(id)).body.isPosted).toBe(false)
+    expect(await pending()).toEqual([])
     expect(api.messages).toHaveLength(1)
   })
 
@@ -119,38 +134,240 @@ describe('a new article', () => {
     await choose(NEWS)
     await api.env.DB.prepare('UPDATE site_settings SET logo_id = (SELECT MIN(id) FROM logos)').run()
     const { version } = (await api.env.DB.prepare('SELECT version FROM logos ORDER BY id LIMIT 1').first<{ version: string }>())!
-    await api.call('POST', '/api/discord/test', undefined, boss)
+    await test()
     expect(api.messages[0].embeds[0].author.icon_url).toBe(`https://api.test/api/logos/${version}`)
-  })
-
-  it('can be tried again when Discord refused it', async () => {
-    await choose(NEWS)
-    const id = await add()
-    await edit(id, true)
-    api.env.DISCORD_BOT_TOKEN = 'wrong'
-    expect((await post(id)).status).toBe(502)
-    api.env.DISCORD_BOT_TOKEN = BOT_TOKEN
-    expect((await post(id)).body.isPosted).toBe(true)
-    expect(api.messages).toHaveLength(1)
   })
 
   it('can be shown as a test, without counting as posted', async () => {
     await choose(NEWS)
     const id = await add()
     await edit(id, true, { title: 'Newest' })
-    await api.env.DB.prepare('UPDATE articles SET published_at = 9999999999 WHERE id = ?').bind(id).run()
-    expect((await api.call('POST', '/api/discord/test', undefined, boss)).status).toBe(204)
+    expect((await test('article', id)).status).toBe(204)
     expect(api.messages[0]).toMatchObject({ embeds: [{ title: 'Newest' }] })
-    expect((await post(id)).body.isPosted).toBe(true)
+    await deliver()
+    expect(api.messages).toHaveLength(2)
   })
 
   it('is not new any more when there was no channel at the time', async () => {
     await choose(null)
     const id = await add()
     await edit(id, true)
-    expect((await post(id)).body.isPosted).toBe(false)
     await choose(NEWS)
-    expect((await post(id)).body.isPosted).toBe(false)
+    await edit(id, false)
+    await edit(id, true)
+    expect(await pending()).toEqual([])
+  })
+
+  it('is not posted when it is offline again, or the channel is turned off', async () => {
+    await choose(NEWS)
+    const [first, second] = [await add(), await add()]
+    await edit(first, true)
+    await edit(first, false)
+    await deliver()
+    await edit(second, true)
+    await choose(null)
+    await deliver()
+    expect([api.messages, await pending()]).toEqual([[], []])
+  })
+
+  it('is tried again later when Discord refused it, without any browser', async () => {
+    await choose(NEWS)
+    await edit(await add(), true, { title: 'Later' })
+    const [{ id }] = await pending()
+    const age = (minutes: number) => api.env.DB.prepare('UPDATE messages SET created_at = unixepoch() - ? WHERE id = ?').bind(minutes * 60, id).run()
+
+    api.env.DISCORD_BOT_TOKEN = 'wrong'
+    expect((await api.call('POST', `/api/messages/${id}/send`, undefined, boss)).status).toBe(502)
+    api.env.DISCORD_BOT_TOKEN = BOT_TOKEN
+    // Not at every visit.
+    expect(await pending()).toEqual([])
+    await age(15)
+    await api.runSchedule()
     expect(api.messages).toEqual([])
+    await age(25)
+    await api.runSchedule()
+    await api.runSchedule()
+    expect(api.messages).toMatchObject([{ embeds: [{ title: 'Later' }] }])
+  })
+
+  it('can only be sent by who may publish it', async () => {
+    await choose(NEWS)
+    await edit(await add(), true)
+    const [{ id }] = await pending()
+    const speedy = await api.signIn(SPEEDY)
+    expect(await pending(speedy)).toEqual([])
+    expect((await api.call('POST', `/api/messages/${id}/send`, undefined, speedy)).status).toBe(403)
+    expect((await api.call('GET', '/api/messages')).status).toBe(401)
+    expect((await api.call('POST', `/api/messages/${id}/send`, new Uint8Array([1, 2, 3]), boss)).status).toBe(400)
+    await deliver()
+    expect(api.messages).toHaveLength(1)
+  })
+})
+
+/** A race that is over, with the drivers of its season, and no results yet. */
+async function addRace(daysAgo = 1) {
+  const data = await league()
+  const seasonId = data.races.find((r) => data.results.some((x) => x.raceId === r.id))!.seasonId
+  const startTime = new Date(Date.now() - daysAgo * 86_400_000).toISOString().slice(0, 19).replace('T', ' ')
+  const { body } = await api.call('POST', '/api/races', { seasonId, title: 'Test Grand Prix', roundNumber: 90 + daysAgo, flagCode: 'nl', laps: 10, startTime, scoringTableId: data.scoringTables[0].id, video: '' }, boss)
+  return { id: body.id as number, driverIds: data.entries.filter((e) => e.seasonId === seasonId).map((e) => e.driverId) }
+}
+
+const setResults = (raceId: number, driverIds: number[], last: 'finished' | 'dnf' = 'finished') =>
+  api.call('PUT', `/api/races/${raceId}/results`, { results: driverIds.map((driverId, i) => ({ driverId, teamId: null, position: i + 1, status: i === driverIds.length - 1 ? last : 'finished', fastestLap: false })) }, boss)
+
+/** Makes someone this driver, who wants to hear about these things. */
+async function listen(discordId: string, driverId: number, kinds: MessageKind[]) {
+  const token = await api.signIn(discordId)
+  await api.env.DB.prepare("DELETE FROM claims WHERE driver_id = ?1 OR user_id = (SELECT id FROM users WHERE discord_id = ?2)").bind(driverId, discordId).run()
+  await api.env.DB.prepare("INSERT INTO claims (user_id, driver_id, status, created_at) SELECT id, ?, 'confirmed', 0 FROM users WHERE discord_id = ?").bind(driverId, discordId).run()
+  const answer = await api.call('PUT', '/api/me/notifications', { article: false, results: false, investigation: false, report: false, ...Object.fromEntries(kinds.map((k) => [k, true])) }, token)
+  expect(answer.status).toBe(204)
+  return token
+}
+
+describe('results', () => {
+  it('are posted once, with who was on the podium', async () => {
+    await choose(NEWS, 'results')
+    const { id, driverIds } = await addRace()
+    expect(await pending()).toEqual([])
+    await setResults(id, driverIds.slice(0, 5))
+    await api.call('PUT', `/api/races/${id}/preview`, JPEG, boss)
+    await deliver()
+    const { drivers } = await league()
+    const names = driverIds.slice(0, 3).map((d) => drivers.find((x) => x.id === d)!.name.replace(/[\\*_~`|[\]<>#]/g, '\\$&'))
+    expect(api.messages).toMatchObject([
+      {
+        channel: 'website-news',
+        embeds: [
+          {
+            title: expect.stringMatching(/^Results: Test Grand Prix, /),
+            url: `https://site.test/league/races/${id}`,
+            description: names.map((n, i) => `**${i + 1}.** ${n}`).join('\n'),
+            image: { url: expect.stringContaining(`https://api.test/api/previews/races/${id}?v=`) },
+          },
+        ],
+      },
+    ])
+    expect((await api.send(`/api/previews/races/${id}`)).headers.get('Content-Type')).toBe('image/jpeg')
+
+    await setResults(id, driverIds.slice(0, 6))
+    await setResults(id, [])
+    await setResults(id, driverIds.slice(0, 6))
+    expect(await pending()).toEqual([])
+  })
+
+  it('of long ago are not news', async () => {
+    await choose(NEWS, 'results')
+    const { id, driverIds } = await addRace(20)
+    await setResults(id, driverIds.slice(0, 5))
+    expect(await pending()).toEqual([])
+  })
+
+  it('go to the drivers who want that, with their own picture', async () => {
+    await choose(null, 'results')
+    const { id, driverIds } = await addRace()
+    const speedy = await listen(SPEEDY, driverIds[3], ['results'])
+    await listen('100000000000000001', driverIds[1], ['article', 'investigation', 'report'])
+    await setResults(id, driverIds.slice(0, 5))
+    expect(await pending()).toMatchObject([{ kind: 'results', subjectId: id, driverId: driverIds[3] }])
+    expect(await pending(speedy)).toEqual([])
+    await deliver(JPEG)
+    expect(api.messages).toMatchObject([{ to: 'speedy', file: 'picture.jpg', embeds: [{ description: 'You finished **4th** of 5.', image: { url: 'attachment://picture.jpg' } }] }])
+
+    const next = await addRace(2)
+    await setResults(next.id, driverIds.slice(0, 4), 'dnf')
+    await deliver()
+    expect(api.messages[1]).toMatchObject({ to: 'speedy', embeds: [{ description: 'You did not finish, and are classified **4th** of 4.' }] })
+    expect(api.messages[1].embeds[0].image).toBeUndefined()
+  })
+})
+
+describe('steward reports', () => {
+  const body = (driverIds: number[], isPublished: boolean) => ({
+    drivers: driverIds.map((driverId, i) => ({ driverId, penalty: i === 0 ? '5 places' : '', dropped: 0, isDisqualified: false })),
+    video: '', description: 'They touched.', verdict: 'Too late on the brakes.', isPublished,
+  })
+
+  it('tell the drivers when it starts and ends, and the channel only when it ends', async () => {
+    await choose(NEWS, 'report')
+    const { id: raceId, driverIds } = await addRace()
+    const [first, second, third] = driverIds
+    await listen(SPEEDY, first, ['investigation', 'report'])
+    await listen('100000000000000001', second, ['investigation', 'report'])
+
+    const { id } = (await api.call('POST', `/api/races/${raceId}/reports`, { drivers: [{ driverId: first }] }, boss)).body
+    expect(await pending()).toMatchObject([{ kind: 'investigation', subjectId: id, driverId: first }])
+    await deliver(JPEG)
+    expect(api.messages).toMatchObject([{ to: 'speedy', file: 'picture.jpg', embeds: [{ title: expect.stringMatching(/^Under investigation: Test Grand Prix/), url: `https://site.test/league/races/${raceId}` }] }])
+
+    // Only who is new in it hears about it.
+    await api.call('PUT', `/api/reports/${id}`, body([first, second, third], false), boss)
+    await api.call('PUT', `/api/reports/${id}`, body([first, second, third], false), boss)
+    await deliver()
+    expect(api.messages.slice(1)).toMatchObject([{ to: 'boss' }])
+    // Nothing that only the stewards may know.
+    expect(JSON.stringify(api.messages)).not.toMatch(/5 places|touched|brakes/)
+
+    api.messages.length = 0
+    expect((await api.call('PUT', `/api/reports/${id}`, body([first, second, third], true), boss)).status).toBe(204)
+    await deliver()
+    const [inChannel, ...own] = api.messages
+    expect(inChannel).toMatchObject({ channel: 'website-news', embeds: [{ url: `https://site.test/league/reports/${id}`, description: expect.stringContaining(': **5 places**\n') }] })
+    expect(own.map((m) => [m.to, m.embeds[0].description.replace(/^.*closed\. /, '')]).sort()).toEqual([['boss', 'You got no penalty.'], ['speedy', 'Your penalty: **5 places**.']])
+
+    await api.call('PUT', `/api/reports/${id}`, body([first, second], true), boss)
+    await api.call('PUT', `/api/reports/${id}`, body([first, second], false), boss)
+    await api.call('PUT', `/api/reports/${id}`, body([first, second], true), boss)
+    expect(await pending()).toEqual([])
+  })
+})
+
+describe('private messages', () => {
+  it('are only for confirmed drivers, and off at first', async () => {
+    const rookie = await api.signIn(ROOKIE)
+    const me = async () => (await api.call('GET', '/api/me', undefined, rookie)).body.notifications
+    expect(await me()).toBeNull()
+    expect((await api.call('PUT', '/api/me/notifications', { article: true, results: true, investigation: true, report: true }, rookie)).status).toBe(409)
+    expect((await api.call('POST', '/api/me/notifications/test', undefined, rookie)).status).toBe(409)
+
+    const { drivers } = await league()
+    await api.env.DB.prepare("INSERT INTO claims (user_id, driver_id, status, created_at) SELECT id, ?, 'provisional', 0 FROM users WHERE discord_id = ?").bind(drivers.at(-1)!.id, ROOKIE).run()
+    expect(await me()).toBeNull()
+    await api.env.DB.prepare("UPDATE claims SET status = 'confirmed' WHERE driver_id = ?").bind(drivers.at(-1)!.id).run()
+    expect(await me()).toEqual({ article: false, results: false, investigation: false, report: false, isBlocked: false })
+
+    api.env.DISCORD_BOT_TOKEN = undefined
+    expect(await me()).toBeNull()
+  })
+
+  it('about an article go to the drivers in it', async () => {
+    await choose(null)
+    const { drivers } = await league()
+    await listen(SPEEDY, drivers[0].id, ['article'])
+    const [about, other] = [await add(), await add()]
+    await edit(other, true)
+    await edit(about, true, { text: 'Well driven.', about: [{ type: 'driver', id: drivers[0].id }] })
+    await deliver()
+    expect(api.messages).toMatchObject([{ to: 'speedy', embeds: [{ url: `https://site.test/league/articles/${about}`, description: '**There is a new article about you.**\nWell driven.' }] }])
+  })
+
+  it('tell on the site when Discord refuses them, and are not tried again', async () => {
+    const { drivers } = await league()
+    const rookie = await listen(ROOKIE, drivers[1].id, ['article'])
+    const id = await add()
+    await edit(id, true, { about: [{ type: 'driver', id: drivers[1].id }] })
+    await deliver()
+    expect(await api.env.DB.prepare('SELECT COUNT(*) AS n FROM messages WHERE sent_at IS NULL AND failed_at IS NULL').first()).toEqual({ n: 0 })
+    expect((await api.call('GET', '/api/me', undefined, rookie)).body.notifications).toMatchObject({ article: true, isBlocked: true })
+    expect((await api.call('POST', '/api/me/notifications/test', undefined, rookie)).status).toBe(502)
+    expect((await api.call('POST', '/api/me/notifications/test', undefined, rookie)).status).toBe(429)
+  })
+
+  it('can be tried out', async () => {
+    const { drivers } = await league()
+    const speedy = await listen(SPEEDY, drivers[0].id, [])
+    expect((await api.call('POST', '/api/me/notifications/test', undefined, speedy)).status).toBe(204)
+    expect(api.messages).toMatchObject([{ to: 'speedy', embeds: [{ title: 'This works!' }] }])
   })
 })

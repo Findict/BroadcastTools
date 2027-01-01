@@ -2,7 +2,7 @@
 import { defineAsyncComponent, reactive, ref } from 'vue'
 import { call } from '../../api'
 import AppIcon from '../../components/AppIcon.vue'
-import DiscordChannel from '../../components/DiscordChannel.vue'
+import DiscordBot from '../../components/DiscordBot.vue'
 import LogoDialog from '../../components/LogoDialog.vue'
 import LogoPicker from '../../components/LogoPicker.vue'
 import { save, useLeague } from '../../store'
@@ -40,7 +40,7 @@ async function submit() {
       <p class="muted small">Make sure that the invitation never expires. Every Discord button on this site uses it.</p>
       <p><button class="button primary" :disabled="isBusy">Save</button></p>
     </form>
-    <DiscordChannel :key="botVersion" />
+    <DiscordBot :key="botVersion" />
     <component :is="TestBot" v-if="TestBot" @changed="botVersion++" />
     <LogoDialog v-if="isAdding" :logo="null" @added="(id) => (form.logoId = id)" @close="isAdding = false" />
   </div>

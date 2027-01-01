@@ -7,6 +7,7 @@ import AppIcon from '../../components/AppIcon.vue'
 import FlagIcon from '../../components/FlagIcon.vue'
 import { byPosition } from '../../../shared/finalOrder'
 import { seasonName } from '../../format'
+import { sendMessages } from '../../messages'
 import { save, useLeague } from '../../store'
 import NotFoundPage from '../NotFoundPage.vue'
 
@@ -67,6 +68,7 @@ async function submit() {
   const isDone = await save(() => call('PUT', `/races/${props.id}/results`, { results: rows.value }), 'Results saved')
   isBusy.value = false
   if (!isDone) return
+  void sendMessages()
   saved.value = JSON.stringify(rows.value)
   await router.push(`/races/${props.id}`)
 }
