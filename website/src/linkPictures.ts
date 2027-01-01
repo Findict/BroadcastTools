@@ -99,7 +99,7 @@ export function createPainter(league: League | undefined, files: Files) {
       const s = Math.min(size, (size * room) / width(size))
       const w = width(s)
       const [height, middle] = [s * 1.3, y - s * 0.35]
-      c.fillStyle = isPenalty ? '#c9342a' : '#f4cf6d'
+      c.fillStyle = isPenalty ? '#c9342a' : '#f28c28'
       c.beginPath()
       c.roundRect(x, middle - height / 2, w, height, height / 2)
       c.fill()

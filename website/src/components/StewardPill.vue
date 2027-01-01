@@ -19,7 +19,7 @@ defineProps<{ text: string; isPenalty?: boolean }>()
   max-width: 100%;
   padding-left: 0.3rem;
   color: #2e2003;
-  background: var(--gold);
+  background: #f28c28;
 }
 
 .pill > span {
