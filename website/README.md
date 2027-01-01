@@ -138,7 +138,7 @@ Drivers with a confirmed profile choose under **Me → Notifications** what they
 - an article about them
 - the results of a race that they were in, with a picture of their own result and the new standings
 - an investigation that involves them, when it starts
-- the report of that investigation, with their own penalty
+- the report of that investigation, with only their own penalty
 
 Everything is only sent the first time. Changing it or publishing it again sends nothing, and unpublishing it doesn't remove a message.
 

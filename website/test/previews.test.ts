@@ -48,7 +48,7 @@ describe('link previews', () => {
     expect(previews.get('seasons/1')!.description).toBe('Leader: Ann with 10 points. Leading team: Team. 2 races, Jan – Jul 2027.')
     expect(previews.get('races/1')!.description).toBe('1. Ann, 2. Bob. 31 Jan 2027. Round 1 of 2, 30 laps.')
     expect(previews.get('races/2')!.description).toBe('4 Jul 2027, 19:00 CEST. Round 2 of 2, 30 laps.')
-    expect(previews.get('reports/7')).toMatchObject({ title: 'Steward report: First, Season 1', description: 'Bob: no penalty. Ann: 5 seconds.' })
+    expect(previews.get('reports/7')).toMatchObject({ title: 'Steward report: First, Season 1', description: 'Penalty: Ann, 5 seconds.' })
     expect(previews.get('drivers/1')!.description).toBe('Team in Season 1. 1 win, 1 podium, 1 race.')
     expect(previews.get('drivers/3')!.description).toBe('Team in Season 1. Has not raced yet.')
   })

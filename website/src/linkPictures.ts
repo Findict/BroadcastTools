@@ -18,8 +18,8 @@ export type Subject =
   | { type: 'site' }
   | { type: 'driver'; career: Career }
   | { type: 'race'; view: SeasonView; race: Race }
-  /** Also an investigation, for the drivers in it. */
-  | { type: 'report'; view: SeasonView; race: Race; report: ReportSummary }
+  /** Also an investigation, for the drivers in it. With a driver, it is what the report means for that one. */
+  | { type: 'report'; view: SeasonView; race: Race; report: ReportSummary; driverId?: number }
   /** How one driver did, with the standings after it. Only for that driver. */
   | { type: 'result'; view: SeasonView; race: Race; result: ScoredResult }
   | { type: 'season'; view: SeasonView }
@@ -221,34 +221,35 @@ export function createPainter(league: League | undefined, files: Files) {
       shadow(8, 0.7, 3)
       write(race.title, SIDE, 98, 68, ROOM - 290, 'white', heavy)
       // What it is about, so the largest of all.
-      const penalties = [...new Set(report.drivers.flatMap((d) => d.penalty ?? []))]
-      if (report.isDraft) pill('Under investigation', SIDE, 200, 84, ROOM - 290, false)
-      else if (penalties.length > 0) pill(penalties.length === 1 ? penalties[0] : plural(report.drivers.filter((d) => d.penalty).length, 'penalty', 'penalties'), SIDE, 200, 84, ROOM - 290, true)
-      else write('No penalty', SIDE, 200, 100, ROOM - 290, 'white', heavy)
+      const own = report.drivers.find((d) => d.driverId === subject.driverId)
+      const punished = report.drivers.filter((d) => d.penalty !== null)
+      const [text, isPenalty] = own?.penalty ? [own.penalty, true] : punished.length === 0 ? ['No Further Action', false] : own ? ['Investigation Concluded', false] : ['Penalty', true]
+      if (report.isDraft || isPenalty) pill(report.isDraft ? 'Under investigation' : text, SIDE, 200, 84, ROOM - 290, !report.isDraft)
+      else write(text, SIDE, 200, 100, ROOM - 290, 'white', heavy)
       shadow(8, 0.7, 3)
       write(when(race, view, true), SIDE, 274, 38, ROOM - 290, LABEL, semibold)
       noShadow()
 
-      // Those with a penalty matter most, when there are too many to show.
-      const drivers = report.drivers.toSorted((a, b) => Number(a.penalty === null) - Number(b.penalty === null))
-      const shown = drivers.length > 4 ? drivers.slice(0, 3) : drivers
-      const rows = drivers.length > 4 ? 4 : drivers.length
-      const [size, step] = rows <= 2 ? [64, 92] : rows === 3 ? [54, 70] : [46, 56]
+      // Everyone who was involved, or for everyone else only those who got a penalty. Names fit in columns, but a penalty needs the width.
+      const hasPenalties = !own && !report.isDraft && punished.length > 0
+      const drivers = hasPenalties ? punished : report.drivers
+      const columns = hasPenalties ? 1 : Math.min(Math.ceil(drivers.length / 4), 3)
+      const rows = Math.min(Math.ceil(drivers.length / columns), hasPenalties ? 6 : 4)
+      const [size, step] = rows <= 2 && columns === 1 ? [64, 92] : rows <= 3 ? [54, 70] : rows === 4 ? [46, 56] : rows === 5 ? [40, 47] : [34, 40]
+      const width = (ROOM + 36) / columns
       const top = 482 + size * 0.35 - ((rows - 1) * step) / 2
-      for (const [i, { driverId, penalty }] of shown.entries()) {
-        const y = top + i * step
+      for (const [i, { driverId, penalty }] of drivers.slice(0, columns * rows).entries()) {
+        const left = SIDE + Math.floor(i / rows) * width
+        const right = left + width - 36
+        const y = top + (i % rows) * step
         const driver = league!.drivers.get(driverId)!
-        const own = await getFlag(driver.flagCode)
+        const flag = await getFlag(driver.flagCode)
         const height = size * 0.72
-        if (own) c.drawImage(own, SIDE, y - height, (height * 4) / 3, height)
-        const x = SIDE + (height * 4) / 3 + 24
-        const end = x + write(driver.name, x, y, size, (report.isDraft ? WIDTH - SIDE : 640) - x, 'white', semibold) + 28
-        // There is no verdict yet.
-        if (report.isDraft) continue
-        if (penalty !== null) pill(penalty, end, y, size * 0.72, WIDTH - SIDE - end, true)
-        else write('No penalty', end, y, size * 0.72, WIDTH - SIDE - end, LABEL)
+        if (flag) c.drawImage(flag, left, y - height, (height * 4) / 3, height)
+        const x = left + (height * 4) / 3 + 24
+        const end = x + write(driver.name, x, y, size, (hasPenalties ? left + width * 0.55 : right) - x, 'white', semibold) + 28
+        if (hasPenalties) pill(penalty!, end, y, size * 0.72, right - end, true)
       }
-      if (shown.length < drivers.length) write(`And ${plural(drivers.length - shown.length, 'other')}`, SIDE, top + 3 * step, size * 0.8, ROOM, LABEL)
     }
 
     if (subject.type === 'result') {

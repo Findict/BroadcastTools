@@ -84,8 +84,9 @@ function describeRace(league: League, view: SeasonView, id: number) {
 
 function describeReport(league: League, { drivers }: ReportSummary) {
   const name = (id: number) => league.drivers.get(id)!.name
-  if (drivers.every((d) => d.penalty === null)) return `${drivers.map((d) => name(d.driverId)).join(', ')}: no penalty.`
-  return `${drivers.map((d) => `${name(d.driverId)}: ${d.penalty ?? 'no penalty'}`).join('. ')}.`
+  const punished = drivers.filter((d) => d.penalty !== null)
+  if (punished.length === 0) return `No further action: ${drivers.map((d) => name(d.driverId)).join(', ')}.`
+  return `Penalty: ${punished.map((d) => `${name(d.driverId)}, ${d.penalty}`).join('. ')}.`
 }
 
 function describeDriver(career: Career) {

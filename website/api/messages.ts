@@ -299,10 +299,17 @@ async function describeReport(env: Env, reportId: number, driverId: number | nul
 
   const own = rows.find((r) => r.id === driverId)
   if (driverId !== null && !own) return null
-  const text = own
-    ? `The investigation in which you were involved is closed. ${own.penalty === null ? 'You got no penalty.' : `Your penalty: **${escape(own.penalty)}**.`}`
-    : rows.map((r) => `${escape(r.name)}: ${r.penalty === null ? 'no penalty' : `**${escape(r.penalty)}**`}`).join('\n')
-  return { title: `Steward report: ${raceTitle(race)}`, path: `/reports/${reportId}`, text, picture: rows[0].hasPreview ? previewUrl(origin, 'reports', reportId) : null }
+  const punished = rows.filter((r) => r.penalty !== null)
+  const text =
+    punished.length === 0
+      ? `**No further action**\n${rows.map((r) => escape(r.name)).join(', ')}`
+      : !own
+        ? `**Penalty**\n${punished.map((r) => `${escape(r.name)}: ${escape(r.penalty!)}`).join('\n')}`
+        : own.penalty === null
+          ? '**Investigation concluded**'
+          : `Your penalty: **${escape(own.penalty)}**`
+  // The picture for everyone is about the penalties of others, which is not what a driver gets to hear.
+  return { title: `Steward report: ${raceTitle(race)}`, path: `/reports/${reportId}`, text, picture: !own && rows[0].hasPreview ? previewUrl(origin, 'reports', reportId) : null }
 }
 
 // Trying it out

@@ -313,8 +313,19 @@ describe('steward reports', () => {
     expect((await api.call('PUT', `/api/reports/${id}`, body([first, second, third], true), boss)).status).toBe(204)
     await deliver()
     const [inChannel, ...own] = api.messages
-    expect(inChannel).toMatchObject({ channel: 'website-news', embeds: [{ url: `https://site.test/league/reports/${id}`, description: expect.stringContaining(': **5 places**\n') }] })
-    expect(own.map((m) => [m.to, m.embeds[0].description.replace(/^.*closed\. /, '')]).sort()).toEqual([['boss', 'You got no penalty.'], ['speedy', 'Your penalty: **5 places**.']])
+    expect(inChannel).toMatchObject({ channel: 'website-news', embeds: [{ url: `https://site.test/league/reports/${id}`, description: expect.stringMatching(/^\*\*Penalty\*\*\n[^\n]+: 5 places$/) }] })
+    expect(own.map((m) => [m.to, m.embeds[0].description, m.embeds[0].image]).sort()).toEqual([['boss', '**Investigation concluded**', undefined], ['speedy', 'Your penalty: **5 places**', undefined]])
+
+    // Without any penalty it is the same for everyone.
+    api.messages.length = 0
+    const other = (await api.call('POST', `/api/races/${raceId}/reports`, { drivers: [{ driverId: first }, { driverId: second }] }, boss)).body.id
+    await deliver()
+    api.messages.length = 0
+    const clean = body([first, second], true)
+    await api.call('PUT', `/api/reports/${other}`, { ...clean, drivers: clean.drivers.map((d) => ({ ...d, penalty: '' })) }, boss)
+    await deliver(JPEG)
+    expect(api.messages.map((m) => m.to ?? m.channel).sort()).toEqual(['boss', 'speedy', 'website-news'])
+    for (const m of api.messages) expect(m.embeds[0].description).toMatch(/^\*\*No further action\*\*\n.+, .+$/)
 
     await api.call('PUT', `/api/reports/${id}`, body([first, second], true), boss)
     await api.call('PUT', `/api/reports/${id}`, body([first, second], false), boss)

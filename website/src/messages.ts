@@ -25,11 +25,11 @@ function getSubject(kind: PendingMessage['kind'], id: number): Subject | undefin
   return report ? { type: 'report', view, race, report } : { type: 'race', view, race }
 }
 
-/** What is in the picture that is only for this driver. Messages about articles and reports have none. */
+/** What is in the picture that is only for this driver. Messages about articles have none. */
 function getOwnSubject({ kind, subjectId, driverId }: PendingMessage): Subject | undefined {
   if (driverId === null) return undefined
   const subject = getSubject(kind, subjectId)
-  if (kind === 'investigation') return subject
+  if (subject?.type === 'report') return { ...subject, driverId }
   const result = kind === 'results' ? league.value!.getResults(subjectId).find((r) => r.driverId === driverId) : undefined
   return result && subject?.type === 'race' ? { ...subject, type: 'result', result } : undefined
 }
