@@ -3,6 +3,7 @@ import { ref } from 'vue'
 import { useRoute } from 'vue-router'
 import type { ScoredResult } from '../../shared/standings'
 import AppDialog from './AppDialog.vue'
+import StewardPill from './StewardPill.vue'
 
 /** What the stewards have to say about a result: the penalty, or that they are still looking at it. */
 const props = defineProps<{ result: ScoredResult; name: string }>()
@@ -16,9 +17,9 @@ const linkTo = (reportId: number) => (route.path === `/races/${props.result.race
 
 <template>
   <span class="note">
-    <span v-if="result.isInvestigated" class="badge investigated">Under investigation</span>
-    <RouterLink v-if="result.penalties.length === 1" :to="linkTo(result.penalties[0].reportId)">{{ result.penalties[0].text }}</RouterLink>
-    <button v-else-if="result.penalties.length > 1" type="button" class="text-button" @click="isOpen = true">{{ result.penalties.length }} penalties</button>
+    <StewardPill v-if="result.isInvestigated" text="Under investigation" />
+    <RouterLink v-if="result.penalties.length === 1" :to="linkTo(result.penalties[0].reportId)" :aria-label="`Penalty: ${result.penalties[0].text}`"><StewardPill :text="result.penalties[0].text" is-penalty /></RouterLink>
+    <button v-else-if="result.penalties.length > 1" type="button" @click="isOpen = true"><StewardPill :text="`${result.penalties.length} penalties`" is-penalty /></button>
 
     <AppDialog v-if="isOpen" :title="`Penalties of ${name}`" @close="isOpen = false">
       <ul>
@@ -31,29 +32,50 @@ const linkTo = (reportId: number) => (route.path === `/races/${props.result.race
 <style scoped>
 .note {
   display: flex;
-  flex-wrap: wrap;
-  gap: 0.1rem 0.6rem;
+  flex: 0 1 auto;
+  gap: 0.3rem;
   align-items: center;
-  justify-self: start;
-  font-size: 0.9rem;
+  min-width: 0;
 }
 
 /* Above the link of the row itself. */
 .note > :is(a, button) {
   position: relative;
   z-index: 1;
-  min-height: 0;
-  padding: 0.25rem 0;
-  color: var(--gold);
+  display: flex;
+  min-width: 0;
+  padding: 0;
   font: inherit;
-  font-weight: 600;
-  line-height: 1.25;
-  text-decoration: underline;
+  text-decoration: none;
+  cursor: pointer;
+  background: none;
+  border: 0;
+  border-radius: 1rem;
 }
 
-.investigated {
-  color: #2e2003;
-  background: var(--gold);
+/* Easier to hit with a thumb, without making the row higher. */
+.note > :is(a, button)::after {
+  position: absolute;
+  inset: -0.6rem -0.2rem;
+  content: '';
+}
+
+.note > :is(a, button):hover {
+  filter: brightness(1.15);
+}
+
+/* On a phone there is only room for the icon. */
+@container who (max-width: 17rem) {
+  .note :deep(.pill) {
+    padding-inline: 0.3rem;
+  }
+
+  .note :deep(.pill > span) {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    clip-path: inset(50%);
+  }
 }
 
 ul {

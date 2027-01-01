@@ -5,6 +5,7 @@ import { router } from '../router'
 import { may, showMessage, useLeague } from '../store'
 import AppIcon from './AppIcon.vue'
 import RaceVideo from './RaceVideo.vue'
+import StewardPill from './StewardPill.vue'
 
 /** One published report, on its own page or on that of the race. */
 const props = defineProps<{ report: Report }>()
@@ -40,7 +41,7 @@ function copyLink() {
     </div>
     <ul v-if="report.drivers.some((d) => d.penalty || d.dropped > 0)">
       <li v-for="d in report.drivers" :key="d.driverId">
-        <strong>{{ league.drivers.get(d.driverId)?.name }}</strong>: {{ d.penalty ?? 'no penalty' }}<span v-if="d.dropped > 0" class="muted"> · dropped {{ plural(d.dropped, 'position') }}</span>
+        <strong>{{ league.drivers.get(d.driverId)?.name }}</strong><StewardPill v-if="d.penalty" :text="d.penalty" is-penalty /><span v-else class="muted">No penalty</span><span v-if="d.dropped > 0" class="muted">Dropped {{ plural(d.dropped, 'position') }}</span>
       </li>
     </ul>
   </article>
@@ -65,7 +66,17 @@ article > .spread:first-child > h2 {
 }
 
 ul {
+  display: grid;
+  gap: 0.4rem;
   margin: 0;
-  padding-left: 1.2rem;
+  padding: 0;
+  list-style: none;
+}
+
+li {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.2rem 0.5rem;
+  align-items: center;
 }
 </style>

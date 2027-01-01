@@ -90,6 +90,35 @@ export function createPainter(league: League | undefined, files: Files) {
       c.fillText(text, x, y)
       return c.measureText(text).width
     }
+    /** Like those on the site: an exclamation mark and a text. With the same baseline as a text of this size. */
+    const pill = (text: string, x: number, y: number, size: number, room: number, isPenalty: boolean) => {
+      const width = (s: number) => {
+        semibold(s)
+        return c.measureText(text).width + 1.9 * s
+      }
+      const s = Math.min(size, (size * room) / width(size))
+      const w = width(s)
+      const [height, middle] = [s * 1.3, y - s * 0.35]
+      c.fillStyle = isPenalty ? '#c9342a' : '#f4cf6d'
+      c.beginPath()
+      c.roundRect(x, middle - height / 2, w, height, height / 2)
+      c.fill()
+      noShadow()
+      const color = isPenalty ? 'white' : '#2e2003'
+      const at = x + s * 0.75
+      c.strokeStyle = c.fillStyle = color
+      c.lineWidth = s * 0.1
+      c.lineCap = 'round'
+      c.beginPath()
+      c.arc(at, middle, s * 0.38, 0, 2 * Math.PI)
+      c.moveTo(at, middle - s * 0.18)
+      c.lineTo(at, middle + s * 0.04)
+      c.stroke()
+      c.beginPath()
+      c.arc(at, middle + s * 0.2, s * 0.06, 0, 2 * Math.PI)
+      c.fill()
+      c.fillText(text, x + s * 1.4, y)
+    }
     const semibold = (size: number) => font(size, undefined, '600')
     /** Next to each other in the glass, over the whole width. */
     const facts = (items: Fact[], size: number) => {
@@ -190,9 +219,14 @@ export function createPainter(league: League | undefined, files: Files) {
       tools.glass(WIDTH, HEIGHT, 345, 62, 8)
       if (flag) tools.flagCorner(flag, WIDTH, 40)
       shadow(8, 0.7, 3)
-      write(report.isDraft ? 'Under investigation' : 'Steward report', SIDE, 94, 48, 700, LIME, semibold)
-      write(race.title, SIDE, 200, 116, ROOM - 290, 'white', heavy)
-      write(when(race, view, true), SIDE, 260, 40, ROOM - 290, LABEL, semibold)
+      write(race.title, SIDE, 98, 68, ROOM - 290, 'white', heavy)
+      // What it is about, so the largest of all.
+      const penalties = [...new Set(report.drivers.flatMap((d) => d.penalty ?? []))]
+      if (report.isDraft) pill('Under investigation', SIDE, 200, 84, ROOM - 290, false)
+      else if (penalties.length > 0) pill(penalties.length === 1 ? penalties[0] : plural(report.drivers.filter((d) => d.penalty).length, 'penalty', 'penalties'), SIDE, 200, 84, ROOM - 290, true)
+      else write('No penalty', SIDE, 200, 100, ROOM - 290, 'white', heavy)
+      shadow(8, 0.7, 3)
+      write(when(race, view, true), SIDE, 274, 38, ROOM - 290, LABEL, semibold)
       noShadow()
 
       // Those with a penalty matter most, when there are too many to show.
@@ -208,12 +242,11 @@ export function createPainter(league: League | undefined, files: Files) {
         const height = size * 0.72
         if (own) c.drawImage(own, SIDE, y - height, (height * 4) / 3, height)
         const x = SIDE + (height * 4) / 3 + 24
-        write(driver.name, x, y, size, (report.isDraft ? WIDTH - SIDE : 540) - x, 'white', semibold)
+        const end = x + write(driver.name, x, y, size, (report.isDraft ? WIDTH - SIDE : 640) - x, 'white', semibold) + 28
         // There is no verdict yet.
         if (report.isDraft) continue
-        c.textAlign = 'right'
-        write(penalty ?? 'No penalty', WIDTH - SIDE, y, size * 0.9, WIDTH - SIDE - 570, penalty === null ? LABEL : '#ffd964', penalty === null ? undefined : semibold)
-        c.textAlign = 'left'
+        if (penalty !== null) pill(penalty, end, y, size * 0.72, WIDTH - SIDE - end, true)
+        else write('No penalty', end, y, size * 0.72, WIDTH - SIDE - end, LABEL)
       }
       if (shown.length < drivers.length) write(`And ${plural(drivers.length - shown.length, 'other')}`, SIDE, top + 3 * step, size * 0.8, ROOM, LABEL)
     }

@@ -25,9 +25,8 @@ defineProps<{
     <span v-if="position !== undefined" class="position">{{ position }}</span>
     <TeamLogo v-if="team !== undefined" :team="team" />
     <span class="who">
-      <span class="name"><RouterLink v-if="to" :to="to" class="cover">{{ name }}</RouterLink><span v-else>{{ name }}</span><span v-if="isMine" class="badge lime">You</span></span>
+      <span class="name"><RouterLink v-if="to" :to="to" class="cover">{{ name }}</RouterLink><span v-else>{{ name }}</span><slot name="note" /><span v-if="isMine" class="badge lime">You</span></span>
       <span v-if="sub" class="sub">{{ sub }}</span>
-      <slot name="note" />
     </span>
     <span class="tags"><slot /></span>
     <!-- Also without a flag, so the others stay right below each other. -->
@@ -99,6 +98,7 @@ defineProps<{
   display: grid;
   flex: 1;
   min-width: 0;
+  container: who / inline-size;
 }
 
 .name {
