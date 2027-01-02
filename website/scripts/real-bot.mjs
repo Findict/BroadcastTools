@@ -74,6 +74,6 @@ export function createRealBot(site, discordUrl = 'https://discord.com') {
       token = null
       bot = null
     },
-    forward: (path, message, picture) => (!message ? ask(path) : path === 'users/@me/channels' ? openPrivate() : post(path, message, picture)),
+    forward: (path, message, picture, method = 'GET') => (!message ? ask(path, { method }) : path === 'users/@me/channels' ? openPrivate() : post(path, message, picture)),
   }
 }

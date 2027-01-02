@@ -307,7 +307,7 @@ describe('publishing a season', () => {
 
 describe('results from the broadcasting app', () => {
   it('are news the first time', async () => {
-    await api.call('PUT', '/api/discord/channels/results', { channelId: '300000000000000003' }, boss)
+    await api.call('PUT', '/api/discord/servers/200000000000000001', { channels: { results: '300000000000000003' } }, boss)
     const pending = async () => (await api.call('GET', '/api/messages', undefined, boss)).body
     const app = fromSite(await league(), (await league()).seasons[0].id)
     const last = app.races.findLast((r) => r.results.length > 3)!
@@ -320,7 +320,7 @@ describe('results from the broadcasting app', () => {
     race.results = last.results.map((r) => ({ ...r, raceId: race.id }))
     await publish(app)
     const added = (await league()).races.find((r) => r.title === 'Yesterday')!
-    expect(await pending()).toEqual([{ id: expect.any(Number), kind: 'results', subjectId: added.id, driverId: null, hasPreview: false }])
+    expect(await pending()).toEqual([{ id: expect.any(Number), kind: 'results', subjectId: added.id, driverId: null, server: 'Test group', hasPreview: false }])
 
     race.results = race.results.map((r, i) => ({ ...r, fastestLap: i === 1 && !r.fastestLap }))
     await publish(app)

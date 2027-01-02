@@ -41,6 +41,8 @@ export function startFakeDiscord(port = 0, { site, realBot } = {}) {
   const messages = []
   /** The pictures that went along, by the number of their message. */
   const pictures = new Map()
+  /** The bot can leave them. */
+  let joined = servers
 
   const server = createServer(async (request, response) => {
     const url = new URL(request.url, 'http://localhost')
@@ -90,22 +92,28 @@ export function startFakeDiscord(port = 0, { site, realBot } = {}) {
     const picture = pictures.get(Number(/^\/pictures\/(\d+)$/.exec(url.pathname)?.[1]))
     if (picture) return send(200, 'image/jpeg', picture)
 
-    const path = /^\/api\/v10\/(users\/@me\/guilds|users\/@me\/channels|guilds\/(\d+)\/channels|channels\/(\d+)(\/messages)?)$/.exec(url.pathname)
+    const path = /^\/api\/v10\/(users\/@me\/guilds|users\/@me\/channels|guilds\/(\d+)\/channels|channels\/(\d+)(\/messages)?|users\/@me\/guilds\/(\d+))$/.exec(url.pathname)
     if (path) {
       if (request.headers.authorization !== `Bot ${BOT_TOKEN}`) return sendJson(401, { message: '401: Unauthorized' })
       if (realBot?.bot) {
         try {
           const { message, picture: file } = request.method === 'POST' ? await readMessage() : {}
-          const answer = await realBot.forward(path[1], message, file)
-          return send(answer.status, 'application/json', await answer.text())
+          const answer = await realBot.forward(path[1], message, file, request.method)
+          return answer.status === 204 ? response.writeHead(204).end() : send(answer.status, 'application/json', await answer.text())
         } catch {
           return sendJson(504, { message: 'The real Discord does not answer' })
         }
       }
-      const [, , serverId, channelId, isMessage] = path
+      const [, , serverId, channelId, isMessage, leftId] = path
+      if (leftId) {
+        if (request.method !== 'DELETE') return sendJson(405, { message: '405: Method Not Allowed' })
+        if (!joined.some((s) => s.id === leftId)) return sendJson(404, { message: 'Unknown Guild', code: 10004 })
+        joined = joined.filter((s) => s.id !== leftId)
+        return response.writeHead(204).end()
+      }
       if (path[1] === 'users/@me/channels') return sendJson(200, { id: privateChannel(JSON.parse(await readText()).recipient_id) })
-      if (serverId) return sendJson(200, servers.find((s) => s.id === serverId)?.channels ?? [])
-      if (!channelId) return sendJson(200, servers.map(({ id, name }) => ({ id, name })))
+      if (serverId) return sendJson(200, joined.find((s) => s.id === serverId)?.channels ?? [])
+      if (!channelId) return sendJson(200, joined.map(({ id, name }) => ({ id, name })))
 
       const store = async (to) => {
         const { message, picture: file } = await readMessage()
@@ -118,7 +126,7 @@ export function startFakeDiscord(port = 0, { site, realBot } = {}) {
       if (user === CLOSED) return sendJson(403, { message: 'Cannot send messages to this user', code: 50007 })
       if (user) return store({ to: user.username })
 
-      const channel = servers.flatMap((s) => s.channels).find((c) => c.id === channelId)
+      const channel = joined.flatMap((s) => s.channels.map((c) => ({ ...c, guild_id: s.id }))).find((c) => c.id === channelId)
       if (!channel) return sendJson(404, { message: 'Unknown Channel' })
       if (channel.name === 'no-access') return sendJson(403, { message: 'Missing Access' })
       if (!isMessage) return sendJson(200, channel)

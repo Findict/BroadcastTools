@@ -9,6 +9,8 @@ import { league, loadLeague, may, showMessage } from './store'
  * It happens here as a browser can draw the pictures, which the API can't.
  */
 
+export const eventNames: Record<ChannelEvent, string> = { article: 'New article', results: 'Race results', report: 'Steward report' }
+
 /** Where the API keeps the picture that everyone gets. */
 const paths: Record<ChannelEvent, string> = { article: 'articles', results: 'races', report: 'reports' }
 
@@ -50,7 +52,7 @@ async function sendAll(isQuiet: boolean) {
 
   const done = new Set<string>()
   for (const message of pending) {
-    const { id, kind, subjectId, driverId } = message
+    const { id, kind, subjectId, driverId, server } = message
     const event = channelEvents.find((e) => e === kind)
     if (event && !message.hasPreview && !done.has(`${kind} ${subjectId}`)) {
       done.add(`${kind} ${subjectId}`)
@@ -62,11 +64,11 @@ async function sendAll(isQuiet: boolean) {
     const picture = subject && (await drawPicture(subject).catch((error) => void console.error(error)))
     try {
       const { isSent } = await call<{ isSent: boolean }>('POST', `/messages/${id}/send`, picture ?? undefined)
-      if (isSent && driverId === null) showMessage('Posted in Discord')
+      if (isSent && driverId === null) showMessage(`Posted in Discord: ${server}`)
     } catch (error) {
       console.error(error)
       // Whether a driver can be reached is between them and Discord.
-      if (!isQuiet && driverId === null) showMessage(`It is online, but not posted in Discord yet. ${(error as Error).message} The website tries again later.`, true)
+      if (!isQuiet && driverId === null) showMessage(`It is online, but not posted in ${server} on Discord yet. ${(error as Error).message} The website tries again later.`, true)
     }
   }
 }
@@ -95,7 +97,7 @@ export function watchMessages() {
 }
 
 /** What a test message is about: the latest, as that is what an admin knows best. */
-export async function sendTestMessage(event: ChannelEvent) {
+export async function sendTestMessage(event: ChannelEvent, channelId: string) {
   await loadArticles()
   const { data, races, getResults } = league.value!
   const latest = {
@@ -104,5 +106,5 @@ export async function sendTestMessage(event: ChannelEvent) {
     report: () => data.reports.findLast((r) => !r.isDraft)?.id,
   }[event]()
   if (latest !== undefined) await saveGeneralPreview(event, latest)
-  await call('POST', '/discord/test', { event, subjectId: latest ?? null })
+  await call('POST', '/discord/test', { event, channelId, subjectId: latest ?? null })
 }

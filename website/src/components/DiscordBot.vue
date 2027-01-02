@@ -1,17 +1,18 @@
 <script setup lang="ts">
 import { ref } from 'vue'
-import { channelEvents, type ChannelEvent, type DiscordSettings } from '../../shared/messages'
+import { channelEvents, type DiscordServer, type DiscordSettings } from '../../shared/messages'
 import { call } from '../api'
+import { eventNames } from '../messages'
 import AppIcon from './AppIcon.vue'
-import ChannelDialog from './ChannelDialog.vue'
+import LeaveServerDialog from './LeaveServerDialog.vue'
+import ServerDialog from './ServerDialog.vue'
 
-/** What the bot posts, and in which channels. */
+/** The servers of the bot, and what it posts in each of them. */
 const settings = ref<DiscordSettings>()
 const error = ref<string>()
 const isBusy = ref(false)
-const editing = ref<ChannelEvent>()
-
-const eventName: Record<ChannelEvent, string> = { article: 'New article', results: 'Race results', report: 'Steward report' }
+const editing = ref<DiscordServer>()
+const leaving = ref<DiscordServer>()
 
 async function load() {
   isBusy.value = true
@@ -25,8 +26,8 @@ async function load() {
 }
 void load()
 
-function channelName(id: string) {
-  const channel = settings.value!.servers.flatMap((s) => s.channels).find((c) => c.id === id)
+function channelName(server: DiscordServer, id: string) {
+  const channel = server.channels.find((c) => c.id === id)
   return channel ? `#${channel.name}` : 'Unknown channel'
 }
 </script>
@@ -41,24 +42,38 @@ function channelName(id: string) {
       <p v-if="settings.error" class="text">{{ settings.error }}</p>
       <p v-else-if="settings.servers.length === 0" class="text">The bot is not in a server yet.</p>
       <ul>
-        <li v-for="event in channelEvents" :key="event">
-          <span class="event">{{ eventName[event] }}</span>
-          <span v-if="settings.channels[event]" class="channel">{{ channelName(settings.channels[event]) }}</span>
-          <span v-else class="channel muted">Off</span>
-          <button type="button" class="button square" :aria-label="`Edit: ${eventName[event]}`" @click="editing = event"><AppIcon name="edit" /></button>
+        <li v-for="server in settings.servers" :key="server.id">
+          <div class="top">
+            <h3>{{ server.name }}</h3>
+            <div class="buttons">
+              <button v-if="server.isHere" type="button" class="button" :aria-label="`Edit the channels in ${server.name}`" @click="editing = server"><AppIcon name="edit" />Edit</button>
+              <button type="button" class="button danger" :aria-label="`${server.isHere ? 'Leave' : 'Remove'} ${server.name}`" @click="leaving = server">{{ server.isHere ? 'Leave' : 'Remove' }}</button>
+            </div>
+          </div>
+          <dl v-if="server.isHere">
+            <div v-for="event in channelEvents" :key="event">
+              <dt>{{ eventNames[event] }}</dt>
+              <dd v-if="server.chosen[event]">{{ channelName(server, server.chosen[event]) }}</dd>
+              <dd v-else class="muted">Off</dd>
+            </div>
+          </dl>
+          <p v-else class="muted">The bot is no longer in this server.</p>
         </li>
       </ul>
       <div class="row text">
         <a class="button" :href="settings.inviteUrl" target="_blank" rel="noopener">Add the bot to a server</a>
-        <button type="button" class="button" :disabled="isBusy" @click="load">Look for channels again</button>
+        <button type="button" class="button" :disabled="isBusy" @click="load">Refresh</button>
       </div>
-      <ChannelDialog v-if="editing" :event="editing" :title="eventName[editing]" :settings="settings" @saved="load" @close="editing = undefined" />
+      <ServerDialog v-if="editing" :server="editing" @saved="load" @close="editing = undefined" />
+      <LeaveServerDialog v-if="leaving" :server="leaving" @left="load" @close="leaving = undefined" />
     </template>
   </section>
 </template>
 
 <style scoped>
-ul {
+ul,
+dl,
+dd {
   margin: 0;
   padding: 0;
   list-style: none;
@@ -66,18 +81,56 @@ ul {
 
 li {
   display: grid;
-  grid-template-columns: 7.2rem minmax(0, 1fr) auto;
-  gap: 0.75rem;
-  align-items: center;
-  padding: 0.3rem 1rem;
+  gap: 0.6rem;
+  padding: 0.8rem 1rem 1rem;
   border-top: 1px solid var(--line);
 }
 
-.event {
-  font-weight: 600;
+.top {
+  display: flex;
+  gap: 0.75rem;
+  align-items: center;
+  justify-content: space-between;
 }
 
-.channel {
+h3 {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.buttons {
+  display: flex;
+  flex: none;
+  gap: 0.5rem;
+}
+
+dl {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 11rem), 1fr));
+  gap: 0.4rem 1rem;
+}
+
+dt {
+  color: var(--muted);
+  font-size: 0.9rem;
+}
+
+/* One line for each on a phone. */
+@media (max-width: 40rem) {
+  dl > div {
+    display: flex;
+    gap: 1rem;
+    align-items: baseline;
+    justify-content: space-between;
+  }
+
+  dd {
+    text-align: right;
+  }
+}
+
+dd {
+  font-weight: 600;
   overflow-wrap: anywhere;
 }
 

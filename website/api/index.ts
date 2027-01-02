@@ -142,7 +142,8 @@ export const routes: [method: string, path: string, access: Access, handler: Han
   ['DELETE', '/api/stories/:', 'admin', stories.remove],
   ['PUT', '/api/site', 'admin', league.editSite],
   ['GET', '/api/discord', 'admin', discord.getSettings],
-  ['PUT', '/api/discord/channels/*', 'admin', discord.setChannel],
+  ['PUT', '/api/discord/servers/*', 'admin', discord.setChannels],
+  ['DELETE', '/api/discord/servers/*', 'admin', discord.leaveServer],
   ['POST', '/api/discord/test', 'admin', messages.sendTest],
 ]
 

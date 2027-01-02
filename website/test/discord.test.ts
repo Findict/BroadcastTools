@@ -6,6 +6,9 @@ import { BOT_TOKEN } from '../scripts/fake-discord.mjs'
 import { startApi, type Api } from './api'
 
 const NEWS = '300000000000000003'
+const [GROUP, OTHER] = ['200000000000000001', '200000000000000002']
+/** The channel of the other server. */
+const OTHER_NEWS = '300000000000000007'
 const SPEEDY = '100000000000000002'
 /** Discord refuses private messages for this one. */
 const ROOKIE = '100000000000000003'
@@ -14,8 +17,12 @@ let api: Api
 let boss: string
 
 const settings = async (): Promise<DiscordSettings> => (await api.call('GET', '/api/discord', undefined, boss)).body
-const choose = (channelId: string | null, event: ChannelEvent = 'article') => api.call('PUT', `/api/discord/channels/${event}`, { channelId }, boss)
-const test = (event: ChannelEvent = 'article', subjectId: number | null = null) => api.call('POST', '/api/discord/test', { event, subjectId }, boss)
+const chosen = async (serverId = GROUP) => (await settings()).servers.find((s) => s.id === serverId)?.chosen
+const save = (serverId: string, channels: object) => api.call('PUT', `/api/discord/servers/${serverId}`, { channels }, boss)
+/** Changes one channel, and keeps the others. */
+const choose = async (channelId: string | null, event: ChannelEvent = 'article', serverId = GROUP) => save(serverId, { ...(await chosen(serverId)), [event]: channelId })
+const leave = (serverId: string) => api.call('DELETE', `/api/discord/servers/${serverId}`, undefined, boss)
+const test = (event: ChannelEvent = 'article', subjectId: number | null = null, channelId: string | null = NEWS) => api.call('POST', '/api/discord/test', { event, subjectId, channelId }, boss)
 const add = async () => (await api.call('POST', '/api/articles', { title: 'News' }, boss)).body.id as number
 const draft = async (id: number): Promise<Draft> => (await api.call('GET', `/api/drafts/${id}`, undefined, boss)).body
 const edit = async (id: number, isPublished: boolean, body = {}) =>
@@ -41,45 +48,67 @@ beforeEach(() => {
 })
 afterAll(() => api.stop())
 
-describe('the channel of the bot', () => {
+describe('the channels of the bot', () => {
   it('can be any text channel of its servers, in the order of Discord', async () => {
-    const { servers, channels, inviteUrl, hasToken, error } = await settings()
-    expect([channels, hasToken, error]).toEqual([{ article: null, results: null, report: null }, true, null])
-    expect(servers.map((s) => [s.name, s.channels.map((c) => c.name)])).toEqual([
-      ['Test group', ['announcements', 'general', 'website-news', 'no-access']],
-      ['Another server', ['news']],
+    const { servers, inviteUrl, hasToken, error } = await settings()
+    expect([hasToken, error]).toEqual([true, null])
+    const nothing = { article: null, results: null, report: null }
+    expect(servers.map((s) => [s.id, s.name, s.isHere, s.channels.map((c) => c.name), s.chosen])).toEqual([
+      [OTHER, 'Another server', true, ['news'], nothing],
+      [GROUP, 'Test group', true, ['announcements', 'general', 'website-news', 'no-access'], nothing],
     ])
     expect(new URL(inviteUrl).searchParams.get('permissions')).toBe('19456')
 
     expect((await choose(NEWS)).status).toBe(204)
-    expect((await settings()).channels.article).toBe(NEWS)
-    expect((await settings()).channels).toEqual({ article: NEWS, results: null, report: null })
-    expect((await test()).status).toBe(204)
-    expect((await test('results')).status).toBe(409)
-    expect(api.messages).toMatchObject([{ channel: 'website-news', allowed_mentions: { parse: [] } }])
+    expect(await chosen()).toEqual({ ...nothing, article: NEWS })
+    expect(await chosen(OTHER)).toEqual(nothing)
   })
 
-  it('has to be one that the bot can use', async () => {
+  it('can be tried before they are saved', async () => {
+    expect((await test('results', null, OTHER_NEWS)).status).toBe(204)
+    expect(api.messages).toMatchObject([{ channel: 'news', allowed_mentions: { parse: [] } }])
+    expect((await test('results', null, null)).status).toBe(400)
+    expect((await test('results', null, '../guilds')).status).toBe(400)
+    expect((await test('results', null, '300000000000000006')).body.error).toContain('not allowed')
+  })
+
+  it('have to be ones that the bot can use, in that server', async () => {
     await choose(NEWS)
     expect((await choose('300000000000000004')).status).toBe(400)
     expect((await choose('../guilds')).status).toBe(400)
+    expect((await choose(OTHER_NEWS)).body.error).toContain('another server')
     const refused = await choose('300000000000000006')
     expect([refused.status, refused.body.error]).toEqual([502, expect.stringContaining('not allowed')])
     expect((await choose('123')).body.error).toContain('no longer exists')
-    expect((await settings()).channels.article).toBe(NEWS)
+    expect((await save('999', { article: NEWS })).status).toBe(409)
+    expect((await save('x', { article: NEWS })).status).toBe(404)
+    expect((await api.call('PUT', `/api/discord/servers/${GROUP}`, {}, boss)).status).toBe(400)
+    expect(await chosen()).toMatchObject({ article: NEWS })
+  })
+
+  it('are only for admins', async () => {
+    const speedy = await api.signIn(SPEEDY)
+    expect((await api.call('GET', '/api/discord', undefined, speedy)).status).toBe(403)
+    expect((await api.call('PUT', `/api/discord/servers/${GROUP}`, { channels: {} }, speedy)).status).toBe(403)
+    expect((await api.call('DELETE', `/api/discord/servers/${GROUP}`, undefined, speedy)).status).toBe(403)
+    expect(await chosen()).toMatchObject({ article: NEWS })
   })
 
   it('can always be turned off, also when Discord refuses the bot', async () => {
-    await choose(NEWS)
+    await save(GROUP, { article: NEWS, report: NEWS })
     api.env.DISCORD_BOT_TOKEN = 'wrong'
-    expect(await settings()).toMatchObject({ channels: { article: NEWS }, servers: [], error: expect.stringContaining('token') })
+    expect(await settings()).toMatchObject({ servers: [{ id: GROUP, name: 'Test group', channels: [], chosen: { article: NEWS, results: null, report: NEWS } }], error: expect.stringContaining('token') })
     expect((await choose(null)).status).toBe(204)
-    expect((await settings()).channels.article).toBeNull()
+    expect(await chosen()).toEqual({ article: null, results: null, report: NEWS })
+    expect((await choose(null, 'report')).status).toBe(204)
+    expect((await settings()).servers).toEqual([])
+    expect((await leave(GROUP)).status).toBe(502)
 
     api.env.DISCORD_BOT_TOKEN = undefined
     expect(await settings()).toMatchObject({ hasToken: false, error: null })
     expect((await choose(NEWS)).status).toBe(409)
     expect((await test()).status).toBe(409)
+    expect((await leave(GROUP)).status).toBe(409)
   })
 
   it('and the token are not in what visitors get', async () => {
@@ -99,7 +128,7 @@ describe('a new article', () => {
 
     await edit(id, true, { title: 'A *new* @everyone', text: 'Read [this](https://a.test) first.' })
     const [message, ...others] = await pending()
-    expect([message, others]).toEqual([{ id: expect.any(Number), kind: 'article', subjectId: id, driverId: null, hasPreview: false }, []])
+    expect([message, others]).toEqual([{ id: expect.any(Number), kind: 'article', subjectId: id, driverId: null, server: 'Test group', hasPreview: false }, []])
     await api.call('PUT', `/api/articles/${id}/preview`, JPEG, boss)
     expect(await pending()).toEqual([{ ...message, hasPreview: true }])
 
@@ -393,5 +422,52 @@ describe('private messages', () => {
     const speedy = await listen(SPEEDY, drivers[0].id, [])
     expect((await api.call('POST', '/api/me/notifications/test', undefined, speedy)).status).toBe(204)
     expect(api.messages).toMatchObject([{ to: 'speedy', embeds: [{ title: 'This works!' }] }])
+  })
+})
+
+describe('with more servers', () => {
+  it('news goes to the channel of each, and one that fails does not stop the other', async () => {
+    await save(GROUP, { article: NEWS })
+    await save(OTHER, { article: OTHER_NEWS, results: OTHER_NEWS })
+    await edit(await add(), true, { title: 'For all' })
+    expect((await pending()).map((m) => m.server).sort()).toEqual(['Another server', 'Test group'])
+    await api.env.DB.prepare("UPDATE discord_channels SET channel_id = '300000000000000006' WHERE server_id = ? AND event = 'article'").bind(GROUP).run()
+    await deliver()
+    await deliver()
+    expect(api.messages).toMatchObject([{ channel: 'news', embeds: [{ title: 'For all' }] }])
+
+    // After an admin repaired it, without posting it twice in the other one.
+    await save(GROUP, { article: NEWS })
+    await api.env.DB.prepare('UPDATE messages SET created_at = 1000 WHERE sent_at IS NULL AND failed_at IS NULL').run()
+    await api.runSchedule()
+    expect(api.messages.map((m) => m.channel)).toEqual(['news', 'website-news'])
+
+    const { id, driverIds } = await addRace(4)
+    await setResults(id, driverIds.slice(0, 5))
+    expect(await pending()).toMatchObject([{ kind: 'results', server: 'Another server' }])
+    await deliver()
+  })
+
+  it('one that removed the bot is still shown, until an admin removes it', async () => {
+    await api.env.DB.batch([
+      api.env.DB.prepare("INSERT INTO discord_servers (id, name) VALUES ('77', 'Old server')"),
+      api.env.DB.prepare("INSERT INTO discord_channels (server_id, event, channel_id) VALUES ('77', 'article', '78')"),
+    ])
+    expect((await settings()).servers.map((s) => [s.name, s.isHere])).toEqual([['Another server', true], ['Test group', true], ['Old server', false]])
+    expect((await leave('77')).status).toBe(204)
+    expect((await settings()).servers).toHaveLength(2)
+  })
+
+  it('the bot can leave one, with everything that was waiting for it', async () => {
+    await save(GROUP, { article: NEWS })
+    await save(OTHER, { article: OTHER_NEWS })
+    await edit(await add(), true)
+    expect(await pending()).toHaveLength(2)
+    expect((await leave(OTHER)).status).toBe(204)
+    expect((await settings()).servers.map((s) => s.name)).toEqual(['Test group'])
+    expect(await pending()).toMatchObject([{ server: 'Test group' }])
+    await deliver()
+    expect(api.messages).toMatchObject([{ channel: 'website-news' }])
+    expect((await save(OTHER, { article: OTHER_NEWS })).status).toBe(409)
   })
 })

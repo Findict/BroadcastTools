@@ -302,7 +302,7 @@ describe('articles by drivers', () => {
       for (const { id } of await pending()) await api.call('POST', `/api/messages/${id}/send`, undefined, editor)
       return api.messages.splice(0).map((m) => [m.to, m.embeds[0].description, m.embeds[0].url.replace('https://site.test/league', ''), m.embeds[0].image !== undefined])
     }
-    await api.call('PUT', '/api/discord/channels/article', { channelId: null }, boss)
+    await api.call('PUT', '/api/discord/servers/200000000000000001', { channels: { article: null } }, boss)
     // Shown as it is, and not as formatting.
     const name = data.drivers[1].name.replaceAll('_', '\\_')
 
@@ -346,7 +346,7 @@ describe('articles by drivers', () => {
   })
 
   it('are news in Discord once the driver accepts', async () => {
-    await api.call('PUT', '/api/discord/channels/article', { channelId: NEWS }, boss)
+    await api.call('PUT', '/api/discord/servers/200000000000000001', { channels: { article: NEWS } }, boss)
     const id = await claimed()
     expect((await get(reviews(), id)).willBePosted).toBe(true)
     await give(reviews(), id, { text: 'Second version' })

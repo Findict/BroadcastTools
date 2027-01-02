@@ -167,7 +167,7 @@ describe('a reminder', () => {
 
   it('leaves the other messages for the next time', async () => {
     await run('UPDATE reminders SET next_at = NULL')
-    await api.call('PUT', '/api/discord/channels/article', { channelId: '300000000000000003' }, boss)
+    await api.call('PUT', '/api/discord/servers/200000000000000001', { channels: { article: '300000000000000003' } }, boss)
     const { id } = (await api.call('POST', '/api/articles', { title: 'News' }, boss)).body
     await api.call('PUT', `/api/articles/${id}`, { title: 'News', text: 'x', about: [], revision: 1, isPublished: true }, boss)
     await run('UPDATE messages SET created_at = 1000')

@@ -7,8 +7,14 @@ export const channelEvents = ['article', 'results', 'report'] as const
 export type ChannelEvent = (typeof channelEvents)[number]
 
 export interface DiscordServer {
+  id: string
   name: string
+  /** Not when someone removed the bot, while it still has channels there. */
+  isHere: boolean
+  /** What the bot can post in. */
   channels: { id: string; name: string }[]
+  /** Where it posts each kind of news. Null when it doesn't. */
+  chosen: Record<ChannelEvent, string | null>
 }
 
 /** The bot, for admins. */
@@ -16,11 +22,8 @@ export interface DiscordSettings {
   hasToken: boolean
   /** To add the bot to a server. */
   inviteUrl: string
-  /** Null when nothing is posted. */
-  channels: Record<ChannelEvent, string | null>
-  /** Where the bot is. */
   servers: DiscordServer[]
-  /** Why the servers are not known. */
+  /** Why it is not known where the bot is. Then the servers are only those with a chosen channel. */
   error: string | null
 }
 
@@ -38,6 +41,8 @@ export interface PendingMessage {
   subjectId: number
   /** Whose message it is. Null for a channel. */
   driverId: number | null
+  /** The name of the server with the channel. Null for a driver. */
+  server: string | null
   /** Whether the picture that everyone gets is there already. */
   hasPreview: boolean
 }

@@ -58,7 +58,7 @@ const PREVIEWS: Record<ChannelEvent, string> = {
   report: 'SELECT 1 FROM report_previews WHERE report_id =',
 }
 
-const ADD = 'INSERT OR IGNORE INTO messages (kind, subject_id, user_id, origin, created_at)'
+const ADD = 'INSERT OR IGNORE INTO messages (kind, subject_id, user_id, server_id, origin, created_at)'
 
 /** Drivers that someone is, as far as they want to hear about this. */
 const listeners = (kind: MessageKind) => `(SELECT c.user_id, c.driver_id FROM claims c JOIN notifications n ON n.user_id = c.user_id WHERE c.status = 'confirmed' AND n.${kind} = 1)`
@@ -71,8 +71,8 @@ export function announce({ env, url }: Context, kind: ChannelEvent): D1PreparedS
     ...(env.DISCORD_BOT_TOKEN
       ? [
           env.DB.prepare(
-            `${ADD} SELECT '${kind}', x.id, NULL, ?1, ?2 FROM (${recent}) x JOIN discord_channels d ON d.event = '${kind}'
-             UNION ALL SELECT '${kind}', x.id, l.user_id, ?1, ?2 FROM (${recent}) x JOIN (${INVOLVED[kind]}) i ON i.id = x.id JOIN ${listeners(kind)} l ON l.driver_id = i.driver_id`,
+            `${ADD} SELECT '${kind}', x.id, NULL, d.server_id, ?1, ?2 FROM (${recent}) x JOIN discord_channels d ON d.event = '${kind}'
+             UNION ALL SELECT '${kind}', x.id, l.user_id, NULL, ?1, ?2 FROM (${recent}) x JOIN (${INVOLVED[kind]}) i ON i.id = x.id JOIN ${listeners(kind)} l ON l.driver_id = i.driver_id`,
           ).bind(url.origin, now()),
         ]
       : []),
@@ -88,7 +88,7 @@ export function announceInvestigation({ env, url }: Context, driverIds: number[]
   if (!env.DISCORD_BOT_TOKEN || driverIds.length === 0) return []
   return [
     env.DB.prepare(
-      `${ADD} SELECT 'investigation', COALESCE(?3, (SELECT MAX(id) FROM reports)), l.user_id, ?1, ?2 FROM ${listeners('investigation')} l WHERE l.driver_id IN (SELECT value FROM json_each(?4))`,
+      `${ADD} SELECT 'investigation', COALESCE(?3, (SELECT MAX(id) FROM reports)), l.user_id, NULL, ?1, ?2 FROM ${listeners('investigation')} l WHERE l.driver_id IN (SELECT value FROM json_each(?4))`,
     ).bind(url.origin, now(), reportId, JSON.stringify(driverIds)),
   ]
 }
@@ -98,15 +98,15 @@ export function announceProgress({ env, url }: Context, articleId: number): D1Pr
   if (!env.DISCORD_BOT_TOKEN) return []
   return [
     env.DB.prepare(
-      `${ADD} SELECT 'progress', (SELECT MAX(id) FROM article_steps WHERE article_id = a.id), a.author_id, ?1, ?2 FROM articles a JOIN ${listeners('progress')} l ON l.user_id = a.author_id WHERE a.id = ?3`,
+      `${ADD} SELECT 'progress', (SELECT MAX(id) FROM article_steps WHERE article_id = a.id), a.author_id, NULL, ?1, ?2 FROM articles a JOIN ${listeners('progress')} l ON l.user_id = a.author_id WHERE a.id = ?3`,
     ).bind(url.origin, now(), articleId),
   ]
 }
 
 /** Whether publishing an article posts a message. */
 export async function willBePosted(env: Env, articleId: number) {
-  const isOld = await env.DB.prepare("SELECT 1 FROM announced WHERE kind = 'article' AND subject_id = ?").bind(articleId).first()
-  return !isOld && (await getChannel(env, 'article')) !== null
+  if (!env.DISCORD_BOT_TOKEN) return false
+  return !!(await env.DB.prepare("SELECT 1 FROM discord_channels WHERE event = 'article' AND NOT EXISTS (SELECT 1 FROM announced WHERE kind = 'article' AND subject_id = ?)").bind(articleId).first())
 }
 
 // Sending
@@ -116,9 +116,9 @@ export async function listPending({ env, user }: Context) {
   const kinds = messageKinds.filter((kind) => isAllowed(user!.roles, senders[kind]))
   if (!env.DISCORD_BOT_TOKEN || kinds.length === 0) return json([])
   const { results } = await env.DB.prepare(
-    `SELECT m.id, m.kind, m.subject_id AS subjectId, c.driver_id AS driverId,
+    `SELECT m.id, m.kind, m.subject_id AS subjectId, c.driver_id AS driverId, s.name AS server,
        CASE m.kind ${channelEvents.map((kind) => `WHEN '${kind}' THEN EXISTS (${PREVIEWS[kind]} m.subject_id)`).join(' ')} ELSE 0 END AS hasPreview
-     FROM messages m LEFT JOIN claims c ON c.user_id = m.user_id AND c.status = 'confirmed'
+     FROM messages m LEFT JOIN claims c ON c.user_id = m.user_id AND c.status = 'confirmed' LEFT JOIN discord_servers s ON s.id = m.server_id
      WHERE m.sent_at IS NULL AND m.failed_at IS NULL AND (m.tries = 0 OR m.created_at + (${PATIENCE} << m.tries) <= ?2) AND (m.user_id IS NULL OR c.driver_id IS NOT NULL) AND m.kind IN (SELECT value FROM json_each(?1))
      ORDER BY m.user_id IS NOT NULL, m.id LIMIT 200`,
   ).bind(JSON.stringify(kinds), now()).all<Omit<PendingMessage, 'hasPreview'> & { hasPreview: number }>()
@@ -168,15 +168,15 @@ export async function sendNow(env: Env, kind: MessageKind, subjectId: number) {
 async function deliver(env: Env, messageId: number, picture: Uint8Array | null) {
   const message = await env.DB.prepare(
     `UPDATE messages SET claimed_at = ?1, tries = tries + 1 WHERE id = ?2 AND sent_at IS NULL AND failed_at IS NULL AND (claimed_at IS NULL OR claimed_at < ?1 - 60)
-     RETURNING kind, subject_id AS subjectId, user_id AS userId, origin, tries`,
-  ).bind(now(), messageId).first<{ kind: MessageKind; subjectId: number; userId: number | null; origin: string; tries: number }>()
+     RETURNING kind, subject_id AS subjectId, user_id AS userId, server_id AS serverId, origin, tries`,
+  ).bind(now(), messageId).first<{ kind: MessageKind; subjectId: number; userId: number | null; serverId: string | null; origin: string; tries: number }>()
   if (!message) return false
 
-  const { kind, subjectId, userId, origin, tries } = message
+  const { kind, subjectId, userId, serverId, origin, tries } = message
   const finish = (isSent: boolean) => env.DB.prepare(`UPDATE messages SET ${isSent ? 'sent_at' : 'failed_at'} = ? WHERE id = ?`).bind(now(), messageId).run()
   try {
     if (userId === null) {
-      const channelId = await getChannel(env, kind as ChannelEvent)
+      const channelId = env.DISCORD_BOT_TOKEN && serverId !== null ? await getChannel(env, serverId, kind as ChannelEvent) : null
       const content = channelId && (await describe(env, origin, kind, subjectId))
       // It was turned off or taken offline in the meantime.
       if (!content) {
@@ -363,8 +363,9 @@ export async function sendTest({ env, request, url }: Context) {
   const body = await readBody(request)
   const event = body.oneOf('event', 'The kind of message', channelEvents)
   const subjectId = body.optionalInt('subjectId', 'What it is about')
-  const channelId = await getChannel(env, event)
-  if (channelId === null) throw new HttpError(409, 'Choose a channel first.')
+  const channelId = body.matching('channelId', 'The channel', /^\d{1,20}$/)
+  if (channelId === null) throw new HttpError(400, 'Choose a channel first.')
+  if (!env.DISCORD_BOT_TOKEN) throw new HttpError(409, 'The bot has no token yet.')
   const message =
     (subjectId !== null && (await describe(env, url.origin, event, subjectId))) || (await makeEmbed(env, url.origin, { title: 'This is a test', path: '', text: 'Messages of the website will be posted here.', picture: null }))
   await send(env, channelId, message)

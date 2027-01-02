@@ -8,6 +8,10 @@ const props = defineProps<{
   title: string
   /** The text of the button. */
   button?: string
+  /** When it takes something away. */
+  isDanger?: boolean
+  /** What to say when it is done. */
+  message?: string
   /** While something that is needed is still missing. */
   isDisabled?: boolean
   submit: () => Promise<unknown>
@@ -34,7 +38,7 @@ async function run(action: () => Promise<unknown>, message: string) {
 }
 
 async function onSubmit() {
-  if (await run(props.submit, 'Saved')) emit('close')
+  if (await run(props.submit, props.message ?? 'Saved')) emit('close')
 }
 
 async function onRemove() {
@@ -60,7 +64,7 @@ async function onRemove() {
       <div v-else class="spread">
         <button v-if="remove" type="button" class="button danger" :disabled="isBusy" @click="isAsking = true">{{ removeText ?? 'Delete' }}</button>
         <slot v-else name="other"><span /></slot>
-        <button class="button primary" :disabled="isBusy || isDisabled">{{ button ?? 'Save' }}</button>
+        <button class="button" :class="isDanger ? 'danger' : 'primary'" :disabled="isBusy || isDisabled">{{ button ?? 'Save' }}</button>
       </div>
     </form>
   </AppDialog>

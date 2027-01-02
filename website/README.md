@@ -75,9 +75,9 @@ The bot posts new articles, race results and steward reports in channels, and se
 2. Choose **Reset Token** and copy the token. Whoever has it can post as the bot, so only put it in one place: on GitHub, as a secret with the name `DISCORD_BOT_TOKEN` (see step 4).
 3. Go to **Actions → Website → Run workflow**.
 4. On the site, go to **Manage → This site** and choose **Add the bot to a server**. You need the permission **Manage Server** there.
-5. On that same page, choose a channel for each kind of message, or leave it off, and send a test message. A private channel first has to give the bot access.
+5. On that same page, choose **Edit** next to the server. Choose a channel for each kind of message, or leave it off, and send a test message. A private channel first has to give the bot access.
 
-To move to another server, add the bot there and choose other channels. Drivers can only get private messages when they are in a server with the bot, and allow direct messages from its members.
+The bot can be in more than one server, each with its own channels. It posts nothing in a server until you choose a channel there. With **Leave** it goes away again. Drivers can only get private messages when they are in a server with the bot, and allow direct messages from its members.
 
 ## Who can do what
 
@@ -89,7 +89,7 @@ The other roles come from an admin, under **Manage → Members**. Someone can ha
 - **Steward**: can change seasons, races, results, teams, drivers, logos and scoring tables, and write steward reports. Can also publish from the broadcasting app.
 - **Broadcaster**: can only publish from the broadcasting app. That includes changes to the season, its teams and its drivers.
 - **Editor**: can write articles, review those of drivers, and approve or flag the race reports that drivers write.
-- **Admin**: can do all of the above, confirm and change who belongs to which driver, give roles, and restrict or ban drivers who write race reports. Who is banned can't write articles either. Under **Manage → This site** they can replace the logo next to the title and the Discord link, and choose the channels of the Discord bot.
+- **Admin**: can do all of the above, confirm and change who belongs to which driver, give roles, and restrict or ban drivers who write race reports. Who is banned can't write articles either. Under **Manage → This site** they can replace the logo next to the title and the Discord link, and choose where the Discord bot posts.
 
 In the code, a role is a set of permissions. Which ones is in one place: `shared/league.ts`.
 
@@ -139,7 +139,7 @@ The text is [Markdown](https://commonmark.org/help/), also with tables and ~~str
 
 ## Messages in Discord
 
-Under **Manage → This site**, admins choose a channel for each of these, or turn it off:
+Under **Manage → This site**, admins see the servers of the bot. In each server they choose a channel for each of these, or turn it off:
 
 - **New article**: when an article is published.
 - **Race results**: when the results of a race go online, from the site or from the broadcasting app. Not for races of more than two weeks ago.
