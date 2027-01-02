@@ -134,7 +134,11 @@ async function store(isReady: boolean) {
   const wanted = current.value
   const version = picture.value ? (await call<{ version: string }>('POST', `${path.value}/pictures`, picture.value)).version : wanted.pictureVersion
   await call('PUT', path.value, { ...wanted, pictureVersion: version, wantsCredit: wantsCredit.value, isReady, note: isReady ? note.value : null, revision: review.value!.revision })
-  if (isReady && props.isEditor) await prepare({ ...wanted, pictureVersion: version })
+  if (isReady && props.isEditor) {
+    await prepare({ ...wanted, pictureVersion: version })
+    // The driver can have asked for a message about it.
+    void sendMessages()
+  }
 }
 
 const act = (action: string) => call('POST', `${path.value}/${action}`, { revision: review.value!.revision, note: note.value })

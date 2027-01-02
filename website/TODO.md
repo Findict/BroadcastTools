@@ -83,6 +83,6 @@ How to keep the final order safe:
 ## Discord bot
 - [x] A bot that posts new articles in a channel, which an admin chooses under **Manage → This site**
 - [x] Race results and steward reports in a channel, each in its own or not at all
-- [x] Private messages to drivers about articles, results and investigations. They choose those under **Me**, and nothing is sent to someone who didn't ask for it
+- [x] Private messages to drivers about articles, articles that an editor sent back, results and investigations. They choose those under **Me**, and nothing is sent to someone who didn't ask for it
 
 To decide: which other updates there are, such as an open vote or the next race.

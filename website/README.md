@@ -148,6 +148,7 @@ Under **Manage → This site**, admins choose a channel for each of these, or tu
 Drivers with a confirmed profile choose under **Me → Notifications** what they get a private message about. Everything is off until they turn it on:
 
 - an article about them
+- an article that they wrote, when an editor sends it back
 - the results of a race that they were in, with a picture of their own result and the new standings
 - an investigation that involves them, when it starts
 - the report of that investigation, with only their own penalty

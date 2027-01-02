@@ -6,7 +6,8 @@ import { getIntro } from '../shared/text'
 import { insertSubjects, IS_THERE, readAbout, readNewPicture } from './articles'
 import { done, HttpError, json, now, readBody, type Context, type Env, type Fields } from './http'
 import { created, id } from './league'
-import { announce, sendNow, willBePosted } from './messages'
+import { announce, announceReturned, sendNow, willBePosted } from './messages'
+import { NAME } from './names'
 
 /*
  * Articles by drivers. They go back and forth between the driver and an editor, until one of them agrees with what the other made:
@@ -14,9 +15,6 @@ import { announce, sendNow, willBePosted } from './messages'
  * See the migration for who can change an article when.
  * Editors are trusted, so their own articles need none of this. Those are in articles.ts.
  */
-
-/** As on the site when they are a driver, or else as in Discord. */
-const NAME = (user: string) => `COALESCE((SELECT d.name FROM claims c JOIN drivers d ON d.id = c.driver_id WHERE c.user_id = ${user}.id AND c.status = 'confirmed'), ${user}.display_name, ${user}.username)`
 
 interface Row {
   id: number
@@ -117,6 +115,7 @@ async function write(context: Context, state: State, content: ArticleContent, { 
         : []),
       cleanPictures(context.env, articleId),
       ...(isPublished ? announce(context, 'article') : []),
+      ...(action === 'returned' ? announceReturned(context, articleId) : []),
     ])
   } catch (error) {
     if (String(error).includes('UNIQUE constraint failed: article_reviews')) throw new HttpError(409, CHANGED)

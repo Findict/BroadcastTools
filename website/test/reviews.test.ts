@@ -295,6 +295,49 @@ describe('articles by drivers', () => {
     expect(await act(reviews(), id, 'publish')).toBe(204)
   })
 
+  it('give a private message when they come back, for drivers who asked for that', async () => {
+    const choose = (returned: boolean) => api.call('PUT', '/api/me/notifications', { returned }, driver)
+    const pending = async (token = editor) => (await api.call('GET', '/api/messages', undefined, token)).body as { id: number; kind: string }[]
+    const send = async () => { for (const { id } of await pending()) await api.call('POST', `/api/messages/${id}/send`, undefined, editor) }
+    await api.call('PUT', '/api/discord/channels/article', { channelId: null }, boss)
+
+    // Shown as it is, and not as formatting.
+    const name = data.drivers[1].name.replaceAll('_', '\\_')
+    const quiet = await claimed()
+    await give(reviews(), quiet, { text: 'x' })
+    expect(await pending()).toEqual([])
+
+    expect((await choose(true)).status).toBe(204)
+    expect((await me(driver)).notifications).toMatchObject({ returned: true, article: false })
+    const id = await claimed()
+    await change(reviews(), id, { text: 'Half' })
+    expect(await pending()).toEqual([])
+    await give(reviews(), id, { text: 'Second version', note: 'Is *this* right?' })
+    expect(await pending()).toMatchObject([{ kind: 'returned', driverId }])
+    // Only editors make these.
+    expect(await pending(driver)).toEqual([])
+    await send()
+    expect(api.messages).toMatchObject([{ to: 'speedy', embeds: [{ title: 'My season', url: `https://site.test/league/me/articles/${id}`, description: `**${name} sent your article back to you.**\nIs \\*this\\* right?` }] }])
+    expect(api.messages[0].embeds[0].image).toBeUndefined()
+
+    // Every time again, also without a message from the editor.
+    await give(own(), id, { text: 'Third version' })
+    await act(reviews(), id, 'claim')
+    await give(reviews(), id, { text: 'Fourth version' })
+    await send()
+    expect(api.messages).toHaveLength(2)
+    expect(api.messages[1].embeds[0].description).toBe(`**${name} sent your article back to you.**`)
+
+    // Not when the driver was faster than the message.
+    await give(own(), id, { text: 'Fifth version' })
+    await act(reviews(), id, 'claim')
+    await give(reviews(), id, { text: 'Sixth version' })
+    await act(own(), id, 'accept')
+    await send()
+    expect(api.messages).toHaveLength(2)
+    expect(await pending()).toEqual([])
+  })
+
   it('are news in Discord once the driver accepts', async () => {
     await api.call('PUT', '/api/discord/channels/article', { channelId: NEWS }, boss)
     const id = await claimed()

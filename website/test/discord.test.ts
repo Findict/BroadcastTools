@@ -359,7 +359,7 @@ describe('private messages', () => {
     await api.env.DB.prepare("INSERT INTO claims (user_id, driver_id, status, created_at) SELECT id, ?, 'provisional', 0 FROM users WHERE discord_id = ?").bind(drivers.at(-1)!.id, ROOKIE).run()
     expect(await me()).toBeNull()
     await api.env.DB.prepare("UPDATE claims SET status = 'confirmed' WHERE driver_id = ?").bind(drivers.at(-1)!.id).run()
-    expect(await me()).toEqual({ article: false, results: false, investigation: false, report: false, isBlocked: false })
+    expect(await me()).toEqual({ article: false, returned: false, results: false, investigation: false, report: false, isBlocked: false })
 
     api.env.DISCORD_BOT_TOKEN = undefined
     expect(await me()).toBeNull()

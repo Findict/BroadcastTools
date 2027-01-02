@@ -5,6 +5,7 @@ import { MAX_PICTURE_BYTES } from './articles'
 import { ask, DiscordError, getChannel, send } from './discord'
 import { done, HttpError, json, now, readBody, type Context, type Env } from './http'
 import { getImageType, id } from './league'
+import { NAME } from './names'
 
 /*
  * What the bot tells, in channels and to drivers who asked for it.
@@ -34,7 +35,7 @@ const AT_ONCE = 8
 const MAX_RACE_AGE = '-14 days'
 
 /** Who can send a message about something: those who can make that happen. */
-const senders: Record<MessageKind, Permission> = { article: 'writing', results: 'submit', investigation: 'results', report: 'results' }
+const senders: Record<MessageKind, Permission> = { article: 'writing', returned: 'writing', results: 'submit', investigation: 'results', report: 'results' }
 
 /** Everything that everyone can see. */
 const PUBLIC: Record<ChannelEvent, string> = {
@@ -88,6 +89,16 @@ export function announceInvestigation({ env, url }: Context, driverIds: number[]
     env.DB.prepare(
       `${ADD} SELECT 'investigation', COALESCE(?3, (SELECT MAX(id) FROM reports)), l.user_id, ?1, ?2 FROM ${listeners('investigation')} l WHERE l.driver_id IN (SELECT value FROM json_each(?4))`,
     ).bind(url.origin, now(), reportId, JSON.stringify(driverIds)),
+  ]
+}
+
+/** Goes after an editor sent an article back, for the driver who wrote it. */
+export function announceReturned({ env, url }: Context, articleId: number): D1PreparedStatement[] {
+  if (!env.DISCORD_BOT_TOKEN) return []
+  return [
+    env.DB.prepare(
+      `${ADD} SELECT 'returned', (SELECT MAX(id) FROM article_steps WHERE article_id = a.id), a.author_id, ?1, ?2 FROM articles a JOIN ${listeners('returned')} l ON l.user_id = a.author_id WHERE a.id = ?3`,
+    ).bind(url.origin, now(), articleId),
   ]
 }
 
@@ -237,7 +248,7 @@ interface Content {
  * @returns Null when it is no longer there for everyone.
  */
 async function describe(env: Env, origin: string, kind: MessageKind, subjectId: number, driverId: number | null = null, hasOwnPicture = false) {
-  const content = await { article: describeArticle, results: describeResults, investigation: describeInvestigation, report: describeReport }[kind](env, subjectId, driverId, origin)
+  const content = await { article: describeArticle, returned: describeReturned, results: describeResults, investigation: describeInvestigation, report: describeReport }[kind](env, subjectId, driverId, origin)
   if (!content) return null
   const picture = hasOwnPicture ? 'attachment://picture.jpg' : content.picture
   return makeEmbed(env, origin, { ...content, picture })
@@ -267,6 +278,15 @@ async function describeArticle(env: Env, articleId: number, driverId: number | n
   if (!article) return null
   const text = escape(article.intro)
   return { title: article.title, path: `/articles/${articleId}`, text: driverId === null ? text : `**There is a new article about you.**\n${text}`, picture: previewUrl(origin, 'articles', articleId) }
+}
+
+/** Nothing when the driver already did something with it. */
+async function describeReturned(env: Env, stepId: number): Promise<Content | null> {
+  const step = await env.DB.prepare(
+    `SELECT a.id, a.title, s.note, ${NAME('u')} AS editor FROM article_steps s JOIN articles a ON a.id = s.article_id JOIN article_reviews r ON r.article_id = a.id LEFT JOIN users u ON u.id = s.user_id
+     WHERE s.id = ? AND r.status = 'returned' AND s.id = (SELECT MAX(id) FROM article_steps WHERE article_id = a.id)`,
+  ).bind(stepId).first<{ id: number; title: string; note: string | null; editor: string | null }>()
+  return step && { title: step.title, path: `/me/articles/${step.id}`, text: `**${escape(step.editor ?? 'An editor')} sent your article back to you.**${step.note ? `\n${escape(step.note)}` : ''}`, picture: null }
 }
 
 interface RaceRow {

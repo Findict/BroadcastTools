@@ -10,6 +10,7 @@ const props = defineProps<{ notifications: Notifications }>()
 
 const names: Record<MessageKind, string> = {
   article: 'An article about me is published',
+  returned: 'An editor sends my article back to me',
   results: 'The results of a race that I drove are in',
   investigation: 'The stewards start an investigation that involves me',
   report: 'An investigation that involves me is closed',
