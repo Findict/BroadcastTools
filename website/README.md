@@ -148,12 +148,14 @@ Under **Manage → This site**, admins choose a channel for each of these, or tu
 Drivers with a confirmed profile choose under **Me → Notifications** what they get a private message about. Everything is off until they turn it on:
 
 - an article about them
-- an article that they wrote, when an editor sends it back
+- an article that they wrote, each time that an editor sends it back, doesn't accept it, publishes it or takes it offline
 - the results of a race that they were in, with a picture of their own result and the new standings
 - an investigation that involves them, when it starts
 - the report of that investigation, with only their own penalty
 
-Everything is only sent the first time. Changing it or publishing it again sends nothing, and unpublishing it doesn't remove a message.
+Editors and admins also have **Me → Reminder**: one private message with how much is waiting for them, such as articles to review and driver profiles to confirm. They choose the days, the time on their own clock and what it is about. Nothing is sent when nothing is waiting (see `api/reminders.ts`).
+
+News is only sent the first time. Changing it or publishing it again sends nothing, and unpublishing it doesn't remove a message.
 
 How it works: the API writes down what has to be sent, together with the change itself (see `api/messages.ts`). The browser of whoever made the change then draws the pictures and has the messages sent. After publishing from the broadcasting app there is no such browser, so that happens as soon as an admin, steward, broadcaster or editor opens the site. What is still waiting after 10 minutes is sent without the personal picture. When Discord refuses a message in a channel, the site tries again for about a day.
 

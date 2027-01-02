@@ -6,7 +6,7 @@ import { getIntro } from '../shared/text'
 import { insertSubjects, IS_THERE, readAbout, readNewPicture } from './articles'
 import { done, HttpError, json, now, readBody, type Context, type Env, type Fields } from './http'
 import { created, id } from './league'
-import { announce, announceReturned, sendNow, willBePosted } from './messages'
+import { announce, announceProgress, sendNow, willBePosted } from './messages'
 import { NAME } from './names'
 
 /*
@@ -115,7 +115,8 @@ async function write(context: Context, state: State, content: ArticleContent, { 
         : []),
       cleanPictures(context.env, articleId),
       ...(isPublished ? announce(context, 'article') : []),
-      ...(action === 'returned' ? announceReturned(context, articleId) : []),
+      // What the driver does is no news for the driver.
+      ...(action && context.user!.id !== state.authorId ? announceProgress(context, articleId) : []),
     ])
   } catch (error) {
     if (String(error).includes('UNIQUE constraint failed: article_reviews')) throw new HttpError(409, CHANGED)

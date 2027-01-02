@@ -35,7 +35,7 @@ const AT_ONCE = 8
 const MAX_RACE_AGE = '-14 days'
 
 /** Who can send a message about something: those who can make that happen. */
-const senders: Record<MessageKind, Permission> = { article: 'writing', returned: 'writing', results: 'submit', investigation: 'results', report: 'results' }
+const senders: Record<MessageKind, Permission> = { article: 'writing', progress: 'writing', results: 'submit', investigation: 'results', report: 'results' }
 
 /** Everything that everyone can see. */
 const PUBLIC: Record<ChannelEvent, string> = {
@@ -44,9 +44,10 @@ const PUBLIC: Record<ChannelEvent, string> = {
   report: 'SELECT id FROM reports WHERE published_at IS NOT NULL',
 }
 
-/** The drivers who it is about. */
+/** The drivers who it is about. Not who wrote an article, as that is no news for them. */
 const INVOLVED: Record<ChannelEvent, string> = {
-  article: 'SELECT article_id AS id, driver_id FROM article_subjects WHERE driver_id IS NOT NULL',
+  article: `SELECT s.article_id AS id, s.driver_id FROM article_subjects s JOIN articles a ON a.id = s.article_id
+    WHERE s.driver_id IS NOT NULL AND s.driver_id IS NOT (SELECT driver_id FROM claims WHERE user_id = a.author_id AND status = 'confirmed')`,
   results: 'SELECT race_id AS id, driver_id FROM results',
   report: 'SELECT report_id AS id, driver_id FROM report_drivers',
 }
@@ -92,12 +93,12 @@ export function announceInvestigation({ env, url }: Context, driverIds: number[]
   ]
 }
 
-/** Goes after an editor sent an article back, for the driver who wrote it. */
-export function announceReturned({ env, url }: Context, articleId: number): D1PreparedStatement[] {
+/** Goes after an editor did something with the article of a driver, for that driver. */
+export function announceProgress({ env, url }: Context, articleId: number): D1PreparedStatement[] {
   if (!env.DISCORD_BOT_TOKEN) return []
   return [
     env.DB.prepare(
-      `${ADD} SELECT 'returned', (SELECT MAX(id) FROM article_steps WHERE article_id = a.id), a.author_id, ?1, ?2 FROM articles a JOIN ${listeners('returned')} l ON l.user_id = a.author_id WHERE a.id = ?3`,
+      `${ADD} SELECT 'progress', (SELECT MAX(id) FROM article_steps WHERE article_id = a.id), a.author_id, ?1, ?2 FROM articles a JOIN ${listeners('progress')} l ON l.user_id = a.author_id WHERE a.id = ?3`,
     ).bind(url.origin, now(), articleId),
   ]
 }
@@ -207,8 +208,9 @@ async function deliver(env: Env, messageId: number, picture: Uint8Array | null) 
 const once = (messageId: number) => ({ nonce: `message-${messageId}`, enforce_nonce: true })
 
 /** Remembers whether this person can be reached, to tell them on the site. */
-async function sendPrivately(env: Env, userId: number, discordId: string, message: object, picture: Uint8Array | null = null) {
-  const setBlocked = (isBlocked: boolean) => env.DB.prepare('UPDATE notifications SET is_blocked = ?1 WHERE user_id = ?2 AND is_blocked <> ?1').bind(Number(isBlocked), userId).run()
+export async function sendPrivately(env: Env, userId: number, discordId: string, message: object, picture: Uint8Array | null = null) {
+  const setBlocked = (isBlocked: boolean) =>
+    env.DB.batch(['notifications', 'reminders'].map((table) => env.DB.prepare(`UPDATE ${table} SET is_blocked = ?1 WHERE user_id = ?2 AND is_blocked <> ?1`).bind(Number(isBlocked), userId)))
   try {
     const { id: channelId } = await ask<{ id: string }>(env, '/users/@me/channels', { recipient_id: discordId })
     await send(env, channelId, message, picture)
@@ -248,13 +250,13 @@ interface Content {
  * @returns Null when it is no longer there for everyone.
  */
 async function describe(env: Env, origin: string, kind: MessageKind, subjectId: number, driverId: number | null = null, hasOwnPicture = false) {
-  const content = await { article: describeArticle, returned: describeReturned, results: describeResults, investigation: describeInvestigation, report: describeReport }[kind](env, subjectId, driverId, origin)
+  const content = await { article: describeArticle, progress: describeProgress, results: describeResults, investigation: describeInvestigation, report: describeReport }[kind](env, subjectId, driverId, origin)
   if (!content) return null
   const picture = hasOwnPicture ? 'attachment://picture.jpg' : content.picture
   return makeEmbed(env, origin, { ...content, picture })
 }
 
-async function makeEmbed(env: Env, origin: string, { title, path, text, picture, color = GREEN }: Content) {
+export async function makeEmbed(env: Env, origin: string, { title, path, text, picture, color = GREEN }: Content) {
   const { logo } = (await env.DB.prepare('SELECT l.version AS logo FROM site_settings s LEFT JOIN logos l ON l.id = s.logo_id').first<{ logo: string | null }>())!
   return {
     embeds: [
@@ -280,13 +282,22 @@ async function describeArticle(env: Env, articleId: number, driverId: number | n
   return { title: article.title, path: `/articles/${articleId}`, text: driverId === null ? text : `**There is a new article about you.**\n${text}`, picture: previewUrl(origin, 'articles', articleId) }
 }
 
-/** Nothing when the driver already did something with it. */
-async function describeReturned(env: Env, stepId: number): Promise<Content | null> {
+const progressText = { returned: 'sent your article back to you', rejected: 'did not accept your article', published: 'published your article', reopened: 'took your article offline to review it again' }
+
+/** Nothing when something else happened with it since then. */
+async function describeProgress(env: Env, stepId: number, _: number | null, origin: string): Promise<Content | null> {
   const step = await env.DB.prepare(
-    `SELECT a.id, a.title, s.note, ${NAME('u')} AS editor FROM article_steps s JOIN articles a ON a.id = s.article_id JOIN article_reviews r ON r.article_id = a.id LEFT JOIN users u ON u.id = s.user_id
-     WHERE s.id = ? AND r.status = 'returned' AND s.id = (SELECT MAX(id) FROM article_steps WHERE article_id = a.id)`,
-  ).bind(stepId).first<{ id: number; title: string; note: string | null; editor: string | null }>()
-  return step && { title: step.title, path: `/me/articles/${step.id}`, text: `**${escape(step.editor ?? 'An editor')} sent your article back to you.**${step.note ? `\n${escape(step.note)}` : ''}`, picture: null }
+    `SELECT a.id, a.title, s.action, s.note, ${NAME('u')} AS editor FROM article_steps s JOIN articles a ON a.id = s.article_id LEFT JOIN users u ON u.id = s.user_id
+     WHERE s.id = ? AND s.id = (SELECT MAX(id) FROM article_steps WHERE article_id = a.id)`,
+  ).bind(stepId).first<{ id: number; title: string; action: keyof typeof progressText; note: string | null; editor: string | null }>()
+  if (!step) return null
+  const isPublished = step.action === 'published'
+  return {
+    title: step.title,
+    path: `${isPublished ? '' : '/me'}/articles/${step.id}`,
+    text: `**${escape(step.editor ?? 'An editor')} ${progressText[step.action]}.**${step.note ? `\n${escape(step.note)}` : ''}`,
+    picture: isPublished ? previewUrl(origin, 'articles', step.id) : null,
+  }
 }
 
 interface RaceRow {

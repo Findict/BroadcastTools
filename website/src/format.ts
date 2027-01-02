@@ -2,7 +2,7 @@ import type { Race, Role } from '../shared/league'
 import type { SeasonStatus, SeasonView } from '../shared/standings'
 import { asUtc, LEAGUE_TIME_ZONE, toLeagueTime, toMoment } from '../shared/time'
 
-export { ordinal, seasonName } from '../shared/names'
+export { ordinal, plural, seasonName } from '../shared/names'
 
 const formatter = (options: Intl.DateTimeFormatOptions) => {
   const format = new Intl.DateTimeFormat('en-GB', { timeZone: 'UTC', ...options })
@@ -59,4 +59,3 @@ export const normalize = (text: string) => text.normalize('NFD').replace(/\p{M}/
 
 export const roleName: Record<Role, string> = { steward: 'Steward', broadcaster: 'Broadcaster', editor: 'Editor', admin: 'Admin' }
 
-export const plural = (n: number, one: string, many = `${one}s`) => `${n} ${n === 1 ? one : many}`

@@ -3,14 +3,14 @@ import { ref, watch } from 'vue'
 import { messageKinds, type MessageKind, type Notifications } from '../../shared/messages'
 import { call } from '../api'
 import { loadMe, showMessage } from '../store'
-import DiscordLink from './DiscordLink.vue'
+import BlockedNote from './BlockedNote.vue'
 
 /** What a driver gets private messages about in Discord. Every choice is saved right away. */
 const props = defineProps<{ notifications: Notifications }>()
 
 const names: Record<MessageKind, string> = {
   article: 'An article about me is published',
-  returned: 'An editor sends my article back to me',
+  progress: 'There is news about an article that I wrote',
   results: 'The results of a race that I drove are in',
   investigation: 'The stewards start an investigation that involves me',
   report: 'An investigation that involves me is closed',
@@ -47,10 +47,7 @@ const test = () => run(() => call('POST', '/me/notifications/test'), 'Sent, have
       <div class="choices">
         <label v-for="kind in messageKinds" :key="kind" class="check"><input v-model="form[kind]" type="checkbox" :disabled="isBusy" @change="submit" />{{ names[kind] }}</label>
       </div>
-      <div v-if="notifications.isBlocked" class="blocked stack" role="alert">
-        <p><strong>Discord did not let us send you a message.</strong> Make sure that you are in our Discord server, and that you allow direct messages from its members: right-click the server, then Privacy Settings. Then send yourself a test message.</p>
-        <p><DiscordLink class="button">Join us on Discord</DiscordLink></p>
-      </div>
+      <BlockedNote v-if="notifications.isBlocked" />
       <p><button type="button" class="button" :disabled="isBusy" @click="test">Send me a test message</button></p>
     </div>
   </section>
@@ -64,11 +61,5 @@ const test = () => run(() => call('POST', '/me/notifications/test'), 'Sent, have
 
 .check {
   padding: 0.3rem 0;
-}
-
-.blocked {
-  padding: 1rem;
-  background: rgb(255 120 100 / 10%);
-  border-radius: 0.6rem;
 }
 </style>

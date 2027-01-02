@@ -1,11 +1,12 @@
 <script setup lang="ts">
 import { computed, ref } from 'vue'
 import { useRouter } from 'vue-router'
+import { describeTodo, todoKinds, type TodoKind } from '../../../shared/todo'
 import AppIcon from '../../components/AppIcon.vue'
 import InvestigationDialog from '../../components/InvestigationDialog.vue'
 import RankRow from '../../components/RankRow.vue'
 import SeasonDialog from '../../components/SeasonDialog.vue'
-import { formatPeriod, plural, seasonName, statusName } from '../../format'
+import { formatPeriod, seasonName, statusName } from '../../format'
 import { loadMe, may, me, todoCount, useLeague } from '../../store'
 
 const league = useLeague()
@@ -16,18 +17,16 @@ const isInvestigating = ref(false)
 // Others can have added something since this visitor came to the site.
 void loadMe()
 
-const todo = computed(() => {
-  const { articles, reviews, flagged, stories, claims, names, newDrivers } = me.value!.todo
-  return [
-    { count: reviews, name: `${plural(reviews, 'article')} that you are reviewing`, sub: 'Publish it, or send it back to the driver', to: '/manage/articles' },
-    { count: articles, name: `${plural(articles, 'article')} by drivers to review`, sub: 'Nobody has claimed them yet', to: '/manage/articles' },
-    { count: flagged, name: `${plural(flagged, 'race report')} flagged by an editor`, sub: 'Not on the site until you decide', to: '/manage/stories' },
-    { count: stories, name: `${plural(stories, 'race report')} waiting for approval`, sub: 'Of drivers who are restricted', to: '/manage/stories' },
-    { count: claims, name: `${plural(claims, 'driver profile')} to confirm`, sub: 'Is it really them?', to: '/manage/members' },
-    { count: newDrivers, name: `${plural(newDrivers, 'new driver')} to approve`, sub: 'They are not on the site yet', to: '/manage/members' },
-    { count: names, name: `${plural(names, 'request')} for other names`, sub: 'Of drivers, for their own profile', to: '/manage/members' },
-  ].filter((t) => t.count > 0)
-})
+const pages: Record<TodoKind, { sub: string; to: string }> = {
+  reviews: { sub: 'Publish it, or send it back to the driver', to: '/manage/articles' },
+  articles: { sub: 'Nobody has claimed them yet', to: '/manage/articles' },
+  flagged: { sub: 'Not on the site until you decide', to: '/manage/stories' },
+  stories: { sub: 'Of drivers who are restricted', to: '/manage/stories' },
+  claims: { sub: 'Is it really them?', to: '/manage/members' },
+  newDrivers: { sub: 'They are not on the site yet', to: '/manage/members' },
+  names: { sub: 'Of drivers, for their own profile', to: '/manage/members' },
+}
+const todo = computed(() => todoKinds.map((kind) => ({ ...pages[kind], kind, count: me.value!.todo[kind] })).filter((t) => t.count > 0))
 
 function raceName(id: number) {
   const race = league.value.races.get(id)!
@@ -47,7 +46,7 @@ const ordersToCheck = computed(() => league.value.data.ordersToCheck.map((id) =>
     <h1>Manage</h1>
     <section v-if="me && todoCount > 0" class="panel todo">
       <h2>To do</h2>
-      <RankRow v-for="item in todo" :key="item.name" :name="item.name" :sub="item.sub" :to="item.to"><AppIcon name="right" /></RankRow>
+      <RankRow v-for="item in todo" :key="item.kind" :name="describeTodo(item.kind, item.count)" :sub="item.sub" :to="item.to"><AppIcon name="right" /></RankRow>
     </section>
     <section v-if="may('results') && league.data.results.length > 0" class="panel">
       <div class="spread">

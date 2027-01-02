@@ -1,8 +1,10 @@
-import { isAllowed, roles, type AppKey, type Claim, type Me, type Member, type Role, type Todo } from '../shared/league'
+import { roles, type AppKey, type Claim, type Me, type Member, type Role } from '../shared/league'
 import { postings, type Posting } from '../shared/stories'
 import { discordUrl, getUserAgent } from './discord'
 import { done, HttpError, json, now, readBody, type Context, type CurrentUser, type Env } from './http'
 import { getNotifications } from './messages'
+import { getReminder } from './reminders'
+import { getTodo, isOwner, readRoles, ROLES } from './users'
 
 const SESSION_SECONDS = 30 * 24 * 3600
 const LOGIN_SECONDS = 10 * 60
@@ -97,11 +99,6 @@ export async function logout({ env, request }: Context) {
   return done()
 }
 
-/** All roles of a user, as one text. */
-const ROLES = '(SELECT group_concat(role) FROM user_roles WHERE user_id = u.id) AS roles'
-
-const readRoles = (env: Env, row: { discord_id: string; roles: string | null }): Role[] => (isOwner(env, row.discord_id) ? ['admin'] : ((row.roles?.split(',') ?? []) as Role[]))
-
 export async function getCurrentUser(env: Env, request: Request): Promise<CurrentUser | null> {
   const token = getToken(request)
   if (!token) return null
@@ -160,32 +157,15 @@ export async function deleteKey({ env, params, user }: Context) {
 }
 
 export async function getMe({ env, user }: Context) {
-  const [[member], todo, notifications, returned] = await Promise.all([
+  const [[member], todo, notifications, reminder, returned] = await Promise.all([
     getMembers(env, user!.id),
     getTodo(env, user!),
     getNotifications(env, user!.id),
+    getReminder(env, user!),
     env.DB.prepare("SELECT COUNT(*) AS n FROM article_reviews r JOIN articles a ON a.id = r.article_id WHERE a.author_id = ? AND r.status = 'returned'").bind(user!.id).first<number>('n'),
   ])
   const { id, name, avatarUrl, roles, claim, nameRequest, driverRequest, posting } = member
-  return json({ id, name, avatarUrl, roles, claim, nameRequest, driverRequest, posting, notifications, returnedArticles: returned ?? 0, todo } satisfies Me)
-}
-
-async function getTodo(env: Env, user: CurrentUser): Promise<Todo> {
-  const isAdmin = isAllowed(user.roles, 'admin')
-  if (!isAdmin && !isAllowed(user.roles, 'writing')) return { stories: 0, flagged: 0, claims: 0, names: 0, newDrivers: 0, articles: 0, reviews: 0 }
-  // Like in stories.ts: only an admin can approve their own.
-  const todo = await env.DB.prepare(
-    `SELECT (SELECT COUNT(*) FROM stories WHERE status = 'waiting' AND flagged_at IS NULL AND (?1 OR user_id IS NOT ?2)) AS stories,
-            (SELECT COUNT(*) FROM stories WHERE flagged_at IS NOT NULL AND ?1) AS flagged,
-            (SELECT COUNT(*) FROM claims WHERE status = 'provisional' AND ?1) AS claims,
-            (SELECT COUNT(*) FROM name_requests WHERE ?1) AS names,
-            (SELECT COUNT(*) FROM driver_requests WHERE ?1) AS newDrivers,
-            (SELECT COUNT(*) FROM article_reviews r JOIN articles a ON a.id = r.article_id WHERE r.status = 'submitted' AND a.author_id IS NOT ?2) AS articles,
-            (SELECT COUNT(*) FROM article_reviews WHERE status = 'claimed' AND editor_id = ?2) AS reviews`,
-  )
-    .bind(Number(isAdmin), user.id)
-    .first<Todo>()
-  return todo!
+  return json({ id, name, avatarUrl, roles, claim, nameRequest, driverRequest, posting, notifications, reminder, returnedArticles: returned ?? 0, todo } satisfies Me)
 }
 
 export async function listMembers({ env }: Context) {
@@ -279,8 +259,6 @@ async function getDiscordProfile(env: Env, code: string, redirectUri: string): P
 }
 
 const redirectUri = (url: URL) => `${url.origin}/api/auth/callback`
-
-const isOwner = (env: Env, discordId: string) => (env.ADMIN_DISCORD_IDS ?? '').split(/[\s,]+/).includes(discordId)
 
 const redirect = (location: string) => new Response(null, { status: 302, headers: { Location: location, 'Cache-Control': 'no-store' } })
 

@@ -9,6 +9,7 @@ import * as messages from './messages'
 import { getConnection, publish } from './publish'
 import * as previews from './previews'
 import * as reports from './reports'
+import * as reminders from './reminders'
 import * as reviews from './reviews'
 import * as stories from './stories'
 
@@ -58,6 +59,9 @@ export const routes: [method: string, path: string, access: Access, handler: Han
 
   ['PUT', '/api/me/notifications', 'user', messages.setNotifications],
   ['POST', '/api/me/notifications/test', 'user', messages.testNotifications],
+
+  ['PUT', '/api/me/reminder', 'writing', reminders.setReminder],
+  ['POST', '/api/me/reminder/test', 'writing', reminders.testReminder],
 
   // Only those that they may send.
   ['GET', '/api/messages', 'user', messages.listPending],
@@ -168,6 +172,11 @@ async function handle(request: Request, env: Env): Promise<Response> {
   throw new HttpError(404, 'This does not exist.')
 }
 
+/** The reminders and the other messages take turns, as there is a limit on what can be done at once. */
+async function sendAll(env: Env) {
+  if ((await reminders.sendReminders(env)) === 0) await messages.sendOverdue(env)
+}
+
 export default {
   async fetch(request, env) {
     let response: Response
@@ -194,6 +203,6 @@ export default {
 
   /** See "triggers" in wrangler.json. */
   async scheduled(_, env, context) {
-    context.waitUntil(messages.sendOverdue(env))
+    context.waitUntil(sendAll(env))
   },
 } satisfies ExportedHandler<Env>

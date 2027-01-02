@@ -295,46 +295,53 @@ describe('articles by drivers', () => {
     expect(await act(reviews(), id, 'publish')).toBe(204)
   })
 
-  it('give a private message when they come back, for drivers who asked for that', async () => {
-    const choose = (returned: boolean) => api.call('PUT', '/api/me/notifications', { returned }, driver)
+  it('give a private message about what editors do with them, for drivers who asked for that', async () => {
+    const choose = (on: object) => api.call('PUT', '/api/me/notifications', on, driver)
     const pending = async (token = editor) => (await api.call('GET', '/api/messages', undefined, token)).body as { id: number; kind: string }[]
-    const send = async () => { for (const { id } of await pending()) await api.call('POST', `/api/messages/${id}/send`, undefined, editor) }
+    const send = async () => {
+      for (const { id } of await pending()) await api.call('POST', `/api/messages/${id}/send`, undefined, editor)
+      return api.messages.splice(0).map((m) => [m.to, m.embeds[0].description, m.embeds[0].url.replace('https://site.test/league', ''), m.embeds[0].image !== undefined])
+    }
     await api.call('PUT', '/api/discord/channels/article', { channelId: null }, boss)
-
     // Shown as it is, and not as formatting.
     const name = data.drivers[1].name.replaceAll('_', '\\_')
-    const quiet = await claimed()
-    await give(reviews(), quiet, { text: 'x' })
+
+    await give(reviews(), await claimed(), { text: 'x' })
     expect(await pending()).toEqual([])
 
-    expect((await choose(true)).status).toBe(204)
-    expect((await me(driver)).notifications).toMatchObject({ returned: true, article: false })
+    expect((await choose({ progress: true, article: true })).status).toBe(204)
+    expect((await me(driver)).notifications).toMatchObject({ progress: true, article: true, results: false })
     const id = await claimed()
     await change(reviews(), id, { text: 'Half' })
     expect(await pending()).toEqual([])
     await give(reviews(), id, { text: 'Second version', note: 'Is *this* right?' })
-    expect(await pending()).toMatchObject([{ kind: 'returned', driverId }])
+    expect(await pending()).toMatchObject([{ kind: 'progress', driverId }])
     // Only editors make these.
     expect(await pending(driver)).toEqual([])
-    await send()
-    expect(api.messages).toMatchObject([{ to: 'speedy', embeds: [{ title: 'My season', url: `https://site.test/league/me/articles/${id}`, description: `**${name} sent your article back to you.**\nIs \\*this\\* right?` }] }])
-    expect(api.messages[0].embeds[0].image).toBeUndefined()
+    expect(await send()).toEqual([['speedy', `**${name} sent your article back to you.**\nIs \\*this\\* right?`, `/me/articles/${id}`, false]])
 
     // Every time again, also without a message from the editor.
-    await give(own(), id, { text: 'Third version' })
+    const again = async (action: () => Promise<number>) => {
+      await give(own(), id, { note: 'Again' })
+      await act(reviews(), id, 'claim')
+      expect(await action()).toBe(204)
+    }
+    await again(() => give(reviews(), id, { text: 'Third version' }))
+    expect(await send()).toEqual([['speedy', `**${name} sent your article back to you.**`, `/me/articles/${id}`, false]])
+    await again(() => act(reviews(), id, 'reject', { note: 'Too long' }))
+    expect(await send()).toEqual([['speedy', `**${name} did not accept your article.**\nToo long`, `/me/articles/${id}`, false]])
+    // That it is also about them is no news on top of that.
+    await give(own(), id, { about: [{ type: 'driver', id: driverId }], note: 'x' })
     await act(reviews(), id, 'claim')
-    await give(reviews(), id, { text: 'Fourth version' })
-    await send()
-    expect(api.messages).toHaveLength(2)
-    expect(api.messages[1].embeds[0].description).toBe(`**${name} sent your article back to you.**`)
+    await act(reviews(), id, 'publish')
+    expect(await send()).toEqual([['speedy', `**${name} published your article.**`, `/articles/${id}`, true]])
+    await act(reviews(), id, 'reopen')
+    expect(await send()).toEqual([['speedy', `**${name} took your article offline to review it again.**`, `/me/articles/${id}`, false]])
 
-    // Not when the driver was faster than the message.
-    await give(own(), id, { text: 'Fifth version' })
-    await act(reviews(), id, 'claim')
-    await give(reviews(), id, { text: 'Sixth version' })
+    // Not when the driver was faster than the message, and not about what the driver does.
+    await give(reviews(), id, { text: 'Last version' })
     await act(own(), id, 'accept')
-    await send()
-    expect(api.messages).toHaveLength(2)
+    expect(await send()).toEqual([])
     expect(await pending()).toEqual([])
   })
 

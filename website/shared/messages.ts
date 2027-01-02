@@ -1,8 +1,8 @@
 /** What the Discord bot sends messages about. */
-export const messageKinds = ['article', 'returned', 'results', 'investigation', 'report'] as const
+export const messageKinds = ['article', 'progress', 'results', 'investigation', 'report'] as const
 export type MessageKind = (typeof messageKinds)[number]
 
-/** What can be posted in a channel. An investigation is only for the drivers in it, and a returned article for its writer. */
+/** What can be posted in a channel. An investigation is only for the drivers in it, and progress with an article only for who wrote it. */
 export const channelEvents = ['article', 'results', 'report'] as const
 export type ChannelEvent = (typeof channelEvents)[number]
 
@@ -34,7 +34,7 @@ export type Notifications = Record<MessageKind, boolean> & {
 export interface PendingMessage {
   id: number
   kind: MessageKind
-  /** Of the article, race or report. For a returned article it is the step in its review. */
+  /** Of the article, race or report. For progress with an article it is the step in its review. */
   subjectId: number
   /** Whose message it is. Null for a channel. */
   driverId: number | null

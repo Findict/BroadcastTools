@@ -10,6 +10,7 @@ import NameRequestForm from '../components/NameRequestForm.vue'
 import NewDriverForm from '../components/NewDriverForm.vue'
 import NotificationSettings from '../components/NotificationSettings.vue'
 import RankRow from '../components/RankRow.vue'
+import ReminderSettings from '../components/ReminderSettings.vue'
 import { plural, roleName } from '../format'
 import { isMeLoaded, loadMe, logout, me, showMessage, useLeague } from '../store'
 
@@ -105,6 +106,7 @@ const release = () => change(() => call('DELETE', '/me/claim'), 'You let go of t
     </section>
 
     <NotificationSettings v-if="me.notifications" :notifications="me.notifications" />
+    <ReminderSettings v-if="me.reminder" :reminder="me.reminder" />
 
     <MyArticles v-if="me.returnedArticles === 0" />
     <MyStories v-if="me.claim?.status === 'confirmed'" />
