@@ -9,6 +9,7 @@ import * as messages from './messages'
 import { getConnection, publish } from './publish'
 import * as previews from './previews'
 import * as reports from './reports'
+import * as reviews from './reviews'
 import * as stories from './stories'
 
 type Handler = (context: Context) => Promise<Response>
@@ -62,6 +63,14 @@ export const routes: [method: string, path: string, access: Access, handler: Han
   ['GET', '/api/messages', 'user', messages.listPending],
   ['POST', '/api/messages/:/send', 'user', messages.sendPending],
 
+  ['GET', '/api/me/articles', 'user', reviews.listOwn],
+  ['POST', '/api/me/articles', 'user', reviews.addOwn],
+  ['GET', '/api/me/articles/:', 'user', reviews.getOwn],
+  ['PUT', '/api/me/articles/:', 'user', reviews.editOwn],
+  ['DELETE', '/api/me/articles/:', 'user', reviews.deleteOwn],
+  ['POST', '/api/me/articles/:/pictures', 'user', reviews.addOwnPicture],
+  ['POST', '/api/me/articles/:/*', 'user', reviews.actOnOwn],
+
   ['GET', '/api/me/stories', 'user', stories.listOwn],
   ['PUT', '/api/me/stories/:', 'user', stories.setOwn],
   ['DELETE', '/api/me/stories/:', 'user', stories.deleteOwn],
@@ -109,6 +118,11 @@ export const routes: [method: string, path: string, access: Access, handler: Han
   ['PUT', '/api/articles/:/picture', 'writing', articles.setPicture],
   ['DELETE', '/api/articles/:/picture', 'writing', articles.deletePicture],
   ['PUT', '/api/articles/:/preview', 'writing', previews.setArticlePreview],
+  ['GET', '/api/reviews', 'writing', reviews.listReviews],
+  ['GET', '/api/reviews/:', 'writing', reviews.getReview],
+  ['PUT', '/api/reviews/:', 'writing', reviews.editReview],
+  ['POST', '/api/reviews/:/pictures', 'writing', reviews.addReviewPicture],
+  ['POST', '/api/reviews/:/*', 'writing', reviews.actOnReview],
 
   ['GET', '/api/members', 'admin', auth.listMembers],
   ['PUT', '/api/members/:/access', 'admin', auth.setAccess],

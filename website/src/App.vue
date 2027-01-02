@@ -8,6 +8,9 @@ import { isMeLoaded, league, loadError, loadLeague, may, me, messages, site, tod
 
 const route = useRoute()
 
+/** What waits for this visitor. */
+const counts = computed<Record<string, number>>(() => ({ '/manage': todoCount.value, '/me': me.value?.returnedArticles ?? 0 }))
+
 const links = computed(() => [
   { to: '/', icon: 'home', text: 'Home', isActive: route.path === '/' },
   { to: '/seasons', icon: 'trophy', text: 'Seasons', isActive: /^\/(seasons|races)/.test(route.path) },
@@ -30,7 +33,7 @@ const isAllowed = computed(() => !route.meta.needs || may(...route.meta.needs))
         <img v-if="link.to === '/me' && me?.avatarUrl" :src="me.avatarUrl" alt="" class="avatar" />
         <AppIcon v-else :name="link.icon" />
         <span>{{ link.text }}</span>
-        <span v-if="link.to === '/manage' && todoCount > 0" class="count">{{ todoCount }}<span class="hidden"> to do</span></span>
+        <span v-if="counts[link.to] > 0" class="count">{{ counts[link.to] }}<span class="hidden"> to do</span></span>
       </RouterLink>
     </nav>
     <DiscordLink class="discord" aria-label="Join us on Discord" title="Join us on Discord" />

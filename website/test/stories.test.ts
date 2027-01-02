@@ -150,7 +150,7 @@ describe('race reports by drivers', () => {
     expect(await visible()).toEqual([])
     const [flagged] = await all()
     expect(flagged).toMatchObject({ status: 'waiting', posting: 'approval', flag: { by: 'rookie', reason: 'Rude' } })
-    expect([await todo(boss), await todo(rookie)]).toEqual([{ stories: 0, flagged: 1, claims: 0, names: 0, newDrivers: 0 }, { stories: 0, flagged: 0, claims: 0, names: 0, newDrivers: 0 }])
+    expect([await todo(boss), await todo(rookie)]).toEqual([{ stories: 0, flagged: 1, claims: 0, names: 0, newDrivers: 0, articles: 0, reviews: 0 }, { stories: 0, flagged: 0, claims: 0, names: 0, newDrivers: 0, articles: 0, reviews: 0 }])
     // The driver only sees that it waits.
     expect(JSON.stringify(await own())).not.toContain('Rude')
 

@@ -145,6 +145,13 @@ export async function sendOverdue(env: Env) {
   }
 }
 
+/** Sends the messages about something right away, as far as they fit in one request. The others follow with sendOverdue. */
+export async function sendNow(env: Env, kind: MessageKind, subjectId: number) {
+  if (!env.DISCORD_BOT_TOKEN) return
+  const { results } = await env.DB.prepare('SELECT id FROM messages WHERE kind = ? AND subject_id = ? AND tries = 0 AND sent_at IS NULL AND failed_at IS NULL ORDER BY user_id IS NOT NULL, id LIMIT 5').bind(kind, subjectId).all<{ id: number }>()
+  for (const message of results) await deliver(env, message.id, null).catch((error) => console.error(error))
+}
+
 /** Sends one message, unless someone else is already doing that. */
 async function deliver(env: Env, messageId: number, picture: Uint8Array | null) {
   const message = await env.DB.prepare(

@@ -31,6 +31,7 @@ watch(
 )
 
 const author = computed(() => league.value.drivers.get(article.value?.authorDriverId ?? 0))
+const editors = computed(() => article.value?.editorDriverIds.map((id) => league.value.drivers.get(id)).filter((d) => d !== undefined) ?? [])
 const about = computed(() => article.value!.about.map((s) => describeSubject(league.value, s)).filter((s) => s !== undefined))
 const others = computed(() => articles.value?.filter((a) => a.id !== props.id).slice(0, 4) ?? [])
 </script>
@@ -46,9 +47,10 @@ const others = computed(() => articles.value?.filter((a) => a.id !== props.id).s
         <h1>{{ article.title }}</h1>
         <p class="by">
           {{ formatMoment(article.publishedAt!) }}<template v-if="author"> · by <RouterLink :to="`/drivers/${author.id}`">{{ author.name }}</RouterLink></template>
+          <template v-for="(editor, i) in editors" :key="editor.id">{{ i > 0 ? ', ' : ' · edited by ' }}<RouterLink :to="`/drivers/${editor.id}`">{{ editor.name }}</RouterLink></template>
         </p>
       </div>
-      <RouterLink v-if="may('writing')" :to="`/manage/articles/${id}`" class="button">Edit article</RouterLink>
+      <RouterLink v-if="may('writing')" :to="article.isByDriver ? `/manage/reviews/${id}` : `/manage/articles/${id}`" class="button">{{ article.isByDriver ? 'Review' : 'Edit article' }}</RouterLink>
     </div>
     <div class="layout" :class="{ alone: about.length === 0 && others.length === 0 }">
       <article class="panel">
@@ -75,7 +77,7 @@ const others = computed(() => articles.value?.filter((a) => a.id !== props.id).s
   flex: 1 1 14rem;
 }
 
-.by > a {
+.by a {
   color: inherit;
 }
 

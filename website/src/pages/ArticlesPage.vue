@@ -1,17 +1,27 @@
 <script setup lang="ts">
+import { computed, ref } from 'vue'
 import { articles } from '../articles'
+import AppIcon from '../components/AppIcon.vue'
 import ArticleList from '../components/ArticleList.vue'
-import { may } from '../store'
+import NewArticleDialog from '../components/NewArticleDialog.vue'
+import { may, me } from '../store'
+
+const isAdding = ref(false)
+const canWrite = computed(() => me.value?.claim?.status === 'confirmed' && me.value.posting !== 'blocked')
 </script>
 
 <template>
   <div class="page">
     <div class="spread">
       <h1>Articles</h1>
-      <RouterLink v-if="may('writing')" to="/manage/articles" class="button">Manage articles</RouterLink>
+      <div class="row">
+        <button v-if="canWrite" class="button" @click="isAdding = true"><AppIcon name="plus" />Write an article</button>
+        <RouterLink v-if="may('writing')" to="/manage/articles" class="button">Manage articles</RouterLink>
+      </div>
     </div>
     <p v-if="!articles" class="muted" role="status">Loading…</p>
     <p v-else-if="articles.length === 0" class="panel empty">There are no articles yet.</p>
     <ArticleList v-else :articles="articles" />
+    <NewArticleDialog v-if="isAdding" @close="isAdding = false" />
   </div>
 </template>

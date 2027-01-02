@@ -193,6 +193,8 @@ export interface Me {
   posting: Posting
   /** What they get private messages about. Null without a confirmed driver profile. */
   notifications: Notifications | null
+  /** How many of their own articles an editor sent back to them. */
+  returnedArticles: number
   todo: Todo
 }
 
@@ -205,10 +207,14 @@ export interface Todo {
   claims: number
   names: number
   newDrivers: number
+  /** Articles by drivers that no editor has claimed yet. */
+  articles: number
+  /** Those that this editor has claimed. */
+  reviews: number
 }
 
 /** Someone who signed in at least once, as shown to admins. */
-export interface Member extends Omit<Me, 'todo' | 'notifications'> {
+export interface Member extends Omit<Me, 'todo' | 'notifications' | 'returnedArticles'> {
   username: string
   /** Set up as admin in the configuration, so this can't be changed on the site. */
   isOwner: boolean

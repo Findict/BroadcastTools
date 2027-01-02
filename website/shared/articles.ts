@@ -19,12 +19,16 @@ export interface ArticleSummary {
   authorDriverId: number | null
   /** In seconds. Null for a draft. */
   publishedAt: number | null
+  /** A driver sent it in, and agreed about it with an editor. See shared/reviews.ts. */
+  isByDriver: boolean
 }
 
 export interface Article extends ArticleSummary {
   /** See shared/text.ts for the formatting in it. */
   text: string
   revision: number
+  /** The editors who are named, as far as they are drivers. */
+  editorDriverIds: number[]
 }
 
 /** An article as its editors see it, published or not. */

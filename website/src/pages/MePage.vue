@@ -4,6 +4,7 @@ import { useRoute } from 'vue-router'
 import { call, startLogin } from '../api'
 import DriverPicker from '../components/DriverPicker.vue'
 import NationalityForm from '../components/NationalityForm.vue'
+import MyArticles from '../components/MyArticles.vue'
 import MyStories from '../components/MyStories.vue'
 import NameRequestForm from '../components/NameRequestForm.vue'
 import NewDriverForm from '../components/NewDriverForm.vue'
@@ -65,6 +66,8 @@ const release = () => change(() => call('DELETE', '/me/claim'), 'You let go of t
       <span v-if="me.claim?.status === 'confirmed'" class="badge lime">Driver</span>
     </div>
 
+    <!-- First what waits for them. -->
+    <MyArticles v-if="me.returnedArticles > 0" />
     <section class="panel">
       <h2>My driver profile</h2>
       <template v-if="mine">
@@ -103,6 +106,7 @@ const release = () => change(() => call('DELETE', '/me/claim'), 'You let go of t
 
     <NotificationSettings v-if="me.notifications" :notifications="me.notifications" />
 
+    <MyArticles v-if="me.returnedArticles === 0" />
     <MyStories v-if="me.claim?.status === 'confirmed'" />
 
     <p><button class="button" @click="logout">Sign out</button></p>

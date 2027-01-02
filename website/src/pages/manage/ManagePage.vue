@@ -17,8 +17,10 @@ const isInvestigating = ref(false)
 void loadMe()
 
 const todo = computed(() => {
-  const { flagged, stories, claims, names, newDrivers } = me.value!.todo
+  const { articles, reviews, flagged, stories, claims, names, newDrivers } = me.value!.todo
   return [
+    { count: reviews, name: `${plural(reviews, 'article')} that you are reviewing`, sub: 'Publish it, or send it back to the driver', to: '/manage/articles' },
+    { count: articles, name: `${plural(articles, 'article')} by drivers to review`, sub: 'Nobody has claimed them yet', to: '/manage/articles' },
     { count: flagged, name: `${plural(flagged, 'race report')} flagged by an editor`, sub: 'Not on the site until you decide', to: '/manage/stories' },
     { count: stories, name: `${plural(stories, 'race report')} waiting for approval`, sub: 'Of drivers who are restricted', to: '/manage/stories' },
     { count: claims, name: `${plural(claims, 'driver profile')} to confirm`, sub: 'Is it really them?', to: '/manage/members' },
@@ -69,7 +71,7 @@ const ordersToCheck = computed(() => league.value.data.ordersToCheck.map((id) =>
       <section class="panel">
         <h2>Everything else</h2>
         <RankRow v-if="may('admin')" name="Members" sub="Confirm profiles, new drivers and new names, and decide who has which role" to="/manage/members"><AppIcon name="right" /></RankRow>
-        <RankRow v-if="may('writing')" name="Articles" sub="Write news and stories for the home page" to="/manage/articles"><AppIcon name="right" /></RankRow>
+        <RankRow v-if="may('writing')" name="Articles" sub="Write news and stories, and review those of drivers" to="/manage/articles"><AppIcon name="right" /></RankRow>
         <RankRow v-if="may('writing')" name="Race reports by drivers" sub="Approve and flag them" to="/manage/stories"><AppIcon name="right" /></RankRow>
         <RankRow v-if="may('admin')" name="This site" sub="The logo next to the title, the Discord link and the bot" to="/manage/site"><AppIcon name="right" /></RankRow>
         <RankRow v-if="may('results')" name="Drivers" sub="Open a driver to change their name, nickname or flag" to="/drivers"><AppIcon name="right" /></RankRow>

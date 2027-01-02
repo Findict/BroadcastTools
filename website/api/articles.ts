@@ -8,16 +8,17 @@ import { announce, willBePosted } from './messages'
 export const MAX_PICTURE_BYTES = 1_000_000
 
 /** "about" is a list as JSON. */
-type Row<T> = Omit<T, 'about'> & { about: string }
+type Row<T> = Omit<T, 'about' | 'isByDriver' | 'editorDriverIds'> & { about: string; isByDriver: number }
 
-const SUMMARY = `a.id, a.title, a.intro, a.published_at AS publishedAt, p.version AS pictureVersion, c.driver_id AS authorDriverId,
+const SUMMARY = `a.id, a.title, a.intro, a.published_at AS publishedAt, a.picture_version AS pictureVersion, c.driver_id AS authorDriverId,
+  EXISTS (SELECT 1 FROM article_reviews WHERE article_id = a.id) AS isByDriver,
   (SELECT json_group_array(json_object(
       'type', CASE WHEN s.season_id IS NOT NULL THEN 'season' WHEN s.race_id IS NOT NULL THEN 'race' WHEN s.driver_id IS NOT NULL THEN 'driver' ELSE 'report' END,
       'id', COALESCE(s.season_id, s.race_id, s.driver_id, s.report_id)))
     FROM article_subjects s WHERE s.article_id = a.id) AS about`
-const FROM = `FROM articles a LEFT JOIN article_pictures p ON p.article_id = a.id LEFT JOIN claims c ON c.user_id = a.author_id AND c.status = 'confirmed'`
+const FROM = `FROM articles a LEFT JOIN claims c ON c.user_id = a.author_id AND c.status = 'confirmed'`
 
-const toArticle = <T extends ArticleSummary>(row: Row<T>) => ({ ...row, about: JSON.parse(row.about) as Subject[] })
+const toArticle = <T extends ArticleSummary>(row: Row<T>) => ({ ...row, about: JSON.parse(row.about) as Subject[], isByDriver: row.isByDriver === 1 })
 
 /** What everyone can read, the newest first. */
 export async function listArticles({ env }: Context) {
@@ -25,15 +26,25 @@ export async function listArticles({ env }: Context) {
   return json(results.map(toArticle))
 }
 
+/** Only those of editors. See reviews.ts for what drivers write. */
 export async function listDrafts({ env }: Context) {
-  const { results } = await env.DB.prepare(`SELECT ${SUMMARY} ${FROM} WHERE a.published_at IS NULL ORDER BY a.id DESC`).all<Row<ArticleSummary>>()
+  const { results } = await env.DB.prepare(`SELECT ${SUMMARY} ${FROM} WHERE a.published_at IS NULL AND NOT isByDriver ORDER BY a.id DESC`).all<Row<ArticleSummary>>()
   return json(results.map(toArticle))
 }
 
-async function findArticle(env: Env, articleId: number, where = '') {
-  const row = await env.DB.prepare(`SELECT ${SUMMARY}, a.text, a.revision ${FROM} WHERE a.id = ? ${where}`).bind(articleId).first<Row<Article>>()
+async function findArticle(env: Env, articleId: number, where = ''): Promise<Article> {
+  const row = await env.DB.prepare(
+    `SELECT ${SUMMARY}, a.text, a.revision, (SELECT json_group_array(e.driver_id) FROM article_credits x JOIN claims e ON e.user_id = x.user_id AND e.status = 'confirmed' WHERE x.article_id = a.id) AS editorDriverIds ${FROM} WHERE a.id = ? ${where}`,
+  ).bind(articleId).first<Row<Article> & { editorDriverIds: string }>()
   if (!row) throw new HttpError(404, 'This article does not exist.')
-  return toArticle(row)
+  return { ...toArticle<Article>(row), editorDriverIds: JSON.parse(row.editorDriverIds) as number[] }
+}
+
+/** Articles by drivers only change when both sides agree, so not here. */
+async function findOwnArticle(env: Env, articleId: number) {
+  const article = await findArticle(env, articleId)
+  if (article.isByDriver) throw new HttpError(409, 'This article is by a driver. Open it under "Articles by drivers".')
+  return article
 }
 
 export const getArticle = async (context: Context) => json(await findArticle(context.env, id(context), 'AND a.published_at IS NOT NULL'))
@@ -41,7 +52,7 @@ export const getArticle = async (context: Context) => json(await findArticle(con
 /** Also when it is a draft, so only for editors. */
 export async function getDraft(context: Context) {
   const { env } = context
-  const article = await findArticle(env, id(context))
+  const article = await findOwnArticle(env, id(context))
   return json({ ...article, willBePosted: await willBePosted(env, article.id) } satisfies Draft)
 }
 
@@ -50,18 +61,36 @@ export async function addArticle({ env, request, user }: Context) {
   return created(await env.DB.prepare('INSERT INTO articles (title, author_id, created_at) VALUES (?, ?, ?) RETURNING id').bind(title, user!.id, now()).run<{ id: number }>())
 }
 
+export const readAbout = (body: Fields): Subject[] =>
+  body.list('about', 'What this article is about', MAX_SUBJECTS).map((x) => {
+    const subject = new Fields(x)
+    return { type: subject.oneOf('type', 'What this article is about', subjectTypes), id: subject.int('id', 'What this article is about') }
+  })
+
+const TABLES: Record<Subject['type'], string> = { season: 'seasons', race: 'races', driver: 'drivers', report: 'reports' }
+
+/** Whether "j.value", a subject as JSON, still exists. */
+export const IS_THERE = `CASE j.value ->> 'type' ${subjectTypes.map((type) => `WHEN '${type}' THEN EXISTS (SELECT 1 FROM ${TABLES[type]} WHERE id = j.value ->> 'id')`).join(' ')} END`
+
+/** @param isLenient Leaves out what no longer exists, instead of refusing everything. */
+export function insertSubjects(env: Env, articleId: number, about: Subject[], isLenient = false) {
+  return env.DB.prepare(
+    `INSERT INTO article_subjects (article_id, ${subjectTypes.map((type) => `${type}_id`).join(', ')})
+     SELECT DISTINCT ?, ${subjectTypes.map((type) => `CASE WHEN j.value ->> 'type' = '${type}' THEN j.value ->> 'id' END`).join(', ')}
+     FROM json_each(?) j ${isLenient ? `WHERE ${IS_THERE}` : ''}`,
+  ).bind(articleId, JSON.stringify(about))
+}
+
 export async function editArticle(context: Context) {
   const { env, request } = context
   const body = await readBody(request)
   const text = body.optionalText('text', 'The text', MAX_ARTICLE)
   const isPublished = body.bool('isPublished')
   if (isPublished && text === null) throw new HttpError(400, 'Write something before you publish it.')
-  const about = body.list('about', 'What this article is about', MAX_SUBJECTS).map((x) => {
-    const subject = new Fields(x)
-    return { type: subject.oneOf('type', 'What this article is about', subjectTypes), id: subject.int('id', 'What this article is about') }
-  })
+  const about = readAbout(body)
   const isSame = [id(context), body.int('revision', 'The version')]
   const title = body.text('title', 'The title', MAX_TITLE)
+  await findOwnArticle(env, id(context))
 
   let result: D1Result
   try {
@@ -91,24 +120,35 @@ export async function editArticle(context: Context) {
 }
 
 export async function deleteArticle(context: Context) {
-  const result = await context.env.DB.prepare('DELETE FROM articles WHERE id = ?').bind(id(context)).run()
-  if (result.meta.changes === 0) throw new HttpError(404, 'This article does not exist.')
+  await findOwnArticle(context.env, id(context))
+  await context.env.DB.prepare('DELETE FROM articles WHERE id = ?').bind(id(context)).run()
   return done()
 }
 
-export async function setPicture(context: Context) {
-  const image = new Uint8Array(await context.request.arrayBuffer())
+export async function readNewPicture(request: Request) {
+  const image = new Uint8Array(await request.arrayBuffer())
   if (image.length > MAX_PICTURE_BYTES) throw new HttpError(413, 'This picture is too large.')
   const contentType = getImageType(image)
   if (!contentType) throw new HttpError(400, 'This is not a PNG, WebP or JPEG image.')
-  const { id: articleId } = await findArticle(context.env, id(context))
-  const version = await getLogoVersion(image)
-  await context.env.DB.prepare('INSERT OR REPLACE INTO article_pictures (article_id, version, content_type, image) VALUES (?, ?, ?, ?)').bind(articleId, version, contentType, image).run()
+  return { version: await getLogoVersion(image), contentType, image }
+}
+
+export async function setPicture(context: Context) {
+  const { DB } = context.env
+  const { version, contentType, image } = await readNewPicture(context.request)
+  const { id: articleId } = await findOwnArticle(context.env, id(context))
+  await DB.batch([
+    DB.prepare('DELETE FROM article_pictures WHERE article_id = ?').bind(articleId),
+    DB.prepare('INSERT INTO article_pictures (article_id, version, content_type, image) VALUES (?, ?, ?, ?)').bind(articleId, version, contentType, image),
+    DB.prepare('UPDATE articles SET picture_version = ? WHERE id = ?').bind(version, articleId),
+  ])
   return json({ version })
 }
 
 export async function deletePicture(context: Context) {
-  await context.env.DB.prepare('DELETE FROM article_pictures WHERE article_id = ?').bind(id(context)).run()
+  const { DB } = context.env
+  const { id: articleId } = await findOwnArticle(context.env, id(context))
+  await DB.batch([DB.prepare('DELETE FROM article_pictures WHERE article_id = ?').bind(articleId), DB.prepare('UPDATE articles SET picture_version = NULL WHERE id = ?').bind(articleId)])
   return done()
 }
 

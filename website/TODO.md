@@ -10,7 +10,7 @@ A temporary list: remove this file when everything on it is done or has moved so
 | --- | --- |
 | Steward | Race results, seasons, teams and drivers, steward reports, and publishing from the broadcasting app |
 | Broadcaster | Only publishing from the broadcasting app |
-| Editor | Articles, and approving or flagging the race reports of drivers |
+| Editor | Articles, reviewing those of drivers, and approving or flagging the race reports of drivers |
 | Driver | Comes by itself with a confirmed profile: their own names, nationality and race reports |
 | Admin | Everything, also members and this site |
 
@@ -25,6 +25,8 @@ Mind this: publishing from the broadcasting app sends the flag of every driver a
 ## Articles
 - [x] Editors can write, change and publish articles
 - [x] Show the newest ones on the home page
+- [x] Drivers can write articles too. An editor claims, changes, publishes or rejects them, and they go back and forth until both agree on a version
+- [x] Whoever gets such an article sees what the other one changed
 
 An article can be about any number of races, drivers, seasons and steward reports, and is then shown on those pages too. The text is Markdown. It can have one picture, at the top.
 

@@ -88,8 +88,8 @@ The other roles come from an admin, under **Manage → Members**. Someone can ha
 
 - **Steward**: can change seasons, races, results, teams, drivers, logos and scoring tables, and write steward reports. Can also publish from the broadcasting app.
 - **Broadcaster**: can only publish from the broadcasting app. That includes changes to the season, its teams and its drivers.
-- **Editor**: can write articles, and approve or flag the race reports that drivers write.
-- **Admin**: can do all of the above, confirm and change who belongs to which driver, give roles, and restrict or ban drivers who write race reports. Under **Manage → This site** they can replace the logo next to the title and the Discord link, and choose the channels of the Discord bot.
+- **Editor**: can write articles, review those of drivers, and approve or flag the race reports that drivers write.
+- **Admin**: can do all of the above, confirm and change who belongs to which driver, give roles, and restrict or ban drivers who write race reports. Who is banned can't write articles either. Under **Manage → This site** they can replace the logo next to the title and the Discord link, and choose the channels of the Discord bot.
 
 In the code, a role is a set of permissions. Which ones is in one place: `shared/league.ts`.
 
@@ -122,6 +122,18 @@ When a report is published, the steward also sees the order of the race, with th
 ## Articles
 
 Editors write articles under **Manage → Articles**. A new one is a draft that only editors can see, until it is published. The newest three are on the home page and all of them under **Articles** in the menu. An article can have one picture at the top (the site makes it smaller by itself). It can be about any number of races, drivers, seasons and published steward reports: it links to those, and their pages show the article. The author is only named when they have a confirmed driver profile.
+
+### Articles by drivers
+
+Everyone with a confirmed driver profile can write articles as well, under **Me** or **Articles**. Those only go online once the driver and an editor agree on a version:
+
+1. The driver writes a draft that nobody else can see, and sends it to the editors.
+2. An editor claims it under **Manage → Articles**, and publishes it as it is, sends it back with changes, or doesn't accept it. Then it is a draft of the driver again.
+3. The driver accepts the version of the editor, which publishes it, or changes it and sends it to the editors again. They can also cancel, which makes it a draft again.
+
+Whoever gets it sees what the other one changed (see `shared/diff.ts`), a message if there is one, and everyone who worked on it before. An editor can ask to be named with the article, which the driver can undo like any other change. That needs a confirmed driver profile too. Nobody can publish their own changes, and editors can't review their own article (see `api/reviews.ts`). To correct something later, an editor takes the article offline and reviews it again.
+
+### The text
 
 The text is [Markdown](https://commonmark.org/help/), also with tables and ~~struck~~ words (see `shared/text.ts`). Buttons above the text put in the most common things. Race reports by drivers have the same, only without pictures from other websites: those become a link. A text is never shown as HTML, so nothing that someone types can do anything on the page of a reader. A link to a new article works right away, with its own picture in Discord. The title and the author next to that picture follow after the next deployment, which is every night.
 

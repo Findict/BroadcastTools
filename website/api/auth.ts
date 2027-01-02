@@ -160,21 +160,28 @@ export async function deleteKey({ env, params, user }: Context) {
 }
 
 export async function getMe({ env, user }: Context) {
-  const [[member], todo, notifications] = await Promise.all([getMembers(env, user!.id), getTodo(env, user!), getNotifications(env, user!.id)])
+  const [[member], todo, notifications, returned] = await Promise.all([
+    getMembers(env, user!.id),
+    getTodo(env, user!),
+    getNotifications(env, user!.id),
+    env.DB.prepare("SELECT COUNT(*) AS n FROM article_reviews r JOIN articles a ON a.id = r.article_id WHERE a.author_id = ? AND r.status = 'returned'").bind(user!.id).first<number>('n'),
+  ])
   const { id, name, avatarUrl, roles, claim, nameRequest, driverRequest, posting } = member
-  return json({ id, name, avatarUrl, roles, claim, nameRequest, driverRequest, posting, notifications, todo } satisfies Me)
+  return json({ id, name, avatarUrl, roles, claim, nameRequest, driverRequest, posting, notifications, returnedArticles: returned ?? 0, todo } satisfies Me)
 }
 
 async function getTodo(env: Env, user: CurrentUser): Promise<Todo> {
   const isAdmin = isAllowed(user.roles, 'admin')
-  if (!isAdmin && !isAllowed(user.roles, 'writing')) return { stories: 0, flagged: 0, claims: 0, names: 0, newDrivers: 0 }
+  if (!isAdmin && !isAllowed(user.roles, 'writing')) return { stories: 0, flagged: 0, claims: 0, names: 0, newDrivers: 0, articles: 0, reviews: 0 }
   // Like in stories.ts: only an admin can approve their own.
   const todo = await env.DB.prepare(
     `SELECT (SELECT COUNT(*) FROM stories WHERE status = 'waiting' AND flagged_at IS NULL AND (?1 OR user_id IS NOT ?2)) AS stories,
             (SELECT COUNT(*) FROM stories WHERE flagged_at IS NOT NULL AND ?1) AS flagged,
             (SELECT COUNT(*) FROM claims WHERE status = 'provisional' AND ?1) AS claims,
             (SELECT COUNT(*) FROM name_requests WHERE ?1) AS names,
-            (SELECT COUNT(*) FROM driver_requests WHERE ?1) AS newDrivers`,
+            (SELECT COUNT(*) FROM driver_requests WHERE ?1) AS newDrivers,
+            (SELECT COUNT(*) FROM article_reviews r JOIN articles a ON a.id = r.article_id WHERE r.status = 'submitted' AND a.author_id IS NOT ?2) AS articles,
+            (SELECT COUNT(*) FROM article_reviews WHERE status = 'claimed' AND editor_id = ?2) AS reviews`,
   )
     .bind(Number(isAdmin), user.id)
     .first<Todo>()

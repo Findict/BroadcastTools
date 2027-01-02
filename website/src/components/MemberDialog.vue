@@ -24,10 +24,10 @@ const others = computed(() => props.taken.filter((id) => id !== props.member.cla
 const explanation: Record<Role, string> = {
   steward: 'Results, seasons, teams, drivers and steward reports, and publishing from the broadcasting app',
   broadcaster: 'Only publishing results from the broadcasting app',
-  editor: 'Articles, and approving or flagging race reports by drivers',
+  editor: 'Articles, reviewing those of drivers, and approving or flagging race reports',
   admin: 'Everything, also members and this site',
 }
-const postingName: Record<Posting, string> = { free: 'Right away', approval: 'Restricted: only after approval', blocked: "Banned: can't post" }
+const postingName: Record<Posting, string> = { free: 'Right away', approval: 'Restricted: only after approval', blocked: "Banned: can't post, and can't write articles" }
 
 async function submit() {
   // First what is most likely to be refused, as someone else can have this driver by now.
@@ -62,7 +62,7 @@ async function submit() {
         <button v-if="driverName && !isPicking" type="button" class="button danger" @click="driverId = null">Remove</button>
       </div>
       <DriverPicker v-if="isPicking" :label="`Which driver is ${member.name}?`" button="Choose" :exclude="others" @pick="(d) => ((driverId = d.id), (isPicking = false))" />
-      <p class="muted small">Whoever has a confirmed profile can change its names and nationality, and write race reports.</p>
+      <p class="muted small">Whoever has a confirmed profile can change its names and nationality, and write race reports and articles.</p>
     </div>
 
     <label class="field">
