@@ -39,6 +39,8 @@ export interface ReviewSummary {
   /** The last thing that happened. Null when it was never submitted. */
   lastAction: StepAction | null
   changedAt: number
+  /** Not for the articles of editors, who publish those themselves. */
+  needsReview: boolean
 }
 
 export interface Review extends ArticleContent {

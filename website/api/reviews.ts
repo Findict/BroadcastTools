@@ -1,4 +1,5 @@
 import { MAX_ARTICLE, MAX_TITLE, type Subject } from '../shared/articles'
+import { isAllowed } from '../shared/league'
 import { MAX_NOTE, type ArticleContent, type Review, type ReviewStatus, type ReviewSummary, type Step, type StepAction } from '../shared/reviews'
 import type { Posting } from '../shared/stories'
 import { getIntro } from '../shared/text'
@@ -11,6 +12,7 @@ import { announce, sendNow, willBePosted } from './messages'
  * Articles by drivers. They go back and forth between the driver and an editor, until one of them agrees with what the other made:
  * publishing always publishes the version of the other side, without any change.
  * See the migration for who can change an article when.
+ * Editors are trusted, so their own articles need none of this. Those are in articles.ts.
  */
 
 /** As on the site when they are a driver, or else as in Discord. */
@@ -156,13 +158,13 @@ const list = async ({ env }: Context, where: string, ...values: number[]) =>
   json(
     (
       await env.DB.prepare(
-        `SELECT a.id, a.title, r.status, ${NAME('u')} AS author, ${NAME('e')} AS editor, r.editor_id AS editorId, r.changed_at AS changedAt,
+        `SELECT a.id, a.title, COALESCE(r.status, CASE WHEN a.published_at IS NULL THEN 'draft' ELSE 'published' END) AS status, ${NAME('u')} AS author, ${NAME('e')} AS editor, r.editor_id AS editorId, COALESCE(r.changed_at, a.published_at, a.created_at) AS changedAt, r.article_id IS NOT NULL AS needsReview,
            (SELECT action FROM article_steps WHERE article_id = a.id ORDER BY id DESC LIMIT 1) AS lastAction
-         FROM article_reviews r JOIN articles a ON a.id = r.article_id LEFT JOIN users u ON u.id = a.author_id LEFT JOIN users e ON e.id = r.editor_id WHERE ${where} ORDER BY r.changed_at DESC, a.id DESC`,
+         FROM articles a LEFT JOIN article_reviews r ON r.article_id = a.id LEFT JOIN users u ON u.id = a.author_id LEFT JOIN users e ON e.id = r.editor_id WHERE ${where} ORDER BY changedAt DESC, a.id DESC`,
       )
         .bind(...values)
-        .all<ReviewSummary>()
-    ).results,
+        .all<Omit<ReviewSummary, 'needsReview'> & { needsReview: number }>()
+    ).results.map((r): ReviewSummary => ({ ...r, needsReview: r.needsReview === 1 })),
   )
 
 /** Puts a picture with an article, which only shows once the article is saved with it. */
@@ -197,7 +199,8 @@ function needDriver(state: State) {
   if (!isWithDriver(state)) throw new HttpError(409, 'This article is with the editors right now.')
 }
 
-export const listOwn = (context: Context) => list(context, 'a.author_id = ?', context.user!.id)
+/** For an editor, also those that need no review. */
+export const listOwn = (context: Context) => list(context, 'a.author_id = ? AND (r.article_id IS NOT NULL OR ?)', context.user!.id, Number(isAllowed(context.user!.roles, 'writing')))
 
 export async function getOwn(context: Context) {
   const state = await loadOwn(context)
@@ -248,10 +251,22 @@ export async function actOnOwn(context: Context) {
     if (state.status === 'draft') throw new HttpError(409, 'This article already is a draft.')
     if (state.status === 'claimed') throw new HttpError(409, 'An editor is working on it. You can cancel it as soon as it is back with you.')
     await write(context, state, state, { status: 'draft', editorId: null, action: 'cancelled' })
+  } else if (action === 'convert') {
+    await skipReview(context, state)
   } else {
     throw new HttpError(404, 'This does not exist.')
   }
   return done()
+}
+
+/** Turns it into an article of an editor, for a driver who became one after writing it. */
+async function skipReview({ env, user }: Context, state: State) {
+  if (!isAllowed(user!.roles, 'writing')) throw new HttpError(403, 'Only editors can publish without a review.')
+  const [{ meta }] = await env.DB.batch([
+    env.DB.prepare("DELETE FROM article_reviews WHERE article_id = ? AND status <> 'claimed'").bind(state.id),
+    env.DB.prepare('DELETE FROM article_steps WHERE article_id = ?1 AND NOT EXISTS (SELECT 1 FROM article_reviews WHERE article_id = ?1)').bind(state.id),
+  ])
+  if (meta.changes === 0) throw new HttpError(409, 'An editor is working on it. You can do this as soon as it is back with you.')
 }
 
 export async function deleteOwn(context: Context) {
@@ -318,7 +333,7 @@ export async function actOnReview(context: Context) {
   const action = params[1]
   // Otherwise nobody else would have to agree.
   const needOther = () => {
-    if (state.authorId === user!.id) throw new HttpError(403, 'Another editor has to review your own article.')
+    if (state.authorId === user!.id) throw new HttpError(403, 'This is your own article, which you can publish without a review.')
   }
   // What an editor didn't give to the driver is forgotten: everything goes on with the last version that both sides saw.
   const version = state.latest ?? state

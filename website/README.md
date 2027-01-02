@@ -125,13 +125,13 @@ Editors write articles under **Manage → Articles**. A new one is a draft that 
 
 ### Articles by drivers
 
-Everyone with a confirmed driver profile can write articles as well, under **Me** or **Articles**. Those only go online once the driver and an editor agree on a version:
+Everyone with a confirmed driver profile can write articles as well, under **Me** or **Articles**. Editors are trusted writers, so what they write there needs no review. Those of other drivers only go online once the driver and an editor agree on a version:
 
 1. The driver writes a draft that nobody else can see, and sends it to the editors.
 2. An editor claims it under **Manage → Articles**, and publishes it as it is, sends it back with changes, or doesn't accept it. Then it is a draft of the driver again.
 3. The driver accepts the version of the editor, which publishes it, or changes it and sends it to the editors again. They can also cancel, which makes it a draft again.
 
-Whoever gets it sees what the other one changed (see `shared/diff.ts`), a message if there is one, and everyone who worked on it before. An editor can ask to be named with the article, which the driver can undo like any other change. That needs a confirmed driver profile too. Nobody can publish their own changes, and editors can't review their own article (see `api/reviews.ts`). To correct something later, an editor takes the article offline and reviews it again.
+Whoever gets it sees what the other one changed (see `shared/diff.ts`), a message if there is one, and everyone who worked on it before. An editor can ask to be named with the article, which the driver can undo like any other change. That needs a confirmed driver profile too. In a review, nobody can publish their own changes (see `api/reviews.ts`). To correct something later, an editor takes the article offline and reviews it again. Someone who becomes an editor can continue with their own articles without a review.
 
 ### The text
 

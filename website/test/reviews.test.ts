@@ -207,7 +207,7 @@ describe('articles by drivers', () => {
     expect(await get(reviews(), id)).toMatchObject({ status: 'submitted', editor: null })
   })
 
-  it('always need someone else, also when the driver is an editor', async () => {
+  it('need no review any more once the driver is an editor', async () => {
     await allow('speedy', 'free', 'editor')
     const id = await submit()
     expect(await list(reviews(driver))).toEqual([])
@@ -218,7 +218,26 @@ describe('articles by drivers', () => {
       expect((await api.call(method, `/api/articles/${id}${path}`, method === 'DELETE' ? undefined : body, driver)).status).toBe(409)
     }
     expect((await api.call('GET', `/api/articles/${id}`)).status).toBe(404)
+
+    // Not while another editor works on it.
+    await act(reviews(), id, 'claim')
+    expect(await act(own(), id, 'convert')).toBe(409)
+    await act(reviews(), id, 'release')
+    expect(await act(own(), id, 'convert')).toBe(204)
+    expect(await list(reviews())).toEqual([])
+    expect(await list(own())).toMatchObject([{ id, status: 'draft', needsReview: false }])
+    const { revision } = (await api.call('GET', `/api/drafts/${id}`, undefined, driver)).body
+    expect((await api.call('PUT', `/api/articles/${id}`, { title: 'Mine', text: 'x', about: [], revision, isPublished: true }, driver)).status).toBe(204)
+    expect(await open(id)).toMatchObject({ title: 'Mine', authorDriverId: driverId, isByDriver: false })
+    expect(await list(own())).toMatchObject([{ id, status: 'published' }])
     await allow('speedy', 'free')
+    expect(await list(own())).toEqual([])
+  })
+
+  it('can’t skip the review without being an editor', async () => {
+    const id = await start()
+    expect(await act(own(), id, 'convert')).toBe(403)
+    expect(await list(own())).toMatchObject([{ id, needsReview: true }])
   })
 
   it('can be taken offline for a correction, and keep their date', async () => {

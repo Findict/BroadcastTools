@@ -7,7 +7,8 @@ import NewArticleDialog from '../components/NewArticleDialog.vue'
 import { may, me } from '../store'
 
 const isAdding = ref(false)
-const canWrite = computed(() => me.value?.claim?.status === 'confirmed' && me.value.posting !== 'blocked')
+const isEditor = computed(() => may('writing'))
+const canWrite = computed(() => isEditor.value || (me.value?.claim?.status === 'confirmed' && me.value.posting !== 'blocked'))
 </script>
 
 <template>
@@ -16,12 +17,12 @@ const canWrite = computed(() => me.value?.claim?.status === 'confirmed' && me.va
       <h1>Articles</h1>
       <div class="row">
         <button v-if="canWrite" class="button" @click="isAdding = true"><AppIcon name="plus" />Write an article</button>
-        <RouterLink v-if="may('writing')" to="/manage/articles" class="button">Manage articles</RouterLink>
+        <RouterLink v-if="isEditor" to="/manage/articles" class="button">Manage articles</RouterLink>
       </div>
     </div>
     <p v-if="!articles" class="muted" role="status">Loading…</p>
     <p v-else-if="articles.length === 0" class="panel empty">There are no articles yet.</p>
     <ArticleList v-else :articles="articles" />
-    <NewArticleDialog v-if="isAdding" @close="isAdding = false" />
+    <NewArticleDialog v-if="isAdding" :is-editor="isEditor" @close="isAdding = false" />
   </div>
 </template>

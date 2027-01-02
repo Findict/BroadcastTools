@@ -14,7 +14,7 @@ import VersionDiff from '../components/VersionDiff.vue'
 import { sendMessages } from '../messages'
 import { savePreview } from '../preview'
 import { describeReview, stepText } from '../reviews'
-import { isMeLoaded, loadMe, me, save } from '../store'
+import { isMeLoaded, loadMe, may, me, save } from '../store'
 
 /** An article by a driver, which goes back and forth until the driver and an editor agree. See api/reviews.ts. */
 const props = defineProps<{ id: number; isEditor?: boolean }>()
@@ -112,7 +112,7 @@ const status = computed(() => {
   const { status, editor, author, willBePosted } = review.value!
   const discord = willBePosted ? ' Publishing it also posts a message in Discord.' : ''
   if (props.isEditor) {
-    if (status === 'submitted') return isOwn.value ? 'Another editor has to review your article.' : 'Claim it to change it, publish it or send it back.'
+    if (status === 'submitted') return isOwn.value ? 'You are an editor, so your own article needs no review.' : 'Claim it to change it, publish it or send it back.'
     if (status === 'claimed') return review.value!.isMine ? `Publish it as it is, or make changes and send it back to ${author}.${discord}` : `${editor ?? 'Another editor'} is reviewing this article.`
     if (status === 'returned') return `${author} has to agree with the last version, or send it back.`
     return 'Everyone can read this article.'
@@ -191,6 +191,24 @@ async function onClose() {
   } else await refresh(action === 'claim' || action === 'reopen')
 }
 const run = () => submitDialog().then(() => (isDone = true))
+
+/** For a driver who became an editor after writing this. */
+const canSkip = computed(() => isOwn.value && may('writing') && review.value!.status !== 'claimed')
+async function skipReview() {
+  isBusy.value = true
+  const own = `/me/articles/${props.id}`
+  const isDone = await save(async () => {
+    if (isUnsaved.value) await store(false)
+    const { revision } = await call<Review>('GET', own)
+    await call('POST', `${own}/convert`, { revision })
+  }, 'You can publish this article yourself now')
+  if (isDone) {
+    review.value = undefined
+    await loadMe()
+    await router.push(`/manage/articles/${props.id}`)
+  }
+  isBusy.value = false
+}
 
 async function claim() {
   isBusy.value = true
@@ -277,6 +295,7 @@ onBeforeRouteLeave(() => !isUnsaved.value || confirm('Your changes are not saved
           <button v-if="isChanged" type="button" class="button" :disabled="isBusy" @click="fill(review.latest!)">Undo my changes</button>
         </div>
         <div class="row">
+          <button v-if="canSkip" type="button" class="button" :disabled="isBusy" @click="skipReview">Continue without a review</button>
           <RouterLink v-if="review.status === 'published'" :to="`/articles/${id}`" class="button">Open the article</RouterLink>
           <template v-if="review.isMine">
             <button class="button" :disabled="isBusy || !isUnsaved">Save for later</button>
